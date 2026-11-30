@@ -124,7 +124,58 @@
     }
   }
 
-  window.Froobaloo = { games: GAMES, markPlayed: markPlayed, playedToday: playedToday, nextGame: nextGame };
+  // ---- Analytics consent: one choice per browser, shared by the hub and every game ----
+  // 'yes', 'no', or null (not asked yet). Analytics must not load or send anything
+  // unless consentGet() === 'yes'. Saying no never limits play.
+  var CONSENT_KEY = 'froobaloo_analytics_consent_v1';
+  function consentGet() {
+    try {
+      var v = localStorage.getItem(CONSENT_KEY);
+      return v === 'yes' || v === 'no' ? v : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function consentSet(value) {
+    try { localStorage.setItem(CONSENT_KEY, value); } catch (e) { /* storage off: the choice lasts this visit */ }
+    window.dispatchEvent(new CustomEvent('froobaloo:consent', { detail: { value: value } }));
+  }
+  var CONSENT_CSS =
+    ':host { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9000; display: block; ' + FONT + ' }' +
+    '.panel { max-width: 430px; margin: 0 auto; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); box-sizing: border-box; background: #1c1917; color: #fef3c7; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,.25); }' +
+    'p { margin: 0 0 12px; font-size: 15px; line-height: 1.4; }' +
+    '.row { display: flex; gap: 10px; }' +
+    'button { flex: 1; min-height: 44px; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; border: 2px solid #a8a29e; background: transparent; color: inherit; }' +
+    'button.yes { background: #fef3c7; border-color: #fef3c7; color: #1c1917; }' +
+    'button:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }';
+  var consentHost = null;
+  // Shows the Allow / No thanks banner. Shown once unless force is true (the "Analytics choice" link).
+  function showConsent(force) {
+    if (consentHost) return;
+    if (!force && consentGet() !== null) return;
+    consentHost = document.createElement('div');
+    var root = consentHost.attachShadow({ mode: 'open' });
+    root.innerHTML =
+      '<style>' + CONSENT_CSS + '</style>' +
+      '<div class="panel" role="region" aria-label="Analytics choice">' +
+      '<p>Help us see which games people enjoy? With your OK, we measure how the games are played. We don’t ask for your name or email. Saying no doesn’t limit play.</p>' +
+      '<div class="row"><button type="button" class="yes">Allow</button><button type="button" class="no">No thanks</button></div>' +
+      '</div>';
+    function answer(value) {
+      consentSet(value);
+      consentHost.remove();
+      consentHost = null;
+    }
+    root.querySelector('.yes').addEventListener('click', function () { answer('yes'); });
+    root.querySelector('.no').addEventListener('click', function () { answer('no'); });
+    document.body.appendChild(consentHost);
+  }
+
+  window.Froobaloo = {
+    games: GAMES, markPlayed: markPlayed, playedToday: playedToday, nextGame: nextGame,
+    consent: { get: consentGet, set: consentSet },
+    showConsent: showConsent
+  };
   if (!customElements.get('froobaloo-badge')) customElements.define('froobaloo-badge', Badge);
   if (!customElements.get('froobaloo-next')) customElements.define('froobaloo-next', Next);
 })();

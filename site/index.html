@@ -304,11 +304,18 @@
   footer {
     padding: 28px 16px 36px;
     display: flex;
+    flex-direction: column;
+    gap: 8px;
     overflow-x: auto;
     color: var(--ink-soft);
     font-size: .75rem;
   }
   footer .credits { margin: auto; white-space: nowrap; }
+  footer .foot-tools { margin: 0 auto; text-align: center; }
+  footer .foot-tools button {
+    min-height: 44px; padding: 0 8px; border: 0; background: none; color: inherit;
+    font: inherit; text-decoration: underline; cursor: pointer;
+  }
 </style>
 </head>
 <body>
@@ -342,7 +349,7 @@
     <p class="status" id="notify-status" role="status" aria-live="polite"></p>
   </section>
 </main>
-<script src="/kit/froobaloo.js?v=6"></script>
+<script src="/kit/froobaloo.js?v=7"></script>
 <script>
   // Home cards come from the kit's GAMES list, so the list lives in one place.
   (function () {
@@ -387,6 +394,7 @@
     function onKey(e) { if (e.key === 'Escape') close(); }
     function close() {
       overlay.hidden = true;
+      window.dispatchEvent(new Event('froobaloo:welcome-closed'));
       document.body.style.overflow = '';
       document.removeEventListener('keydown', onKey);
       try { localStorage.setItem(KEY, '1'); } catch (e) { /* storage off */ }
@@ -416,7 +424,7 @@
     });
   })();
 </script>
-<footer><p class="credits">Games 100% Conceived and Curated by <a href="https://jeremytoeman.com">Jeremy Toeman</a>. Game Code 100% Built by Claude.</p></footer>
+<footer><p class="credits">Games 100% Conceived and Curated by <a href="https://jeremytoeman.com">Jeremy Toeman</a>. Game Code 100% Built by Claude.</p><p class="foot-tools"><button type="button" id="analytics-choice">Analytics choice</button> <span>build consent-0.1.0-b1</span></p></footer>
 <script>
   // Settings. Leave a value empty and that feature stays switched off.
   // AMPLITUDE_API_KEY: the "Froobaloo" project's API key (Amplitude > Settings >
@@ -428,7 +436,11 @@
   // Analytics: page views plus a click event per game card.
   var amp = null;
   function track(name, props) { if (amp) amp.track(name, props); }
-  if (AMPLITUDE_API_KEY) {
+  // Amplitude loads only after the visitor clicks Allow (the kit's consent choice).
+  var amplitudeStarted = false;
+  function loadAmplitude() {
+    if (amplitudeStarted || !AMPLITUDE_API_KEY || Froobaloo.consent.get() !== 'yes') return;
+    amplitudeStarted = true;
     var s = document.createElement('script');
     s.src = 'https://cdn.jsdelivr.net/npm/@amplitude/analytics-browser@2.47.4/lib/scripts/amplitude-min.js';
     s.async = true;
@@ -447,6 +459,14 @@
     };
     document.head.appendChild(s);
   }
+  loadAmplitude();
+  window.addEventListener('froobaloo:consent', function (e) { if (e.detail.value === 'yes') loadAmplitude(); });
+
+  // Ask once. If the welcome card is showing, the banner waits until it closes.
+  var welcome = document.getElementById('welcome');
+  if (welcome && !welcome.hidden) window.addEventListener('froobaloo:welcome-closed', function () { Froobaloo.showConsent(); }, { once: true });
+  else Froobaloo.showConsent();
+  document.getElementById('analytics-choice').addEventListener('click', function () { Froobaloo.showConsent(true); });
 
   var cards = document.querySelectorAll('.games .game');
   Array.prototype.forEach.call(cards, function (card, i) {
