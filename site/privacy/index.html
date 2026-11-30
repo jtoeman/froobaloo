@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy | Froobaloo</title>
+<meta name="description" content="What Froobaloo collects, what stays on your device, and how analytics consent works.">
+<meta name="theme-color" content="#F1EEF8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17142A" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="Privacy | Froobaloo">
+<meta property="og:description" content="What Froobaloo collects, what stays on your device, and how analytics consent works.">
+<meta property="og:url" content="https://froobaloo.com/privacy/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://froobaloo.com/og/home.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root { --page: #F1EEF8; --ink: #221D3D; --ink-soft: #5E5880; --accent: #6B4FD8; }
+  @media (prefers-color-scheme: dark) { :root { --page: #17142A; --ink: #F1EEF8; --ink-soft: #B9B2D6; --accent: #A895FF; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--page); color: var(--ink); font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; font-size: 16px; line-height: 1.6; }
+  main { flex: 1; width: 100%; max-width: 680px; margin: 0 auto; padding: 28px 16px 40px; }
+  header a.home { font-family: 'Baloo 2', system-ui, sans-serif; font-weight: 800; font-size: 22px; color: var(--ink); text-decoration: none; }
+  h1 { font-family: 'Baloo 2', system-ui, sans-serif; font-size: 36px; line-height: 1.1; margin: 24px 0 4px; }
+  h2 { font-family: 'Baloo 2', system-ui, sans-serif; font-size: 22px; margin: 28px 0 6px; }
+  p, li { margin: 8px 0; }
+  ul { padding-left: 22px; }
+  a { color: var(--accent); }
+  .updated { color: var(--ink-soft); margin-top: 0; }
+  footer { padding: 28px 16px 36px; text-align: center; color: var(--ink-soft); font-size: 14px; }
+  footer p { margin: 6px 0; }
+  footer a { color: var(--ink-soft); }
+  footer button { min-height: 44px; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <header><a class="home" href="/">Froobaloo</a></header>
+
+  <h1>Privacy</h1>
+  <p class="updated">Last updated: 2026-11-30</p>
+
+  <p>Froobaloo (froobaloo.com) is a collection of small daily games made by Jeremy Toeman. This page explains what we collect and why. Short version: you can play without giving us anything.</p>
+
+  <h2>Playing the games</h2>
+  <ul>
+    <li>You do not need an account, a name or an email to play.</li>
+    <li>Your stats, streaks and settings are stored on your own device, in your browser. We cannot see them. If you clear your browser data, they are gone.</li>
+    <li>Movie League is the exception: it keeps a nickname and your picks on our server (Supabase) under an anonymous player ID, so the leaderboards work.</li>
+  </ul>
+
+  <h2>Analytics (only if you say yes)</h2>
+  <ul>
+    <li>The first time you visit a game, we ask whether we may measure how the games are used. The choices are Allow and No thanks. Saying no does not limit play.</li>
+    <li>Until you say yes, no analytics tool loads, no analytics event is sent, and no analytics identifier is created.</li>
+    <li>If you say yes, we use Amplitude to record things like which games are opened, whether a puzzle is finished, and which buttons are tapped. We use this to improve the games. We do not use it to identify you.</li>
+    <li>The GOAT is the one exception. It does not show a consent banner and loads analytics when its page opens.</li>
+    <li>You can change your choice at any time with the Analytics choice button in the footer of each game. Games with a Stats or About screen also let you change it there.</li>
+  </ul>
+
+  <h2>Optional reminders and reports</h2>
+  <ul>
+    <li><strong>Caseboard reminders</strong> are off unless you turn them on. Browser notifications go through OneSignal. Email reminders are stored in a Google Sheet by a Google Apps Script. Each daily email has an unsubscribe link.</li>
+    <li><strong>Sourceword word reports</strong> are sent only when you press &ldquo;Report this word.&rdquo; The word, the puzzle date and the game mode go to a Google Sheet through a Google Apps Script, so we can review it.</li>
+  </ul>
+
+  <h2>Hosting and services</h2>
+  <ul>
+    <li>The sites are hosted on GitHub Pages. The GOAT runs on a Cloudflare Worker, and Cloudflare adds a page-view script to the live pages. Cloudflare processes basic request data, such as your IP address, to deliver pages and protect against abuse.</li>
+    <li>Movie League and the GOAT store their data on Supabase.</li>
+    <li>Fonts and scripts load from Google Fonts and jsDelivr.</li>
+    <li>Caseboard puzzle data and Sourceword puzzle data come from Google Sheets.</li>
+    <li>Support links go to Ko-fi (ko-fi.com/jeremyt37). Those are outbound links, so Ko-fi&rsquo;s own privacy policy applies once you leave.</li>
+  </ul>
+
+  <h2>Links to other sites</h2>
+  <p>The hub footer links to jeremytoeman.com and to Ko-fi. Those sites have their own privacy policies.</p>
+
+  <h2>Children</h2>
+  <p>Froobaloo is meant for a general audience and is not directed at children under 13. We do not knowingly collect personal information from children.</p>
+
+  <h2>Your choices</h2>
+  <ul>
+    <li>Change your analytics choice at any time with the Analytics choice button in a game&rsquo;s footer.</li>
+    <li>Turn off Caseboard reminders in the Reminders screen, or use the unsubscribe link in a reminder email.</li>
+    <li>Ask us to delete any data you sent us: hello@froobaloo.com.</li>
+  </ul>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, we will update the date at the top.</p>
+
+  <h2>Contact</h2>
+  <p>hello@froobaloo.com</p>
+</main>
+
+<footer>
+  <p><a href="https://ko-fi.com/jeremyt37" target="_blank" rel="noopener">Support Froobaloo on Ko-fi</a> &middot; <a href="/">Froobaloo home</a> &middot; <a href="/privacy/">Privacy</a></p>
+  <p><button type="button" id="analytics-choice">Analytics choice</button> <span>build privacy-0.1.0-b1</span></p>
+</footer>
+
+<script src="/kit/froobaloo.js?v=7"></script>
+<script>
+  document.getElementById('analytics-choice').addEventListener('click', function () {
+    if (window.Froobaloo) window.Froobaloo.showConsent(true);
+  });
+</script>
+</body>
+</html>
