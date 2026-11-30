@@ -42,6 +42,14 @@ own projects). It records page views, sessions, where visitors came from, and a
 are not collected. Set `AMPLITUDE_API_KEY` near the bottom of `site/index.html`; empty
 means no analytics.
 
+## Email signup
+
+The home page shows `<froobaloo-signup game="hub">` from the shared kit: one email field, "Remind me".
+It posts to the `froobaloo-email` Cloudflare Worker, which holds the Kit key and the Turnstile
+secret, adds the person to Kit and tags them with the game id (`hub` here). After a signup the
+box says so and a device flag hides it on later visits. The email is never stored on the device
+or sent to analytics.
+
 ## Settings this depends on
 
 - **Secret `HUB_TOKEN`** in this repo and in each game repo: a fine-grained token with

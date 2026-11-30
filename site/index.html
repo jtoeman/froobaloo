@@ -248,6 +248,7 @@
   @media (prefers-reduced-motion: reduce) {
     .welcome, .welcome button { transform: none; transition: none; }
   }
+  froobaloo-signup { max-width: 560px; margin: 48px auto 0; }
 
   footer {
     padding: 28px 16px 36px;
@@ -285,8 +286,10 @@
   </div>
 
   <ul class="games" id="games"></ul>
+
+  <froobaloo-signup game="hub"></froobaloo-signup>
 </main>
-<script src="/kit/froobaloo.js?v=7"></script>
+<script src="/kit/froobaloo.js?v=8"></script>
 <script>
   // Home cards come from the kit's GAMES list, so the list lives in one place.
   (function () {
@@ -361,7 +364,7 @@
     });
   })();
 </script>
-<footer><p class="credits">Games 100% Conceived and Curated by <a href="https://jeremytoeman.com">Jeremy Toeman</a>. Game Code 100% Built by Claude.</p><p class="foot-tools"><a href="https://ko-fi.com/jeremyt37" target="_blank" rel="noopener">Support on Ko-fi</a> &middot; <a href="/privacy/">Privacy</a> &middot; <button type="button" id="analytics-choice">Analytics choice</button> <span>build consent-0.1.1-b3</span></p></footer>
+<footer><p class="credits">Games 100% Conceived and Curated by <a href="https://jeremytoeman.com">Jeremy Toeman</a>. Game Code 100% Built by Claude.</p><p class="foot-tools"><a href="https://ko-fi.com/jeremyt37" target="_blank" rel="noopener">Support on Ko-fi</a> &middot; <a href="/privacy/">Privacy</a> &middot; <button type="button" id="analytics-choice">Analytics choice</button> <span>build signup-0.1.2-b1</span></p></footer>
 <script>
   // Settings. Leave a value empty and that feature stays switched off.
   // AMPLITUDE_API_KEY: the "Froobaloo" project's API key (Amplitude > Settings >

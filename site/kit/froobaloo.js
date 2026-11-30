@@ -3,6 +3,7 @@
 //   <froobaloo-next current="wordsummit"></froobaloo-next> "Next up" card for the end of a game
 //   (the hub home page builds its cards from GAMES: name, path, blurb, tag, homeArt,
 //   sorted by home; the next-game cycle uses the list order)
+//   <froobaloo-signup game="hub"></froobaloo-signup>    email signup box; tags the signup with the game id
 //   Froobaloo.markPlayed('wordsummit')                  call when today's game is done
 //   Froobaloo.playedToday()                             ids played today (New York day)
 // Games are one origin (froobaloo.com), so "played today" is shared through localStorage.
@@ -171,6 +172,142 @@
     document.body.appendChild(consentHost);
   }
 
+  // ---- Email signup: <froobaloo-signup game="hub"></froobaloo-signup> ----
+  // One box, one email field. Posts to the Froobaloo email Worker (the Kit key stays there),
+  // tagged with the game id. After a signup it says so, then stays hidden on later visits.
+  // Only a "done" flag is stored on the device, never the email. A signup fires a bubbling
+  // "froobaloo:signup" event (detail: {game, location}, never the email) so the page can
+  // log it in its own analytics, which must stay silent until the visitor allows analytics.
+  var SIGNUP_API = 'https://froobaloo-email.jeremy-86d.workers.dev/subscribe';
+  var TURNSTILE_SITEKEY = '0x4AAAAAAGZ2-hAugeNysQuw';
+  var SIGNUP_KEY = 'froobaloo_email_signup_v1';
+  var turnstileWaiting = [];
+  var turnstileLoading = false;
+  function withTurnstile(cb) {
+    if (window.turnstile && window.turnstile.render) { cb(); return; }
+    turnstileWaiting.push(cb);
+    if (turnstileLoading) return;
+    turnstileLoading = true;
+    window.froobalooTurnstileReady = function () {
+      var q = turnstileWaiting; turnstileWaiting = [];
+      q.forEach(function (fn) { fn(); });
+    };
+    var s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=froobalooTurnstileReady';
+    s.async = true;
+    document.head.appendChild(s);
+  }
+  function signupDone() {
+    try { return localStorage.getItem(SIGNUP_KEY) === 'done'; } catch (e) { return false; }
+  }
+  var SIGNUP_CSS =
+    ':host { display: block; ' + FONT + ' color: var(--ink, #221D3D); }' +
+    ':host([hidden]) { display: none; }' +
+    '.box { padding: 24px 22px; border-radius: 18px; background: var(--panel, #FFFFFF); box-shadow: 0 5px 0 var(--tile-shadow, #221D3D); text-align: center; }' +
+    'h2 { margin: 0; font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; font-size: 1.5rem; line-height: 1.15; }' +
+    'form { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }' +
+    'input[type=email] { box-sizing: border-box; flex: 1 1 220px; min-width: 0; min-height: 44px; padding: 10px 14px; border: 2px solid var(--line, #D6D1E6); border-radius: 12px; background: var(--page, #F1EEF8); color: inherit; font: inherit; }' +
+    'input::placeholder { color: var(--ink-soft, #5E5880); }' +
+    '.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }' +
+    '.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }' +
+    'button { flex: 0 0 auto; min-height: 44px; padding: 10px 20px; border: 0; border-radius: 12px; background: var(--violet, #6C63E0); color: #fff; font: 700 1rem/1.2 "Atkinson Hyperlegible", system-ui, sans-serif; box-shadow: 0 4px 0 var(--tile-shadow, #221D3D); cursor: pointer; }' +
+    'button:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--tile-shadow, #221D3D); }' +
+    'button:disabled { opacity: .6; cursor: default; }' +
+    'input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--focus, #6C63E0); outline-offset: 3px; }' +
+    '.ts { display: flex; justify-content: center; }' +
+    '.note { margin: 12px 0 0; font-size: .8125rem; line-height: 1.4; color: var(--ink-soft, #5E5880); }' +
+    '.note a { color: inherit; }' +
+    '.status { min-height: 1.5em; margin: 8px 0 0; font-size: .9375rem; }' +
+    '.thanks { margin: 0; font-size: 1.125rem; font-weight: 700; }' +
+    '@media (prefers-reduced-motion: reduce) { button { transition: none; } button:active { transform: none; } }';
+
+  class Signup extends HTMLElement {
+    connectedCallback() {
+      if (this.shadowRoot) return;
+      if (signupDone()) { this.hidden = true; return; }
+      var game = this.getAttribute('game') || 'hub';
+      var where = this.getAttribute('location') || game;
+      var self = this;
+      var root = this.attachShadow({ mode: 'open' });
+      root.innerHTML =
+        '<style>' + SIGNUP_CSS + '</style>' +
+        '<section class="box" aria-labelledby="t">' +
+        '<h2 id="t">Get tomorrow’s puzzles in your inbox.</h2>' +
+        '<form novalidate>' +
+        '<label for="e" class="vh">Email address</label>' +
+        '<input id="e" type="email" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>' +
+        '<input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+        '<button type="submit">Remind me</button>' +
+        '</form>' +
+        '<div class="ts"></div>' +
+        '<p class="status" role="status" aria-live="polite"></p>' +
+        '<p class="note">One email a day. Unsubscribe any time. <a href="/privacy/">Privacy policy</a></p>' +
+        '</section>';
+      var form = root.querySelector('form');
+      var email = root.getElementById('e');
+      var honey = root.querySelector('input[name=website]');
+      var button = root.querySelector('button');
+      var status = root.querySelector('.status');
+      var tsBox = root.querySelector('.ts');
+      var token = null, widget = null;
+      function startCheck() {
+        if (widget !== null) return;
+        widget = -1;
+        withTurnstile(function () {
+          widget = window.turnstile.render(tsBox, {
+            sitekey: TURNSTILE_SITEKEY,
+            appearance: 'interaction-only',
+            callback: function (t) { token = t; },
+            'expired-callback': function () { token = null; },
+            'error-callback': function () { token = null; }
+          });
+        });
+      }
+      function freshCheck() {
+        token = null;
+        if (widget !== null && widget !== -1 && window.turnstile) window.turnstile.reset(widget);
+      }
+      email.addEventListener('focus', startCheck, { once: true });
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var value = email.value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) {
+          status.textContent = 'That email address doesn’t look right.';
+          email.focus();
+          return;
+        }
+        if (!token) {
+          status.textContent = 'One moment, finishing a quick check. Try again in a few seconds.';
+          startCheck();
+          return;
+        }
+        button.disabled = true;
+        status.textContent = 'Adding you…';
+        fetch(SIGNUP_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: value, token: token, website: honey.value, tag: game })
+        }).then(function (r) { return r.json(); }).then(function (j) {
+          if (j && j.ok) {
+            try { localStorage.setItem(SIGNUP_KEY, 'done'); } catch (e2) { /* storage off: it shows again next visit */ }
+            root.querySelector('.box').innerHTML = '<p class="thanks" role="status">You’re in. See you tomorrow.</p>';
+            self.dispatchEvent(new CustomEvent('froobaloo:signup', { bubbles: true, composed: true, detail: { game: game, location: where } }));
+            return;
+          }
+          status.textContent = j && j.error === 'bot_check'
+            ? 'The quick check didn’t pass. Please try again.'
+            : 'Something went wrong. Please try again later.';
+          freshCheck();
+          button.disabled = false;
+        }).catch(function () {
+          status.textContent = 'Network problem. Please try again.';
+          freshCheck();
+          button.disabled = false;
+        });
+      });
+    }
+  }
+
   window.Froobaloo = {
     games: GAMES, markPlayed: markPlayed, playedToday: playedToday, nextGame: nextGame,
     consent: { get: consentGet, set: consentSet },
@@ -178,4 +315,5 @@
   };
   if (!customElements.get('froobaloo-badge')) customElements.define('froobaloo-badge', Badge);
   if (!customElements.get('froobaloo-next')) customElements.define('froobaloo-next', Next);
+  if (!customElements.get('froobaloo-signup')) customElements.define('froobaloo-signup', Signup);
 })();
