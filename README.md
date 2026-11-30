@@ -48,7 +48,8 @@ The home page shows `<froobaloo-signup game="hub">` from the shared kit: one ema
 It posts to the `froobaloo-email` Cloudflare Worker, which holds the Kit key and the Turnstile
 secret, adds the person to Kit and tags them with the game id (`hub` here). After a signup the
 box says so and a device flag hides it on later visits. The email is never stored on the device
-or sent to analytics.
+or sent to analytics. A signup logs `Email Signup Submitted` in Amplitude (`game`, `location`),
+only after the visitor allows analytics.
 
 ## Settings this depends on
 
