@@ -13,12 +13,10 @@ name: Deploy froobaloo.com
 #   /caseboard/     jtoeman/caseboard@main         (plain files, no build)
 #   /sourceword/    jtoeman/sourceword@main        (plain files; the hub generates admin37/)
 #   /cryptadoodle/  jtoeman/cryptadoodle@main      (in testing, menu card, plain files)
-#   /goat/          jtoeman/thegoat@main           (in prototype, plain files; Worker files excluded)
 #
-# Note: The GOAT is also deployed as its own Cloudflare Worker from jtoeman/thegoat
-# (deploy-site.yml), which has routes for froobaloo.com/goat. This workflow does not
-# deploy that Worker. Which of the two serves /goat on froobaloo.com depends on DNS and
-# routing, and is an open item in FROOBALOO_DEVELOPER_NOTES.md.
+# /goat/ is not published here. The GOAT is a Cloudflare Worker from jtoeman/thegoat
+# (deploy-site.yml), which serves froobaloo.com/goat. Removed from this workflow so the
+# Worker is the only source for that path.
 
 on:
   push:
@@ -81,12 +79,6 @@ jobs:
           ref: main
           path: _games/cryptadoodle
 
-      - uses: actions/checkout@v4
-        with:
-          repository: jtoeman/thegoat
-          ref: main
-          path: _games/goat
-
       - name: Assemble the site
         run: |
           mkdir _site
@@ -108,10 +100,6 @@ jobs:
             _games/cryptadoodle/ _site/cryptadoodle/
           rsync -a --exclude .git --exclude .github --exclude README.md --exclude '*.gs' \
             _games/caseboard/ _site/caseboard/
-          # GOAT: plain files from main. The Worker's config and the photo ingest are not served.
-          rsync -a --exclude .git --exclude .github --exclude ingest --exclude scripts --exclude worker.js \
-            --exclude wrangler.jsonc --exclude sync-categories.gs --exclude README.md --exclude .assetsignore \
-            _games/goat/ _site/goat/
           # Social cards: each game page points at its own 1200x630 image in /og/, unless the
           # game's own page already sets an og:image. The hub's own image is in site/index.html.
           inject_og() {
@@ -125,7 +113,6 @@ jobs:
           inject_og sourceword sourceword
           inject_og cryptadoodle cryptadoodle
           inject_og caseboard caseboard
-          inject_og goat goat
           find _site -maxdepth 2 -type f | sort
 
       - uses: actions/configure-pages@v5
