@@ -81,5 +81,10 @@ It holds the list of games and provides `<froobaloo-badge>` (the F tile linking 
 `<froobaloo-next current="<game id>">` (the end-of-game "Next up" card: the next game not
 played today) and `Froobaloo.markPlayed(id)`. "Played today" lives in localStorage
 (`froobaloo-played-v1`, New York day), shared because all games are on froobaloo.com.
-The hub page uses it to show "Played today" on each card. Adding a game: add it to
+The hub page uses it to show "Played today" on each card.
+`Froobaloo.streak(id)` gives the card's "🔥N" daily streak: the kit keeps each game's
+markPlayed days (`froobaloo-days-v1`) and also reads the history Wordsummit, Caseboard,
+Sourceword and Cryptadoodle already keep on the device, so older streaks count. A streak
+stays alive through yesterday. A game with no saved history (Movie League, which keeps
+its streak on the server) starts counting from its first markPlayed after this change. Adding a game: add it to
 `GAMES` in the kit and a card here.
