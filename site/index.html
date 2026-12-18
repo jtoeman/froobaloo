@@ -131,6 +131,8 @@
   /* "Played today" mark, filled in by the kit (kit/froobaloo.js). */
   .played { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--mint); color: #fff; font: 700 .75rem/1.4 "Atkinson Hyperlegible", system-ui, sans-serif; vertical-align: middle; }
 
+  /* Daily streak on each card ("🔥 5"), filled in from the kit's Froobaloo.streak(). */
+  .streak { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; border: 1.5px solid var(--card-edge); color: var(--card-ink); font: 700 .8125rem/1.4 "Atkinson Hyperlegible", system-ui, sans-serif; vertical-align: middle; white-space: nowrap; }
   .wordsummit { --card: #1c1917; --card-ink: #fef3c7; --card-soft: #a8a29e; --card-edge: #57534e; }
   .caseboard { --card: #e8ebe1; --card-ink: #1c2430; --card-soft: #5c6a63; --card-edge: #a9b3a1; }
   .movieleague { --card: #111827; --card-ink: #f9fafb; --card-soft: #9ca3af; --card-edge: #4b5563; }
@@ -139,7 +141,7 @@
   .goat .tag { background: #ffd23f; color: #0b0d14; }
   .cryptadoodle { --card: #0f141c; --card-ink: #f1eaf7; --card-soft: #b3a4c2; --card-edge: #33283f; }
   .cryptadoodle .tag { background: #e879f9; color: #0f141c; }
-  .goat, .sourceword, .movieleague, .cryptadoodle { position: relative; }
+  .goat, .sourceword, .movieleague, .cryptadoodle, .caseboard { position: relative; }
   /* Prototype games get a dashed border. */
   .goat, .cryptadoodle { border-style: dashed; }
   .game .tag { position: absolute; top: 10px; right: 10px; background: #F5B82E; color: #17142A; font: 700 10px/1 Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; }
@@ -227,7 +229,8 @@
     text-decoration-thickness: 3px;
     text-underline-offset: 4px;
   }
-  .welcome .why { margin: 0 0 22px; font-size: 1.1rem; }
+  .welcome .why { margin: 0 0 14px; font-size: 1.1rem; }
+  .welcome .start { margin: 0 0 22px; font-size: 1.1rem; }
   .welcome .why b { color: var(--violet); font-weight: 700; }
   .welcome button {
     font: inherit;
@@ -308,6 +311,7 @@
       <span class="sticker" aria-hidden="true">👋</span>
       <p class="lead"><strong>Welcome</strong> to Froobaloo, <a href="https://jeremytoeman.com">Jeremy Toeman</a>'s fun corner of the Internet with daily games &amp; diversions. Hope you have fun!</p>
       <p class="why">Why <b>Froobaloo</b>? Because it's silly, and the Internet needs more silly.</p>
+      <p class="start">New here? Start with <a href="/caseboard/" id="welcome-caseboard">Caseboard</a>, our most popular game.</p>
       <button type="button" id="welcome-close">Let's Play!</button>
     </section>
   </div>
@@ -328,7 +332,7 @@
 
   <froobaloo-signup game="hub"></froobaloo-signup>
 </main>
-<script src="/kit/froobaloo.js?v=8"></script>
+<script src="/kit/froobaloo.js?v=9"></script>
 <script>
   // Home cards come from the kit's GAMES list, so the list lives in one place.
   (function () {
@@ -385,16 +389,30 @@
       closeBtn.focus();
     }
     closeBtn.addEventListener('click', close);
+    // "Start with Caseboard" leaves the page; count the welcome as seen.
+    document.getElementById('welcome-caseboard').addEventListener('click', function () {
+      try { localStorage.setItem(KEY, '1'); } catch (e) { /* storage off */ }
+    });
     overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
   })();
 </script>
 <script>
-  // Mark the games played today (all games share this origin's storage).
+  // Mark each card with its daily streak and whether it was played today
+  // (all games share this origin's storage).
   (function () {
     if (!window.Froobaloo) return;
     var played = Froobaloo.playedToday();
     document.querySelectorAll('a.game').forEach(function (card) {
       var id = card.classList[1];
+      var n = Froobaloo.streak ? Froobaloo.streak(id) : 0;
+      if (n > 0) {
+        var fire = document.createElement('span');
+        fire.className = 'streak';
+        fire.textContent = '\uD83D\uDD25' + n;
+        fire.title = n + '-day streak';
+        fire.setAttribute('aria-label', n + ' day streak');
+        card.querySelector('h2').appendChild(fire);
+      }
       if (played.indexOf(id) === -1) return;
       var mark = document.createElement('span');
       mark.className = 'played';
@@ -403,7 +421,7 @@
     });
   })();
 </script>
-<footer><p class="credits">Games 100% Conceived and Curated by <a href="https://jeremytoeman.com">Jeremy Toeman</a>. Game Code 100% Built by Claude.</p><p class="foot-tools"><a href="https://ko-fi.com/jeremyt37" target="_blank" rel="noopener">Support on Ko-fi</a> &middot; <a href="/privacy/">Privacy</a> &middot; <button type="button" id="analytics-choice">Analytics choice</button> <span>build friends-0.1.0-b2</span></p></footer>
+<footer><p class="credits">Games 100% Conceived and Curated by <a href="https://jeremytoeman.com">Jeremy Toeman</a>. Game Code 100% Built by Claude.</p><p class="foot-tools"><a href="https://ko-fi.com/jeremyt37" target="_blank" rel="noopener">Support on Ko-fi</a> &middot; <a href="/privacy/">Privacy</a> &middot; <button type="button" id="analytics-choice">Analytics choice</button> <span>build streaks-0.1.0-b3</span></p></footer>
 <script>
   // Settings. Leave a value empty and that feature stays switched off.
   // AMPLITUDE_API_KEY: the "Froobaloo" project's API key (Amplitude > Settings >
