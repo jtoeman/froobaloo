@@ -197,7 +197,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=41,START=5;
+const BUILD=42,START=5;
 let mode='endless',day='',rs=0;
 // the daily board draws from a seeded stream so everyone gets the same tiles
 function R(){
@@ -256,9 +256,35 @@ function pieces(g,lost){
   });
   return out+(lines?`<path d="${lines}" stroke="${INK}" stroke-width="1.8" fill="none"/>`:'');
 }
-const STYLES={numbers:'Numbers',segments:'Segments'};
+// Analytics: web build only, and nothing is sent or stored until the player taps Allow.
+// Same project and HTTP API as the other Froobaloo games, split by the game property.
+const AMP_KEY='6ae928be8b28b6eb768a79b0fdf1fb3f';
+const allowed=()=>WEB&&window.Froobaloo?.consent?.get()==='yes';
+const rid=()=>window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2);
+function track(name,props){
+  if(!allowed())return;
+  try{
+    let id=localStorage.getItem('glint.deviceId');
+    if(!id){id=rid();localStorage.setItem('glint.deviceId',id)}
+    fetch('https://api2.amplitude.com/2/httpapi',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,
+      body:JSON.stringify({api_key:AMP_KEY,events:[{device_id:id,event_type:name,time:Date.now(),insert_id:rid(),platform:'Web',app_version:'b'+BUILD,
+        event_properties:{...props,game:'glint',build:'b'+BUILD}}]})}).catch(()=>{});
+  }catch(e){}
+}
+const played=resumed=>track('Puzzle Started',{mode,style,resumed,...(day?{puzzle_date:day}:{})});
+const STYLES={numbers:'Numbers',segments:'Segments',shapes:'Shapes'};
 let style='numbers';
 try{if(STYLES[localStorage.glintStyle])style=localStorage.glintStyle}catch(e){}
+// shapes style: sides = hits left (1 is a circle, 2 a line, then triangle up to nine sides)
+function shape(g){
+  const x=20,y=g.ev?24:20.5,r=g.ev?10:12,pen=` fill="none" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`,n=g.hp;
+  if(n<2)return `<circle class="shape" cx="${x}" cy="${y}" r="${r*.7}"${pen}/>`;
+  if(n===2)return `<path class="shape" d="M${x-r} ${y}h${2*r}"${pen}/>`;
+  // odd shapes point up, even ones sit on a flat side
+  const turn=-Math.PI/2+(n%2?0:Math.PI/n),dy=n===3?2:0;
+  const pts=Array.from({length:n},(_,i)=>{const a=turn+i*2*Math.PI/n;return (x+r*Math.cos(a)).toFixed(1)+','+(y+dy+r*Math.sin(a)).toFixed(1)});
+  return `<polygon class="shape" points="${pts.join(' ')}"${pen}/>`;
+}
 function art(g,lost=0){
   const box=f=>'<rect x="1.5" y="1.5" width="37" height="37" rx="7" fill="'+f+'"/>';
   const num=(t,y)=>`<text x="20" y="${y}" font-size="21" font-weight="800" text-anchor="middle" fill="${INK}">${t}</text>`;
@@ -270,8 +296,8 @@ function art(g,lost=0){
   const sym=!assist||bars?'':`<path transform="translate(${g.ev?31.5:8} 8)" d="${SYMBOLS[g.t]}" fill="${INK}"/>`;
   // the pill shares the tile's own top and left edges and corner
   const ev=g.ev?`<path d="M1.5 8.5q0-7 7-7H22v8q0 5-5 5H1.5z" fill="#fff"/><text x="11.5" y="11.8" font-size="10" font-weight="800" text-anchor="middle" fill="${INK}">${g.ev==='heal'?'+':'\u2191'}${g.fuse}</text>`:'';
-  const mark=style==='numbers'&&warned(g)?`<path d="M22 38.5h9.5q7 0 7-7V22z" fill="${PIECES[g.next]}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`:'';
-  const hits=g.s?'':style==='segments'?pieces(g,lost):mark+(g.hp>1?num(g.hp,g.ev?31:27.5):'');
+  const mark=style!=='segments'&&warned(g)?`<path d="M22 38.5h9.5q7 0 7-7V22z" fill="${PIECES[g.next]}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`:'';
+  const hits=g.s?'':style==='segments'?pieces(g,lost):style==='shapes'?shape(g)+mark:mark+(g.hp>1?num(g.hp,g.ev?31:27.5):'');
   return svg(tile+hits+sym+ev+(bars?`<path d="${bars}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`:''));
 }
 function place(g,r,c){g.el.style.transform=`translate(${c*100}%,${r*100}%)`}
@@ -499,7 +525,7 @@ function turnChip(){
   e.setAttribute('aria-label','Board turns in '+turnIn+' moves');
 }
 function levelUp(){
-  const oldTier=tier;base=score;level++;
+  const oldTier=tier;base=score;level++;track('Stage Cleared',{mode,style,stage:level-1,moves});
   if(++tierLevels>=2){tierLevels=0;tier=Math.min(9,tier+1)}
   const open=G.flat().filter(x=>!x.ev&&!x.s),g=open[R()*open.length|0];
   if(g){g.shift=false;g.t=-1;g.s='prism';g.hp=1;g.el.innerHTML=art(g)}
@@ -639,13 +665,13 @@ try{taught=localStorage.glintTaught==='1'}catch(e){}
 function endCoach(learned){
   coach=null;$('finger')?.remove();
   if(G)G.forEach(r=>r.forEach(g=>g&&g.el&&g.el.classList.remove?.('dim','demo')));
-  if(learned){taught=true;try{localStorage.glintTaught='1'}catch(e){}}
+  if(learned){taught=true;track('Completed Tutorial',{style});try{localStorage.glintTaught='1'}catch(e){}}
 }
 // the picture and the one line that teach a match, shared with the help tab
 const lesson=t=>{
   const tile=hp=>hp?art({t,s:null,hp,ev:null,shift:false}):'<b>\ud83d\udca5</b>';
   return `<div class="legend">${[2,3,4].map(tile).join('')}<span>\u2192</span>${[0,1,2].map(tile).join('')}</div>
-<small>${style==='segments'?'Some tiles are in pieces. A match breaks as many off all 3 as the weakest has (here 2).':'Some tiles take more than one match. A match takes the lowest number (here 2) off all 3.'} Only tiles with nothing left pop.</small>`;
+<small>${style==='shapes'?'The shape is the hits left: circle 1, line 2, then count the sides. A match takes the lowest off all 3 (here 2).':style==='segments'?'Some tiles are in pieces. A match breaks as many off all 3 as the weakest has (here 2).':'Some tiles take more than one match. A match takes the lowest number (here 2) off all 3.'} Only tiles with nothing left pop.</small>`;
 };
 function startCoach(){
   if(over||busy)return;
@@ -675,7 +701,7 @@ function start(m){
   const k=old&&old.mode,v=k==='survival'?old.moves:old&&old.score;
   if(m!=='daily'&&(k==='endless'||k==='survival')&&!old.over&&!old.tainted&&v){bests[k]=[...(bests[k]||[]),v].sort((a,b)=>b-a).slice(0,5);try{localStorage.glintBests=JSON.stringify(bests)}catch(e){}}
   reset(m);day=m==='daily'?dayKey():'';rs=seedOf(day);
-  endCoach();fresh();draw();wipe();screen.hidden=true;hud();save();
+  endCoach();fresh();draw();wipe();screen.hidden=true;hud();save();played(false);
   if(!taught)startCoach();
 }
 function loadState(s){
@@ -703,16 +729,17 @@ function menu(){
       :`<button id="go_${k}">${m.name}<small>${m.desc}${topOf(k)?' Best: '+topOf(k)+unit(k):''}</small></button>`).join('')+
     (WEB?'':`<button id="lead" class="scores">Top scores</button>`)+
     `<button id="assist" aria-pressed="${assist}">Color vision assist: ${assist?'On':'Off'}</button>`+
-    (WEB?`<p class="build">build ${BUILD}</p>`:`<button id="dbgt" class="build">debug ${debug()?'on':'off'} · b${BUILD}</button>`)+(WEB?'<a id="hubback" href="/">&larr; froobaloo.com</a>':''));
+    (WEB?`<p class="build">build ${BUILD}</p>`:`<button id="dbgt" class="build">debug ${debug()?'on':'off'} · b${BUILD}</button>`)+(WEB?'<button id="choice" class="build">Analytics choice</button><a id="hubback" href="/">&larr; froobaloo.com</a>':''));
   screen.classList.add('menu');
+  if(WEB)tap('choice',()=>window.Froobaloo?.showConsent?.(true));
   tap('assist',()=>{assist=!assist;try{localStorage.glintColorAssist=assist?'1':'0'}catch(e){}if(G)G.forEach(row=>row.forEach(g=>{if(g&&g.el)g.el.innerHTML=art(g)}));menu()});
   if(!WEB)tap('dbgt',()=>{debugOn=!debugOn;try{localStorage.glintDebug=debugOn?'1':'0'}catch(e){}$('dbg').hidden=!debugOn;menu()});
-  if(resume){tap('resume',()=>{loadState(r);screen.hidden=true;if(!taught)startCoach()})}
+  if(resume){tap('resume',()=>{loadState(r);played(true);screen.hidden=true;if(!taught)startCoach()})}
   if(!WEB)tap('lead',()=>leaderboard(menu));
   Object.keys(MODES).filter(k=>$('go_'+k)).forEach(k=>tap('go_'+k,()=>{
     const t=k==='daily'&&todays();
     if(!t){start(k);return}
-    loadState(t);if(t.over){endScreen();submit()}else screen.hidden=true;
+    loadState(t);if(t.over){endScreen();submit()}else{screen.hidden=true;played(true)}
   }));
 }
 // add this run to the top five for its mode
@@ -734,11 +761,13 @@ function finish(){
       if(!k||k.last!==day)try{localStorage.glintStreak=JSON.stringify({last:day,n:k&&k.last===dayKey(y)?k.n+1:1})}catch(e){}}
   }
   if(mode==='daily')keepBest(state());
+  if(!tainted){const p={mode,style,score:v,stage:level,moves,tiles:cleared,hints,...(day?{puzzle_date:day}:{})};track('Game Completed',p);track('Puzzle Completed',p)}
   endScreen();if(mode==='daily'&&!tainted)submit();
 }
 const shareText=()=>`Glint ${mode==='daily'?'Daily '+day:MODES[mode].name}: ${rank()}${unit(mode)||' points'}\nStage ${level} · ${cleared} tiles · ${hints} hint${hints===1?'':'s'}\n${WEB?'https://froobaloo.com/glint/':'https://claude.ai/artifact/QKPE8YqyyRdSA8VqEXKg6Y'}`;
 async function share(){
   const text=shareText(),b=$('share');
+  track('Share Clicked',{mode,score:rank()});
   try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text);b.textContent='Copied';return}catch(e){}
   if(!$('manual')){const t=document.createElement('textarea');t.id='manual';t.value=text;t.readOnly=true;b.after(t);t.select();b.textContent='Copy the text below'}
@@ -818,6 +847,7 @@ const HELP={
   Bonus:[['Board turns','From level 5, every 8 moves'],['Chain reaction','Points ×2, ×3…'],['Break 5+ at once','Big bonus'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
   Modes:[['Daily Challenge','Best try counts'],['Top scores','Enter 3 initials'],['Endless Play','Most points'],['Survival Mode','Most moves before you are stuck'],['Countdown','Most points in 90s']]};
 function help(tab){
+  if(tab==='Tutorial')track('Opened Tutorial',{auto_opened:false});
   const body=tab==='Tutorial'
     ?`<p>Swipe to make 3 in a row</p>${lesson(1)}<button class="main" id="showme">Show me a move</button>`
     :`<table>${HELP[tab].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`;
@@ -844,6 +874,7 @@ function settings(){
   const icon=k=>{const was=style;style=k;const h=art({t:1,s:null,hp:4,ev:null,shift:false});style=was;return h};
   show('<h2>Settings</h2><p class="sub">Tile style</p>'+Object.entries(STYLES).map(([k,n])=>`<button class="style${k===style?' on':''}" id="style_${k}" aria-pressed="${k===style}">${icon(k)}<span>${n}</span></button>`).join('')+'<button class="main" id="shut">Done</button>');
   Object.keys(STYLES).forEach(k=>tap('style_'+k,()=>{
+    if(k!==style)track('Tile Style Set',{style:k});
     style=k;try{localStorage.glintStyle=k}catch(e){}
     G.forEach(row=>row.forEach(g=>{if(g&&g.el)g.el.innerHTML=art(g)}));settings();
   }));
@@ -876,6 +907,13 @@ $('tdown').onclick=()=>retier(-1);$('tup').onclick=()=>retier(1);
   if(d)try{loadState(d);ok=true}catch(e){}
   if(!ok){reset('endless');fresh();draw();hud()}}
 $('dbg').hidden=!debugOn;menu();submit();
+// the kit script is deferred, so it exists only once the page has parsed
+if(WEB)window.addEventListener('DOMContentLoaded',()=>{
+  if(!window.Froobaloo)return;
+  track('Game Loaded',{style});
+  window.addEventListener('froobaloo:consent',e=>{if(e.detail.value==='yes')track('Game Loaded',{style,late_consent:true})});
+  window.Froobaloo.showConsent?.();
+});
 announce();
 </script>
 </body>
