@@ -36,7 +36,7 @@ h1{margin:0 0 6px;font-size:22px;letter-spacing:6px;text-align:center}
 .g{position:absolute;left:0;top:0;width:12.5%;height:12.5%;transition:transform .18s ease-in,opacity .18s,scale .18s;cursor:pointer}
 .g svg{width:100%;height:100%;display:block}
 .g.sel svg{scale:.82;outline:3px solid #fff;border-radius:8px}
-.g.lit svg{filter:brightness(1.35);outline:3px solid #fff;border-radius:8px}
+.g.hit{scale:.8}
 .g.hint svg{animation:wob .5s ease-in-out 4 alternate}
 .g.pop{opacity:0;scale:1.5}
 @keyframes wob{to{transform:scale(1.18) rotate(8deg)}}
@@ -176,7 +176,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=32,START=5;
+const BUILD=33,START=5;
 let mode='endless',day='',rs=0;
 // the daily board draws from a seeded stream so everyone gets the same tiles
 function R(){
@@ -347,27 +347,19 @@ async function clear(hits,chain){
     if(g.s==='col')for(let i=0;i<N;i++)add(hits,i,c);
     if(g.s==='prism'&&!g.used){g.used=true;const t=rnd();say('Star caught: 3 hits to one color','','big',PIECES[t]);G.forEach((row,y)=>row.forEach((x,X)=>{if(x.t===t)add(hits,y,X,3)}))}
   }
-  // show what is about to lose numbers before anything changes
-  // your own match stays quick; only the cascades after it slow down
-  const slow=chain>1;
-  if(slow){hits.forEach((d,k)=>{const [r,c]=k.split(',').map(Number);G[r][c].el.classList.add('lit')});await wait(220)}
+  beep(chain);
   const gone=[],hurt=[];
   hits.forEach((d,k)=>{const [r,c]=k.split(',').map(Number),g=G[r][c],n=Math.min(d,g.hp);g.hp-=n;dealt+=n;score+=n*10*chain;
-    g.el.innerHTML=art(g);if(g.hp>0)hurt.push(g);else gone.push([r,c])});
-  beep(chain);
-  if(slow)await wait(220);
-  // then the zeros pop one at a time; big clears go faster so they don't drag
-  const gap=slow?Math.min(90,450/(gone.length||1)):0;
-  for(let i=0;i<gone.length;i++){const [r,c]=gone[i];G[r][c].el.classList.add('pop');if(gap){beep(chain+i);await wait(gap)}}
+    if(g.hp>0){hurt.push(g);g.el.classList.add('hit')}else{gone.push([r,c]);g.el.classList.add('pop')}});
   if(hits.size){
     const [r,c]=[...hits.keys()][hits.size>>1].split(',').map(Number),f=document.createElement('div');
     f.className='float';f.textContent='+'+(score-was.score);f.style.left=Math.min(c,6)*12.5+'%';f.style.top=r*12.5+'%';
     board.appendChild(f);setTimeout(()=>f.remove(),800);
   }
-  await wait(slow?150:190);
+  await wait(190);
   const flipped=hurt.filter(shiftColor).length;
   if(flipped)say(flipped>1?flipped+' tiles shifted color':'A tile shifted color');
-  hurt.forEach(g=>{g.el.innerHTML=art(g);g.el.classList.remove('lit')});
+  hurt.forEach(g=>{g.el.innerHTML=art(g);g.el.classList.remove('hit')});
   gone.forEach(([r,c])=>{if(G[r][c].ev)defused++;G[r][c].el.remove();G[r][c]=null;cleared++});
   for(let c=0;c<N;c++){
     const col=[];for(let r=N-1;r>=0;r--)if(G[r][c]){if(N-1-r!==col.length)G[r][c].dirty=true;col.push(G[r][c])}
@@ -377,7 +369,7 @@ async function clear(hits,chain){
   }
   board.offsetHeight;
   G.forEach((row,r)=>row.forEach((g,c)=>place(g,r,c)));
-  hud();await wait(slow?260:210);
+  hud();await wait(210);
   if(defused>was.defused)say('Countdown stopped','','big');
   return {pts:score-was.score,broken:cleared-was.cleared};
 }
@@ -414,7 +406,7 @@ async function settle(chain,moved=[]){
     const label=(chain>1?'Cascade '+chain+': ':'')+(found.length>1?found.length+' lines':'Match '+len);
     bestChain=Math.max(bestChain,chain);moveChain=Math.max(moveChain,chain);const res=await clear(hits,chain);
     say(label+(res.broken?', '+res.broken+' broke':''),'+'+res.pts,chain>1?'big':'',color);
-    if(chain++>1)await wait(150);moved=[];
+    if(chain++>1)await wait(250);moved=[];
   }
 }
 // heal: neighbors and itself gain 1 hit
