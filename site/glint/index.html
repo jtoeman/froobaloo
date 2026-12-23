@@ -146,6 +146,9 @@ header .stat b{display:block;font:400 9px/1.8 var(--arc);color:#fff}
 #bar::after{content:'';position:absolute;left:37%;top:0;bottom:0;width:1px;background:#fff;opacity:.8}
 #fill{height:100%;border-radius:0;background:repeating-linear-gradient(90deg,#4dff91 0 8px,transparent 8px 11px);box-shadow:none}
 main>#board{box-sizing:content-box;border:3px solid #ff3fae;border-radius:10px;padding:3px;box-shadow:0 0 14px #ff3fae;width:auto;margin:0}
+/* board takes all the width and height it can; the log gives up the room, nothing else grows */
+main>#board{box-sizing:border-box;align-self:center;width:max(100%,min(100vw - 12px,100dvh - 266px - env(safe-area-inset-bottom)))}
+main:has(#coach)>#board{width:100%}
 main>#board>.g{width:calc((100% - 6px)/8);height:calc((100% - 6px)/8);left:3px;top:3px}
 .g text{font-family:'Chakra Petch',system-ui,sans-serif}
 main>#msg{flex:1 1 0;min-height:60px;overflow-y:auto;margin:10px 0 6px;padding:4px 10px;border:2px solid #35d0ff;border-radius:6px;background:#1b0833e6;box-shadow:0 0 8px #35d0ff80}
@@ -197,7 +200,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=42,START=5;
+const BUILD=44,START=5;
 let mode='endless',day='',rs=0;
 // the daily board draws from a seeded stream so everyone gets the same tiles
 function R(){
@@ -398,7 +401,7 @@ const topOf=m=>bests[m]?.[0]||0;
 function hud(){
   turnChip();
   best=Math.max(topOf(mode),tainted?0:rank());
-  $('big').textContent=score;$('restart').hidden=mode!=='endless'&&mode!=='survival'&&mode!=='timed';$('hint').textContent=hintedAt===moves?'Hint':'Hint -'+hintCost();
+  $('big').textContent=score;$('restart').hidden=mode!=='endless'&&mode!=='survival'&&mode!=='timed';$('hint').textContent=hintedAt===moves?'Hint':'Hint (-'+hintCost()+')';
   $('score').textContent=score;$('best').textContent=best;$('lvl').textContent=level;
   $('leftbox').style.display=mode==='endless'||mode==='survival'?'none':'';
   $('leftname').textContent=MODES[mode].label;$('left').textContent=Math.max(0,Math.ceil(left));
