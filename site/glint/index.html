@@ -179,7 +179,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=34,START=5;
+const BUILD=35,START=5;
 let mode='endless',day='',rs=0;
 // the daily board draws from a seeded stream so everyone gets the same tiles
 function R(){
@@ -309,11 +309,11 @@ const MODES={
   daily:{name:'Daily Challenge',desc:'30 moves, get the high score',limit:30,label:'moves left'},
   endless:{name:'Endless Play',desc:'',limit:0,label:''},
   moves:{name:'30 moves',desc:'Best score in 30 moves. Beating countdowns earns a move.',limit:30,label:'moves left'},
-  survival:{name:'Survival Mode',desc:'Play until you are blocked',limit:20,label:'life'},
+  survival:{name:'Survival Mode',desc:'Play until you are blocked',limit:0,label:''},
   timed:{name:'Countdown',desc:'Top score in 90 seconds',limit:90,label:'seconds'}};
 const byMoves=()=>mode==='moves'||mode==='daily';
 // each hint in a run costs one base price more than the last
-const hintCost=()=>(mode==='survival'?1:25)*(hints+1);
+const hintCost=()=>25*(hints+1);
 let left=0,bank=0,over=false,tainted=false,bests={};
 try{bests=JSON.parse(localStorage.glintBests)||{}}catch(e){}
 if(!bests.endless&&best)bests.endless=[best];
@@ -325,7 +325,7 @@ function hud(){
   best=Math.max(topOf(mode),tainted?0:rank());
   $('big').textContent=score;$('restart').hidden=mode!=='endless';$('hint').textContent=hintedAt===moves?'Hint':'Hint -'+hintCost();
   $('score').textContent=score;$('best').textContent=best;$('lvl').textContent=level;
-  $('leftbox').style.display=mode==='endless'?'none':'';
+  $('leftbox').style.display=mode==='endless'||mode==='survival'?'none':'';
   $('leftname').textContent=MODES[mode].label;$('left').textContent=Math.max(0,Math.ceil(left));
   $('fill').style.width=Math.max(0,Math.min(100,(score-base)/goal()*100))+'%';
   const all=G.flat().filter(Boolean),avg=all.reduce((n,g)=>n+g.hp,0)/(all.length||1);
@@ -441,7 +441,7 @@ function levelUp(){
 }
 function levelModal(oldTier){
   const icon=o=>'<span class="ico">'+art(Object.assign({t:3,s:null,hp:2,ev:null,fuse:0},o))+'</span>';
-  const rise={endless:'you lose the points',moves:'it costs 2 moves and the points',daily:'it costs 2 moves and the points',survival:'it costs 3 life and the points',timed:'it costs 10 seconds and the points'}[mode];
+  const rise={endless:'you lose the points',moves:'it costs 2 moves and the points',daily:'it costs 2 moves and the points',survival:'you lose the points',timed:'it costs 10 seconds and the points'}[mode];
   const add=[],r=rules(level),was=rules(level-1);
   if(level===2)add.push([icon({ev:'heal',fuse:6}),'Heal tiles','Break one before its countdown ends, or it toughens its neighbors.']);
   if(level===3)add.push([icon({t:1,ev:'rise',fuse:6}),'Rising floor tiles','Break one in time, or a new row pushes up and '+rise+'.']);
@@ -473,23 +473,24 @@ async function tickEvents(notes){
 }
 async function after(before,startScore){
   const notes=[],n=cleared-before,was={defused,fired};
-  if(byMoves()||mode==='survival')left--;
-  if(mode==='survival'){bank+=n;const gain=Math.floor(bank/4);bank%=4;if(gain){left+=gain;say('Extra life for breaking tiles','+'+gain,'big')}}
+  if(byMoves())left--;
   if(n>=5){const bonus=n*n*5;score+=bonus;say('Multi-break bonus: '+n+' tiles','+'+bonus,'big')}
   await tickEvents(notes);
   notes.forEach(([t,p])=>say(t,p,'bad'));
   const stopped=defused-was.defused,rose=notes.filter(x=>x[0].startsWith('Floor')).length,healed=notes.filter(x=>x[0].startsWith('Heal')).length;
-  const gain=stopped*({moves:1,daily:1,survival:2,timed:5}[mode]||0);
-  const cost=byMoves()?rose*2:mode==='survival'?rose*3+healed:mode==='timed'?rose*10:0;
-  const u=mode==='timed'?' seconds':mode==='survival'?' life':' moves';
+  const gain=stopped*({moves:1,daily:1,timed:5}[mode]||0);
+  const cost=byMoves()?rose*2:mode==='timed'?rose*10:0;
+  const u=mode==='timed'?' seconds':' moves';
   if(gain){left+=gain;say('Countdown bonus','+'+gain+u,'big')}
   if(cost){left-=cost;say('Penalty','-'+cost+u,'bad')}
   if(n)say('<b>Move total: '+n+' broken</b>','+'+Math.max(0,score-startScore));
   bigMove=Math.max(bigMove,score-startScore);strip.push(n);cheer(n,score-startScore,moveChain,topOf(mode));
   const oldTier=score-base>=goal()?levelUp():null;
-  if(!findMove()){say('No moves left. Fresh board');await wait(700);fresh();draw()}
+  const blocked=!findMove(),done=blocked&&mode==='survival';
+  if(blocked&&!done){say('No moves left. Fresh board');await wait(700);fresh();draw()}
   hud();save();
-  if(mode!=='endless'&&left<=0)finish();
+  if(done){say('No moves left','','bad');await wait(900);finish()}
+  else if(mode!=='endless'&&mode!=='survival'&&left<=0)finish();
   if(oldTier!==null&&!over)levelModal(oldTier);
 }
 async function move(a,b){
@@ -533,7 +534,7 @@ board.onpointerup=board.onpointercancel=()=>down=null;
 $('hint').onclick=()=>{
   if(busy||over)return;const m=findMove();if(!m)return;
   if(hintedAt!==moves){
-    const cost=hintCost(),life=mode==='survival';
+    const cost=hintCost(),life=false;
     if(life?left<=cost:score<cost){wipe();say(life?'Not enough life for a hint':'A hint costs '+cost+' points. Not enough yet');return}
     if(life)left-=cost;else{score-=cost;spent+=cost}
     hints++;hintedAt=moves;wipe();say('Hint','-'+cost+(life?' life':''),'bad');hud();save();
@@ -557,7 +558,8 @@ function start(m){
   keepBest(todays());
   // an unfinished endless run still counts when you start something else
   const old=read('glint');
-  if(m!=='daily'&&old&&old.mode==='endless'&&!old.over&&!old.tainted&&old.score){bests.endless=[...(bests.endless||[]),old.score].sort((a,b)=>b-a).slice(0,5);try{localStorage.glintBests=JSON.stringify(bests)}catch(e){}}
+  const k=old&&old.mode,v=k==='survival'?old.moves:old&&old.score;
+  if(m!=='daily'&&(k==='endless'||k==='survival')&&!old.over&&!old.tainted&&v){bests[k]=[...(bests[k]||[]),v].sort((a,b)=>b-a).slice(0,5);try{localStorage.glintBests=JSON.stringify(bests)}catch(e){}}
   reset(m);day=m==='daily'?dayKey():'';rs=seedOf(day);
   fresh();draw();wipe();screen.hidden=true;hud();save();
 }
@@ -695,9 +697,9 @@ async function leaderboard(back){
   }catch(e){note('Could not load scores. Try again in a moment.')}
 }
 const HELP={
-  Basics:[['Match 3','All lose the lowest number'],['Match 4','Same, plus a blaster'],['Match 5','Same, plus a star'],['Each number removed','10 points'],['Colored corner','May turn that color when hit'],['Hints','25, 50, 75, 100...'],['Survival hints','1, 2, 3, 4 life']],
+  Basics:[['Match 3','All lose the lowest number'],['Match 4','Same, plus a blaster'],['Match 5','Same, plus a star'],['Each number removed','10 points'],['Colored corner','May turn that color when hit'],['Hints','25, 50, 75, 100...']],
   Bonus:[['Chain reaction','Points ×2, ×3…'],['Break 5+ at once','Big bonus'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
-  Modes:[['Daily Challenge','Best try counts'],['Top scores','Enter 3 initials'],['Endless Play','Most points'],['Survival Mode','Most moves'],['Countdown','Most points in 90s']]};
+  Modes:[['Daily Challenge','Best try counts'],['Top scores','Enter 3 initials'],['Endless Play','Most points'],['Survival Mode','Most moves before you are stuck'],['Countdown','Most points in 90s']]};
 function help(tab){
   show(`<div id="tabs">${Object.keys(HELP).map(k=>`<button id="tab_${k}" class="${k===tab?'on':''}">${k}</button>`).join('')}</div>
 <table>${HELP[tab].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table><button class="main" id="shut">Got it</button>`);
