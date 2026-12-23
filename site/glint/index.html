@@ -19,8 +19,11 @@ main{width:min(96vw,440px,calc(100dvh - 260px));min-width:280px;padding:10px 0}
 button{background:var(--panel);color:var(--ink);border:1px solid #4a3d6b;border-radius:10px;padding:10px 0;font:inherit;flex:1;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #screen button#assist, button#assist{background:none !important;border:0;width:auto;align-self:center;margin:4px auto 0;box-shadow:none;text-align:center;font-size:15px;min-height:44px;padding:8px;text-decoration:underline;text-underline-offset:4px}
-#hubback{display:inline-block;align-self:flex-start;min-height:44px;line-height:44px;color:#fff;font-size:15px;text-underline-offset:4px}
+#hubback{display:inline-block;display:block;width:max-content;margin:8px auto 0;min-height:44px;line-height:44px;color:#fff;font-size:15px;text-underline-offset:4px}
 p.build{opacity:.5;font-size:12px}
+#screen.menu::before{content:'';position:fixed;top:-288px;left:-288px;right:0;bottom:0;pointer-events:none;opacity:.09;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27288%27%20height%3D%27288%27%3E%3Crect%20x%3D%273%27%20y%3D%273%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff3b5c%27/%3E%3Crect%20x%3D%2751%27%20y%3D%273%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%231ea7ff%27/%3E%3Crect%20x%3D%2799%27%20y%3D%273%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ffe14d%27/%3E%3Crect%20x%3D%27147%27%20y%3D%273%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%232ee66b%27/%3E%3Crect%20x%3D%27195%27%20y%3D%273%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23b45cff%27/%3E%3Crect%20x%3D%27243%27%20y%3D%273%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff922b%27/%3E%3Crect%20x%3D%273%27%20y%3D%2751%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%232ee66b%27/%3E%3Crect%20x%3D%2751%27%20y%3D%2751%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23b45cff%27/%3E%3Crect%20x%3D%2799%27%20y%3D%2751%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff922b%27/%3E%3Crect%20x%3D%27147%27%20y%3D%2751%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff3b5c%27/%3E%3Crect%20x%3D%27195%27%20y%3D%2751%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%231ea7ff%27/%3E%3Crect%20x%3D%27243%27%20y%3D%2751%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ffe14d%27/%3E%3Crect%20x%3D%273%27%20y%3D%2799%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%231ea7ff%27/%3E%3Crect%20x%3D%2751%27%20y%3D%2799%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ffe14d%27/%3E%3Crect%20x%3D%2799%27%20y%3D%2799%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%232ee66b%27/%3E%3Crect%20x%3D%27147%27%20y%3D%2799%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23b45cff%27/%3E%3Crect%20x%3D%27195%27%20y%3D%2799%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff922b%27/%3E%3Crect%20x%3D%27243%27%20y%3D%2799%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff3b5c%27/%3E%3Crect%20x%3D%273%27%20y%3D%27147%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff922b%27/%3E%3Crect%20x%3D%2751%27%20y%3D%27147%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff3b5c%27/%3E%3Crect%20x%3D%2799%27%20y%3D%27147%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%231ea7ff%27/%3E%3Crect%20x%3D%27147%27%20y%3D%27147%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ffe14d%27/%3E%3Crect%20x%3D%27195%27%20y%3D%27147%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%232ee66b%27/%3E%3Crect%20x%3D%27243%27%20y%3D%27147%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23b45cff%27/%3E%3Crect%20x%3D%273%27%20y%3D%27195%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ffe14d%27/%3E%3Crect%20x%3D%2751%27%20y%3D%27195%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%232ee66b%27/%3E%3Crect%20x%3D%2799%27%20y%3D%27195%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23b45cff%27/%3E%3Crect%20x%3D%27147%27%20y%3D%27195%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff922b%27/%3E%3Crect%20x%3D%27195%27%20y%3D%27195%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff3b5c%27/%3E%3Crect%20x%3D%27243%27%20y%3D%27195%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%231ea7ff%27/%3E%3Crect%20x%3D%273%27%20y%3D%27243%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23b45cff%27/%3E%3Crect%20x%3D%2751%27%20y%3D%27243%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff922b%27/%3E%3Crect%20x%3D%2799%27%20y%3D%27243%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff3b5c%27/%3E%3Crect%20x%3D%27147%27%20y%3D%27243%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%231ea7ff%27/%3E%3Crect%20x%3D%27195%27%20y%3D%27243%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ffe14d%27/%3E%3Crect%20x%3D%27243%27%20y%3D%27243%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%232ee66b%27/%3E%3C/svg%3E");animation:drift 40s linear infinite}
+#screen.menu #card{position:relative}
+@keyframes drift{to{transform:translate(288px,288px)}}
 </style>
 </head>
 <body>
@@ -176,7 +179,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=33,START=5;
+const BUILD=34,START=5;
 let mode='endless',day='',rs=0;
 // the daily board draws from a seeded stream so everyone gets the same tiles
 function R(){
@@ -303,11 +306,11 @@ function cheer(broken,pts,chain,wasBest){
 }
 // game styles. "limit" is the starting moves, life or seconds
 const MODES={
-  daily:{name:'Daily board',desc:'Same board for everyone. 30 moves.',limit:30,label:'moves left'},
-  endless:{name:'Endless',desc:'No limit. Relax.',limit:0,label:''},
+  daily:{name:'Daily Challenge',desc:'30 moves, get the high score',limit:30,label:'moves left'},
+  endless:{name:'Endless Play',desc:'',limit:0,label:''},
   moves:{name:'30 moves',desc:'Best score in 30 moves. Beating countdowns earns a move.',limit:30,label:'moves left'},
-  survival:{name:'Survival',desc:'Last as long as you can. Every 4 tiles broken earns a move.',limit:20,label:'life'},
-  timed:{name:'Timed',desc:'90 seconds. The clock stops while tiles fall.',limit:90,label:'seconds'}};
+  survival:{name:'Survival Mode',desc:'Play until you are blocked',limit:20,label:'life'},
+  timed:{name:'Countdown',desc:'Top score in 90 seconds',limit:90,label:'seconds'}};
 const byMoves=()=>mode==='moves'||mode==='daily';
 // each hint in a run costs one base price more than the last
 const hintCost=()=>(mode==='survival'?1:25)*(hints+1);
@@ -543,7 +546,7 @@ const soundIcon=()=>{
 };
 $('snd').onclick=()=>{sound=!sound;soundIcon();beep(2)};
 const screen=$('screen'),card=$('card');
-function show(html){card.innerHTML=html;screen.hidden=false}
+function show(html){screen.classList.remove('menu');card.innerHTML=html;screen.hidden=false}
 const tap=(id,fn)=>$(id).onclick=fn;
 function reset(m){
   mode=m;left=MODES[m].limit;bank=0;over=false;tainted=false;sel=null;
@@ -574,14 +577,15 @@ let debugOn=false;
 try{debugOn=localStorage.glintDebug==='1'}catch(e){}
 const debug=()=>!WEB&&debugOn;
 function menu(){
-  const d=todays(),r=read('glint'),resume=r&&!r.over&&MODES[r.mode]&&(r.moves>0||r.mode==='endless');
+  const d=todays(),r=read('glint'),resume=r&&!r.over&&MODES[r.mode]&&r.mode!=='moves'&&(r.moves>0||r.mode==='endless');
   const st=streakNow(),dtext=d?(d.over?'Best today: '+(dailyBest()?.score??d.score)+'. See result or replay':'In progress. Keep going'):MODES.daily.desc;
-  show((WEB?'<a id="hubback" href="/">&larr; froobaloo.com</a>':'')+'<h2>Glint</h2>'+`<button class="daily" id="go_daily">Daily board${st?' · '+st+' day streak':''}<small>${dtext}</small></button>`+
-    (resume?`<button id="resume">${r.moves?'Resume':'Play'} ${MODES[r.mode].name}<small>${r.moves?'Your game in progress':MODES[r.mode].desc}</small></button>`:'')+
-    Object.entries(MODES).filter(([k])=>k!=='daily'&&!(resume&&k==='endless'&&r.mode==='endless')).map(([k,m])=>`<button id="go_${k}">${m.name}<small>${m.desc}${topOf(k)?' Best: '+topOf(k)+unit(k):''}</small></button>`).join('')+
+  show('<h2>Glint</h2>'+`<button class="daily" id="go_daily">Daily Challenge${st?' · '+st+' day streak':''}<small>${dtext}</small></button>`+
+    (resume?`<button id="resume">${r.moves?'Resume ':''}${MODES[r.mode].name}<small>${r.moves?'Your game in progress':MODES[r.mode].desc}</small></button>`:'')+
+    Object.entries(MODES).filter(([k])=>k!=='daily'&&k!=='moves'&&!(resume&&k==='endless'&&r.mode==='endless')).map(([k,m])=>`<button id="go_${k}">${m.name}<small>${m.desc}${topOf(k)?' Best: '+topOf(k)+unit(k):''}</small></button>`).join('')+
     (WEB?'':`<button id="lead" class="scores">Top scores</button>`)+
     `<button id="assist" aria-pressed="${assist}">Color vision assist: ${assist?'On':'Off'}</button>`+
-    (WEB?`<p class="build">build ${BUILD}</p>`:`<button id="dbgt" class="build">debug ${debug()?'on':'off'} · b${BUILD}</button>`));
+    (WEB?`<p class="build">build ${BUILD}</p>`:`<button id="dbgt" class="build">debug ${debug()?'on':'off'} · b${BUILD}</button>`)+(WEB?'<a id="hubback" href="/">&larr; froobaloo.com</a>':''));
+  screen.classList.add('menu');
   tap('assist',()=>{assist=!assist;try{localStorage.glintColorAssist=assist?'1':'0'}catch(e){}if(G)G.forEach(row=>row.forEach(g=>{if(g&&g.el)g.el.innerHTML=art(g)}));menu()});
   if(!WEB)tap('dbgt',()=>{debugOn=!debugOn;try{localStorage.glintDebug=debugOn?'1':'0'}catch(e){}$('dbg').hidden=!debugOn;menu()});
   if(resume){tap('resume',()=>{loadState(r);screen.hidden=true})}
@@ -622,7 +626,7 @@ async function share(){
 }
 function endScreen(){
   const v=rank(),short=Math.max(0,goal()-(score-base)),st=streakNow(),daily=mode==='daily';
-  show(`<h2>${daily?'Daily board':MODES[mode].name}<br>game over</h2><div class="score">${v}${unit(mode)}</div>
+  show(`<h2>${daily?'Daily Challenge':MODES[mode].name}<br>game over</h2><div class="score">${v}${unit(mode)}</div>
 <p class="near">You were ${short} points from stage ${level+1}</p><p>${lastLine}</p>
 <table><tr><td>Stage reached</td><td>${level}</td></tr><tr><td>Tiles broken</td><td>${cleared}</td></tr><tr><td>Biggest move</td><td>${bigMove} points</td></tr><tr><td>Longest cascade</td><td>${bestChain}</td></tr><tr><td>Countdowns stopped</td><td>${defused}</td></tr><tr><td>Hints</td><td>${hints}${spent?' (-'+spent+')':''}</td></tr>${daily&&st?`<tr><td>Daily streak</td><td>${st}</td></tr>`:''}</table>
 ${daily&&!tainted&&!WEB?`<p id="inote">Your best try goes on top scores</p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"><button id="isave">Save</button></div>`:''}
@@ -671,7 +675,7 @@ function submit(){
   })();
 }
 async function leaderboard(back){
-  show('<h2>Top scores</h2><p>Today, Daily board</p><p id="lstat">Loading scores...</p><table id="ltable"></table><button class="main" id="lback">Back</button>');
+  show('<h2>Top scores</h2><p>Today, Daily Challenge</p><p id="lstat">Loading scores...</p><table id="ltable"></table><button class="main" id="lback">Back</button>');
   tap('lback',back);
   const note=t=>{const e=$('lstat');if(e)e.textContent=t};
   try{
@@ -693,7 +697,7 @@ async function leaderboard(back){
 const HELP={
   Basics:[['Match 3','All lose the lowest number'],['Match 4','Same, plus a blaster'],['Match 5','Same, plus a star'],['Each number removed','10 points'],['Colored corner','May turn that color when hit'],['Hints','25, 50, 75, 100...'],['Survival hints','1, 2, 3, 4 life']],
   Bonus:[['Chain reaction','Points ×2, ×3…'],['Break 5+ at once','Big bonus'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
-  Modes:[['Daily board','Best try counts'],['Top scores','Enter 3 initials'],['Endless','Most points'],['30 moves','Most points'],['Survival','Most moves'],['Timed','Most points in 90s']]};
+  Modes:[['Daily Challenge','Best try counts'],['Top scores','Enter 3 initials'],['Endless Play','Most points'],['Survival Mode','Most moves'],['Countdown','Most points in 90s']]};
 function help(tab){
   show(`<div id="tabs">${Object.keys(HELP).map(k=>`<button id="tab_${k}" class="${k===tab?'on':''}">${k}</button>`).join('')}</div>
 <table>${HELP[tab].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table><button class="main" id="shut">Got it</button>`);
