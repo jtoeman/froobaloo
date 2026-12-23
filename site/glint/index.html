@@ -33,12 +33,15 @@ p.build{opacity:.5;font-size:12px}
 @keyframes finger{0%{opacity:0;transform:translate(0,55%) scale(1.15)}15%,25%{opacity:1;transform:translate(0,40%) scale(1)}55%,80%{opacity:1;transform:translate(var(--dx),calc(var(--dy) + 40%))}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 40%))}}
 #msg #coach{display:block;width:100%;flex:none;text-align:center;padding:10px 8px}#coach p{margin:0 0 10px;color:#ffe14d;font:700 15px 'Chakra Petch',system-ui,sans-serif}
 #coach button{background:none;border:0;color:#fff;text-decoration:underline;min-height:44px;padding:0 16px;font:400 15px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}
-.legend{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 8px}.legend svg{width:34px;height:34px}.legend span{color:#fff}.legend b{font-size:24px}
+.legend{display:flex;align-items:center;justify-content:center;gap:4px;margin:0 0 8px}.legend b{width:30px;text-align:center}.legend svg{width:30px;height:30px}.legend span{color:#fff}.legend b{font-size:24px}
 #coach small{display:block;color:#fff;font:400 14px 'Chakra Petch',system-ui,sans-serif;margin-bottom:2px}
 nav #gear{flex:0 0 32px;display:grid;place-items:center;padding:0}
 #card button.style{display:flex;align-items:center;justify-content:center;gap:12px}
 #card button.style svg{width:36px;height:36px}#card button.style.on{border-color:#ffe14d;box-shadow:0 0 10px #ffe14d}
 #toast{position:fixed;left:12px;right:12px;top:12px;top:calc(12px + env(safe-area-inset-top));margin:0 auto;max-width:400px;z-index:9;padding:14px 16px;background:#ffe14d;color:#14062a;border:0;border-radius:8px;font:700 15px 'Chakra Petch',system-ui,sans-serif;text-align:center}
+#card .legend{margin:12px 0}#card .legend+small{display:block;text-align:center;margin-bottom:12px}
+#turn{color:#fff;font:400 10px var(--arc);white-space:nowrap}#turn.soon{color:#ffe14d;text-shadow:0 0 8px #ffe14d}
+#board.still>.g{transition:none}.ico.spin{display:grid;place-items:center;font-size:30px;color:#ffe14d}
 </style>
 </head>
 <body>
@@ -69,7 +72,7 @@ p{color:var(--dim);font-size:12px;text-align:center}
 </header>
 <div id="big" aria-hidden="true">0</div>
 <div id="leftbox"><b id="left"></b> <span id="leftname"></span></div>
-<div id="barrow"><span>NEXT</span><div id="bar"><div id="fill"></div></div></div>
+<div id="barrow"><span>NEXT</span><div id="bar"><div id="fill"></div></div><b id="turn" hidden></b></div>
 <div id="board"></div>
 <div id="msg" aria-live="polite"></div>
 <style>#msg{min-height:150px;margin-top:10px;text-align:left;font-size:14px}#msg div{display:flex;align-items:center;gap:8px;padding:4px 2px;border-bottom:1px solid #1f1f25;color:#c9c9d0}#msg i{width:10px;height:10px;border-radius:3px;flex:none;background:#55555e}#msg span{flex:1}#msg b{font-weight:600;color:#f4f4f5}#msg .big{color:#ffd166}#msg .big b{color:#ffd166}#msg .bad{color:#ff8b8f}#dbg{margin-top:12px}</style>
@@ -194,7 +197,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=39,START=5;
+const BUILD=41,START=5;
 let mode='endless',day='',rs=0;
 // the daily board draws from a seeded stream so everyone gets the same tiles
 function R(){
@@ -367,8 +370,9 @@ const rank=()=>mode==='survival'?moves:score;
 const unit=m=>m==='survival'?' moves':'';
 const topOf=m=>bests[m]?.[0]||0;
 function hud(){
+  turnChip();
   best=Math.max(topOf(mode),tainted?0:rank());
-  $('big').textContent=score;$('restart').hidden=mode!=='endless';$('hint').textContent=hintedAt===moves?'Hint':'Hint -'+hintCost();
+  $('big').textContent=score;$('restart').hidden=mode!=='endless'&&mode!=='survival'&&mode!=='timed';$('hint').textContent=hintedAt===moves?'Hint':'Hint -'+hintCost();
   $('score').textContent=score;$('best').textContent=best;$('lvl').textContent=level;
   $('leftbox').style.display=mode==='endless'||mode==='survival'?'none':'';
   $('leftname').textContent=MODES[mode].label;$('left').textContent=Math.max(0,Math.ceil(left));
@@ -378,7 +382,7 @@ function hud(){
 cleared/move ${(cleared/(moves||1)).toFixed(1)} · goal ${score-base}/${goal()}
 events stopped ${defused} · fired ${fired}`;
 }
-function state(){return {mode,day,rs,left,bank,over,tainted,score,level,base,fired,defused,tier,tierLevels,moves,dealt,cleared,hints,spent,hintedAt,bestChain,bigMove,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0]))}}
+function state(){return {turnIn,mode,day,rs,left,bank,over,tainted,score,level,base,fired,defused,tier,tierLevels,moves,dealt,cleared,hints,spent,hintedAt,bestChain,bigMove,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0]))}}
 const slot=()=>mode==='daily'?'glintDaily':'glint';
 function save(){try{localStorage[slot()]=JSON.stringify(state())}catch(e){}}
 const read=k=>{try{return JSON.parse(localStorage[k])||null}catch(e){return null}};
@@ -476,6 +480,24 @@ async function rise(){
 }
 // what each level has switched on
 const rules=l=>({kinds:l<2?[]:l<3?['heal']:['heal','rise'],max:l<4?1:l<10?2:3,fuse:l<6?6:l<8?5:4});
+const TURN_LEVEL=5,TURN_EVERY=8;
+async function turnBoard(){
+  const spin=!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if(spin){board.style.transition='transform .6s ease-in-out';board.style.transform='rotate(90deg)';await wait(640)}
+  // swap the turned picture for turned data, so numbers end up upright
+  board.classList.add('still');board.style.transition='none';board.style.transform='';
+  G=G[0].map((_,c)=>G.map(row=>row[c]).reverse());
+  G.forEach((row,r)=>row.forEach((g,c)=>{
+    if(g.s==='row'||g.s==='col'){g.s=g.s==='row'?'col':'row';g.el.innerHTML=art(g)}
+    place(g,r,c);
+  }));
+  board.offsetHeight;board.classList.remove('still');board.style.transition='';
+}
+function turnChip(){
+  const e=$('turn');e.hidden=level<TURN_LEVEL;
+  e.textContent='\u21bb '+turnIn;e.className=turnIn<=3?'soon':'';
+  e.setAttribute('aria-label','Board turns in '+turnIn+' moves');
+}
 function levelUp(){
   const oldTier=tier;base=score;level++;
   if(++tierLevels>=2){tierLevels=0;tier=Math.min(9,tier+1)}
@@ -490,6 +512,7 @@ function levelModal(oldTier){
   const add=[],r=rules(level),was=rules(level-1);
   if(level===2)add.push([icon({ev:'heal',fuse:6}),'Heal tiles','Break one before its countdown ends, or it toughens its neighbors.']);
   if(level===3)add.push([icon({t:1,ev:'rise',fuse:6}),'Rising floor tiles','Break one in time, or a new row pushes up and '+rise+'.']);
+  if(level===TURN_LEVEL)add.push(['<span class="ico spin">\u21bb</span>','The board turns','Every '+TURN_EVERY+' moves it rotates a quarter turn. Watch the count by the progress bar.']);
   if(r.max>was.max)add.push([icon({t:2,ev:'heal',fuse:r.fuse}),r.max+' countdowns at once','More to keep an eye on.']);
   if(r.fuse<was.fuse)add.push([icon({t:0,ev:'rise',fuse:r.fuse}),'Shorter countdowns','You now get '+r.fuse+' moves.']);
   if(tier>oldTier)add.push([icon({t:4,hp:tier}),'Tougher tiles','New tiles can take up to '+tier+' hits.']);
@@ -522,6 +545,10 @@ async function after(before,startScore){
   if(n>=5){const bonus=n*n*5;score+=bonus;say('Multi-break bonus: '+n+' tiles','+'+bonus,'big')}
   await tickEvents(notes);
   notes.forEach(([t,p])=>say(t,p,'bad'));
+  if(level>=TURN_LEVEL){
+    if(--turnIn<=0){say('The board turned','','big');await turnBoard();turnIn=TURN_EVERY}
+    else if(turnIn<=3)say('Board turns in '+turnIn,'','bad');
+  }
   const stopped=defused-was.defused,rose=notes.filter(x=>x[0].startsWith('Floor')).length,healed=notes.filter(x=>x[0].startsWith('Heal')).length;
   const gain=stopped*({moves:1,daily:1,timed:5}[mode]||0);
   const cost=byMoves()?rose*2:mode==='timed'?rose*10:0;
@@ -600,9 +627,10 @@ $('snd').onclick=()=>{sound=!sound;soundIcon();beep(2)};
 const screen=$('screen'),card=$('card');
 function show(html){screen.classList.remove('menu');card.innerHTML=html;screen.hidden=false}
 const tap=(id,fn)=>$(id).onclick=fn;
+let turnIn=8;
 function reset(m){
   mode=m;left=MODES[m].limit;bank=0;over=false;tainted=false;sel=null;
-  score=0;level=1;base=0;tier=START;tierLevels=0;moves=dealt=cleared=fired=defused=0;
+  score=0;level=1;base=0;tier=START;tierLevels=0;moves=dealt=cleared=fired=defused=0;turnIn=TURN_EVERY;
   hints=spent=bigMove=0;beaten=false;cheered=-9;hintedAt=-1;bestChain=1;strip=[];
 }
 // one-step tutorial: show one real swap on their own board, then let them make it
@@ -613,6 +641,12 @@ function endCoach(learned){
   if(G)G.forEach(r=>r.forEach(g=>g&&g.el&&g.el.classList.remove?.('dim','demo')));
   if(learned){taught=true;try{localStorage.glintTaught='1'}catch(e){}}
 }
+// the picture and the one line that teach a match, shared with the help tab
+const lesson=t=>{
+  const tile=hp=>hp?art({t,s:null,hp,ev:null,shift:false}):'<b>\ud83d\udca5</b>';
+  return `<div class="legend">${[2,3,4].map(tile).join('')}<span>\u2192</span>${[0,1,2].map(tile).join('')}</div>
+<small>${style==='segments'?'Some tiles are in pieces. A match breaks as many off all 3 as the weakest has (here 2).':'Some tiles take more than one match. A match takes the lowest number (here 2) off all 3.'} Only tiles with nothing left pop.</small>`;
+};
 function startCoach(){
   if(over||busy)return;
   endCoach();unselect();
@@ -631,8 +665,7 @@ function startCoach(){
   f.style.setProperty('--dx',dx*100+'%');f.style.setProperty('--dy',dy*100+'%');place({el:f},...from);board.appendChild(f);
   coach={a:a.join(),b:b.join()};
   wipe();$('msg').innerHTML=`<div id="coach" role="status"><p>Swipe to make 3 in a row</p>
-<div class="legend">${[3,2,1].map(hp=>art({t:A.t,s:null,hp,ev:null,shift:false})).join('<span>\u2192</span>')}<span>\u2192</span><b>\ud83d\udca5</b></div>
-<small>${style==='segments'?'Each match breaks pieces off all 3':'The number is how tough a tile is. A match lowers all 3'}, until the weakest one pops.</small><button id="skip">Skip</button></div>`;
+${lesson(A.t)}<button id="skip">Skip</button></div>`;
   tap('skip',()=>{endCoach(true);wipe()});
 }
 function start(m){
@@ -649,7 +682,7 @@ function loadState(s){
   reset(MODES[s.mode]?s.mode:'endless');
   left=s.left||0;bank=s.bank||0;over=!!s.over;tainted=!!s.tainted;day=s.day||'';
   fired=s.fired||0;defused=s.defused||0;score=s.score;level=s.level;base=s.base;tier=s.tier||START;tierLevels=s.tierLevels||0;moves=s.moves||0;dealt=s.dealt||0;cleared=s.cleared||0;
-  hints=s.hints||0;spent=s.spent||0;hintedAt=s.hintedAt??-1;bestChain=s.bestChain||1;bigMove=s.bigMove||0;strip=s.strip||[];
+  hints=s.hints||0;spent=s.spent||0;hintedAt=s.hintedAt??-1;bestChain=s.bestChain||1;bigMove=s.bigMove||0;strip=s.strip||[];turnIn=s.turnIn||TURN_EVERY;
   G=s.g.map(r=>r.map(([t,k,h,ev,f,sh,at])=>Object.assign(gem(t,k,h),{ev:ev||null,fuse:f||0,shift:!!sh,at:at??1,next:sh&&sh-1!==t?sh-1:(t+1)%6})));
   rs=s.rs||0; // set after building tiles, which draws from the stream
   beaten=score>topOf(mode);
@@ -663,9 +696,11 @@ const debug=()=>!WEB&&debugOn;
 function menu(){
   const d=todays(),r=read('glint'),resume=r&&!r.over&&MODES[r.mode]&&r.mode!=='moves'&&(r.moves>0||r.mode==='endless');
   const st=streakNow(),dtext=d?(d.over?'Best today: '+(dailyBest()?.score??d.score)+'. See result or replay':'In progress. Keep going'):MODES.daily.desc;
-  show('<h2>Glint</h2>'+`<button class="daily" id="go_daily">Daily Challenge${st?' · '+st+' day streak':''}<small>${dtext}</small></button>`+
-    (resume?`<button id="resume">${r.moves?'Resume ':''}${MODES[r.mode].name}<small>${r.moves?'Your game in progress':MODES[r.mode].desc}</small></button>`:'')+
-    Object.entries(MODES).filter(([k])=>k!=='daily'&&k!=='moves'&&!(resume&&k==='endless'&&r.mode==='endless')).map(([k,m])=>`<button id="go_${k}">${m.name}<small>${m.desc}${topOf(k)?' Best: '+topOf(k)+unit(k):''}</small></button>`).join('')+
+  show('<h2>Glint</h2>'+`<button class="daily" id="go_daily">${d&&!d.over?'Resume ':''}Daily Challenge${st?' · '+st+' day streak':''}<small>${dtext}</small></button>`+
+    // one button per mode: the one with a game in progress turns into its resume button
+    Object.entries(MODES).filter(([k])=>k!=='daily'&&k!=='moves').map(([k,m])=>resume&&k===r.mode
+      ?`<button id="resume">${r.moves?'Resume ':''}${m.name}<small>${r.moves?'Your game in progress':m.desc}</small></button>`
+      :`<button id="go_${k}">${m.name}<small>${m.desc}${topOf(k)?' Best: '+topOf(k)+unit(k):''}</small></button>`).join('')+
     (WEB?'':`<button id="lead" class="scores">Top scores</button>`)+
     `<button id="assist" aria-pressed="${assist}">Color vision assist: ${assist?'On':'Off'}</button>`+
     (WEB?`<p class="build">build ${BUILD}</p>`:`<button id="dbgt" class="build">debug ${debug()?'on':'off'} · b${BUILD}</button>`)+(WEB?'<a id="hubback" href="/">&larr; froobaloo.com</a>':''));
@@ -780,13 +815,16 @@ async function leaderboard(back){
 }
 const HELP={
   Basics:[['Match 3','All lose hits until the weakest breaks'],['Match 4','Same, plus a blaster'],['Match 5','Same, plus a star'],['Each hit removed','10 points'],['Second color','The next hit turns it that color'],['Hints','25, 50, 75, 100...']],
-  Bonus:[['Chain reaction','Points ×2, ×3…'],['Break 5+ at once','Big bonus'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
+  Bonus:[['Board turns','From level 5, every 8 moves'],['Chain reaction','Points ×2, ×3…'],['Break 5+ at once','Big bonus'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
   Modes:[['Daily Challenge','Best try counts'],['Top scores','Enter 3 initials'],['Endless Play','Most points'],['Survival Mode','Most moves before you are stuck'],['Countdown','Most points in 90s']]};
 function help(tab){
-  show(`<div id="tabs">${Object.keys(HELP).map(k=>`<button id="tab_${k}" class="${k===tab?'on':''}">${k}</button>`).join('')}</div>
-<table>${HELP[tab].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table><button class="main" id="shut">Got it</button><button id="showme">Show me a move</button>`);
-  tap('showme',()=>{screen.hidden=true;startCoach()});
-  Object.keys(HELP).forEach(k=>tap('tab_'+k,()=>help(k)));
+  const body=tab==='Tutorial'
+    ?`<p>Swipe to make 3 in a row</p>${lesson(1)}<button class="main" id="showme">Show me a move</button>`
+    :`<table>${HELP[tab].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`;
+  show(`<div id="tabs">${[...Object.keys(HELP),'Tutorial'].map(k=>`<button id="tab_${k}" class="${k===tab?'on':''}">${k}</button>`).join('')}</div>
+${body}<button class="main" id="shut">Got it</button>`);
+  if(tab==='Tutorial')tap('showme',()=>{screen.hidden=true;startCoach()});
+  [...Object.keys(HELP),'Tutorial'].forEach(k=>tap('tab_'+k,()=>help(k)));
   tap('shut',()=>screen.hidden=true);
 }
 // after an update the page reloads onto the menu, so say why
@@ -823,8 +861,8 @@ setInterval(()=>{
 let armed=0;
 const disarm=()=>{clearTimeout(armed);armed=0;$('restart').textContent='Restart'};
 $('restart').onclick=()=>{
-  if(busy||over||mode!=='endless')return;
-  if(!moves){start('endless');return}
+  if(busy||over||$('restart').hidden)return;
+  if(!moves){start(mode);return}
   if(!armed){$('restart').textContent='Sure?';armed=setTimeout(disarm,3000);return}
   disarm();finish();
 };
