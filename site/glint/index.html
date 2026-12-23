@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glint · Froobaloo</title>
+<meta name="description" content="Match three, where every tile takes more than one hit. An early prototype.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b0b33">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="Glint">
+<meta property="og:image" content="https://froobaloo.com/og/home.png">
+<script src="/kit/froobaloo.js?v=10" defer></script>
+<style>
+:root{--bg:#19152c;--panel:#231e3d;--ink:#f3eefc;--dim:#a99cc4;--gold:#ffd166}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.3 system-ui,sans-serif;display:flex;justify-content:center;-webkit-user-select:none;user-select:none}
+main{width:min(96vw,440px,calc(100dvh - 260px));min-width:280px;padding:10px 0}
+button{background:var(--panel);color:var(--ink);border:1px solid #4a3d6b;border-radius:10px;padding:10px 0;font:inherit;flex:1;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#screen button#assist, button#assist{background:none !important;border:0;width:auto;align-self:center;margin:4px auto 0;box-shadow:none;text-align:center;font-size:15px;min-height:44px;padding:8px;text-decoration:underline;text-underline-offset:4px}
+#hubback{display:inline-block;align-self:flex-start;min-height:44px;line-height:44px;color:#fff;font-size:15px;text-underline-offset:4px}
+p.build{opacity:.5;font-size:12px}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;justify-content:space-around;align-items:flex-end;margin-bottom:8px}
+h1{margin:0 0 6px;font-size:22px;letter-spacing:6px;text-align:center}
+.stat{text-align:center;color:var(--dim);font-size:12px}
+.stat b{display:block;color:var(--ink);font-size:20px}
+#bar{height:8px;background:var(--panel);border-radius:4px;overflow:hidden;margin-bottom:10px}
+#fill{height:100%;width:0;background:var(--gold);transition:width .3s}
+#board{position:relative;aspect-ratio:1;background:var(--panel);border-radius:12px;touch-action:none;overflow:hidden}
+.g{position:absolute;left:0;top:0;width:12.5%;height:12.5%;transition:transform .18s ease-in,opacity .18s,scale .18s;cursor:pointer}
+.g svg{width:100%;height:100%;display:block}
+.g.sel svg{scale:.82;outline:3px solid #fff;border-radius:8px}
+.g.lit svg{filter:brightness(1.35);outline:3px solid #fff;border-radius:8px}
+.g.hint svg{animation:wob .5s ease-in-out 4 alternate}
+.g.pop{opacity:0;scale:1.5}
+@keyframes wob{to{transform:scale(1.18) rotate(8deg)}}
+#msg{min-height:22px;text-align:center;color:var(--gold);font-weight:700;margin:8px 0}
+nav{display:flex;gap:8px}
+p{color:var(--dim);font-size:12px;text-align:center}
+</style>
+<header>
+<div class="stat">1UP<b id="score">0</b></div>
+<div class="stat">HI-SCORE<b id="best">0</b></div>
+<div class="stat">STAGE<b id="lvl">1</b></div>
+</header>
+<div id="big" aria-hidden="true">0</div>
+<div id="leftbox"><b id="left"></b> <span id="leftname"></span></div>
+<div id="barrow"><span>NEXT</span><div id="bar"><div id="fill"></div></div></div>
+<div id="board"></div>
+<div id="msg" aria-live="polite"></div>
+<style>#msg{min-height:150px;margin-top:10px;text-align:left;font-size:14px}#msg div{display:flex;align-items:center;gap:8px;padding:4px 2px;border-bottom:1px solid #1f1f25;color:#c9c9d0}#msg i{width:10px;height:10px;border-radius:3px;flex:none;background:#55555e}#msg span{flex:1}#msg b{font-weight:600;color:#f4f4f5}#msg .big{color:#ffd166}#msg .big b{color:#ffd166}#msg .bad{color:#ff8b8f}#dbg{margin-top:12px}</style>
+<div id="dbg"><span id="stats"></span><button id="lup">Level +</button><button id="tdown">Tier -</button><button id="tup">Tier +</button></div>
+<nav><button id="hint">Hint</button><button id="snd" aria-label="Sound"></button><button id="restart" hidden>Restart</button><button id="new">Menu</button><button id="help" aria-label="How scoring works" >?</button></nav>
+<style>
+:root{--bg:#0f0f12;--panel:#1a1a1f;--ink:#f4f4f5;--dim:#8b8b93}
+#board{background:none;border-radius:0}
+#bar{height:3px;background:linear-gradient(90deg,#1a1a1f 37%,#2c2c33 37%,#2c2c33 37.5%,#1a1a1f 37.5%)}
+#fill{background:var(--ink)}
+header{justify-content:space-between;padding:0 2px}
+.stat b{font-weight:600}
+nav button,#dbg button{background:none;border:0;color:var(--dim);font-size:14px}
+#msg{color:var(--dim);font-weight:400;font-size:14px}
+#dbg{display:flex;align-items:center;gap:6px;margin-top:32px;opacity:.6;color:var(--dim);font:11px/1.4 ui-monospace,monospace}
+#dbg #stats{flex:1;white-space:pre-wrap}
+#dbg button{flex:none;font:11px ui-monospace,monospace}
+</style>
+<div id="screen" hidden><div id="card"></div></div>
+<style>
+#screen{position:fixed;inset:0;background:#0f0f12f5;display:flex;overflow:auto;padding:20px;z-index:5}
+#screen[hidden]{display:none}
+#card{width:min(100%,360px);margin:auto;text-align:center}
+#card h2{margin:0 0 4px;font-size:22px}#card p{color:var(--dim);margin:4px 0 14px;font-size:14px}
+#card button{display:block;width:100%;margin:8px 0;padding:12px;text-align:left;background:var(--panel);border:0;border-radius:12px;color:var(--ink)}
+#card button small{display:block;color:var(--dim);font-size:13px}
+#card button.main{background:var(--ink);color:#0f0f12;text-align:center;font-weight:700}
+#card #copy,#card #modes{text-align:center}
+#card ol{text-align:left;color:var(--dim);font-size:14px;margin:12px 0}
+#card .score{font-size:44px;font-weight:800}
+#card .sub{margin:18px 0 6px;color:var(--ink);font-weight:600}
+#card .new{display:flex;gap:12px;align-items:center;text-align:left;background:var(--panel);border-radius:12px;padding:10px;margin:8px 0}
+#card .ico{flex:none;width:46px}#card .ico svg{display:block;width:100%}
+#card .new small{display:block;color:var(--dim);font-size:13px}
+#card table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+#card td{padding:5px 2px;border-bottom:1px solid #2a2a31;vertical-align:top}
+#card td:first-child{color:var(--dim);padding-right:10px}
+#card #tabs{display:flex;border-bottom:1px solid #2a2a31;margin-bottom:8px}
+#card #tabs button{margin:0;border-radius:0;background:none;text-align:center;color:var(--dim);border-bottom:2px solid transparent}
+#card #tabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
+#card td:last-child{text-align:right}
+#card table{min-height:148px;margin-bottom:8px}
+.float{position:absolute;z-index:2;pointer-events:none;font-weight:800;font-size:20px;text-shadow:0 1px 4px #000,0 0 2px #000;animation:up .8s ease-out forwards}
+@keyframes up{to{transform:translateY(-30px);opacity:0}}
+#burst{position:fixed;left:50%;top:45%;width:250px;height:250px;margin:-125px 0 0 -125px;z-index:3;pointer-events:none;display:grid;place-items:center;text-align:center;animation:burst 1.3s ease-out forwards}
+#burst::before{content:'';position:absolute;inset:0;background:#ffe14d;clip-path:polygon(50% 0,58% 28%,79% 9%,73% 37%,100% 33%,78% 52%,98% 70%,70% 66%,76% 94%,56% 74%,47% 100%,40% 73%,18% 91%,27% 64%,0 66%,22% 49%,3% 28%,31% 35%,25% 7%,45% 28%);filter:drop-shadow(0 0 14px #ff2e9a)}
+#burst span{position:relative;max-width:150px;font:400 15px/1.5 'Press Start 2P',ui-monospace,monospace;color:#1b0833;text-shadow:2px 2px 0 #ff9ecf}
+@keyframes burst{0%{transform:scale(.2) rotate(-20deg);opacity:0}18%{transform:scale(1.08) rotate(4deg);opacity:1}30%{transform:scale(1)}75%{opacity:1}100%{transform:scale(1.15);opacity:0}}
+@media(prefers-reduced-motion:reduce){#burst{animation:none}}
+#dbg[hidden]{display:none}
+#card button.build{display:block;width:auto;margin:6px auto 0;padding:6px 10px;background:none;border:0;box-shadow:none;color:#c3b4dc;font:10px ui-monospace,monospace;text-align:center;opacity:.5}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Press+Start+2P&display=swap">
+<style>
+/* Neon coin-op */
+:root{--bg:#1b0833;--panel:#2a0f4a;--ink:#ffffff;--dim:#c3b4dc;--gold:#ff3fae;--arc:'Press Start 2P',ui-monospace,monospace}
+body{font-family:'Chakra Petch',system-ui,sans-serif;min-height:100dvh;min-height:100dvh}
+body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:190px;z-index:-1;pointer-events:none;opacity:.4;
+background:linear-gradient(#ff3fae,#ff3fae) top/100% 2px no-repeat,repeating-linear-gradient(90deg,#ff3fae 0 1.5px,transparent 1.5px 45px),repeating-linear-gradient(#ff3fae 0 1.5px,transparent 1.5px 34px);
+transform:perspective(150px) rotateX(35deg);transform-origin:bottom}
+main{display:flex;flex-direction:column;box-sizing:border-box;height:100dvh;height:100dvh;width:min(96vw,440px,max(290px,calc(100dvh - 376px)));padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+main>header,main>#big,main>#leftbox,main>#barrow,main>#board,main>#dbg,main>nav{flex:none}
+header{display:flex;justify-content:space-between;margin:0;padding:0 2px;text-align:center}
+header .stat{font:400 9px/1.8 var(--arc);color:#ff3fae;text-transform:none;letter-spacing:0}
+header .stat b{display:block;font:400 9px/1.8 var(--arc);color:#fff}
+#big{text-align:center;font:400 34px/1.2 var(--arc);color:#ffe14d;text-shadow:3px 3px 0 #ff2e9a,0 0 14px #ffe14d;margin:6px 0 4px}
+#leftbox{text-align:center;font:400 9px/1.8 var(--arc);color:#35d0ff;min-height:16px;text-transform:uppercase}
+#leftbox b{font-weight:400}
+#barrow{display:flex;align-items:center;gap:8px;font:400 9px var(--arc);margin:4px 0 10px}
+#bar{flex:1;height:14px;margin:0;border:2px solid #35d0ff;border-radius:0;padding:2px;position:relative;background:none;overflow:hidden}
+#bar::after{content:'';position:absolute;left:37%;top:0;bottom:0;width:1px;background:#fff;opacity:.8}
+#fill{height:100%;border-radius:0;background:repeating-linear-gradient(90deg,#4dff91 0 8px,transparent 8px 11px);box-shadow:none}
+main>#board{box-sizing:content-box;border:3px solid #ff3fae;border-radius:10px;padding:3px;box-shadow:0 0 14px #ff3fae;width:auto;margin:0}
+main>#board>.g{width:calc((100% - 6px)/8);height:calc((100% - 6px)/8);left:3px;top:3px}
+.g text{font-family:'Chakra Petch',system-ui,sans-serif}
+main>#msg{flex:1 1 0;min-height:60px;overflow-y:auto;margin:10px 0 6px;padding:4px 10px;border:2px solid #35d0ff;border-radius:6px;background:#1b0833e6;box-shadow:0 0 8px #35d0ff80}
+#msg div{border-bottom-color:#46216b}
+#msg .big,#msg .big b{color:#ffe14d}
+main>#dbg{margin:0 0 6px}
+nav button{border:2px solid #35d0ff;border-radius:4px;background:#1b0833;color:#fff;font:400 9px var(--arc);padding:14px 0}
+nav button[hidden]{display:none}
+nav button{flex:1;min-width:0}
+nav #help{border-color:#ff3fae;box-shadow:0 0 10px #ff3fae}
+#screen{background:#1b0833f7;overflow-y:auto}
+#card{margin:auto}
+#card h2{font:400 15px/1.6 var(--arc);color:#ffe14d}
+#card .score{font:400 34px/1.4 var(--arc);color:#ffe14d;text-shadow:3px 3px 0 #ff2e9a}
+#card button.main{background:#ff3fae;color:#1b0833;box-shadow:0 0 12px #ff3fae}
+#card button.daily{border:2px solid #ffe14d;box-shadow:0 0 10px #ffe14d80}
+#card button.scores{display:block;width:auto;margin:22px auto 0;padding:10px 18px;background:none;border:2px solid #ffe14d;color:#ffe14d;font:400 10px var(--arc);text-align:center}
+#card .initials{display:flex;gap:8px;align-items:center;justify-content:center;margin:12px 0}
+#card .initials input{width:5.4em;padding:8px;text-align:center;text-transform:uppercase;background:#1b0833;border:2px solid #ffe14d;border-radius:4px;color:#ffe14d;font:400 18px var(--arc)}
+#card .initials button{width:auto;margin:0;padding:12px 14px}
+#card .near{color:#35d0ff;font-size:15px;font-weight:700}
+#card .strip{font-size:13px;line-height:1.3;letter-spacing:1px;text-align:center;margin:6px 0}
+#card textarea{width:100%;height:110px;background:#1b0833;color:#fff;border:1px solid #35d0ff}
+#card td,#card #tabs{border-bottom-color:#46216b}
+#card tr.me td{color:#ffe14d;font-weight:700}
+#card #tabs button.on{border-bottom-color:#ff3fae}
+
+/* type scale */
+#card,#card *,#msg,#msg *{font-family:'Chakra Petch',system-ui,sans-serif;font-size:15px}
+#card small,#card p,#card p#inote,#card .new small,#card button small{font-size:15px}
+nav button,#dbg,#dbg *{font:700 15px 'Chakra Petch',system-ui,sans-serif}
+#dbg #stats{font-weight:400}
+nav{gap:4px}
+nav button{flex:1 1 auto;box-sizing:border-box;height:46px;padding:0 1px;white-space:nowrap;display:flex;align-items:center;justify-content:center}
+nav #help{flex:0 0 28px}
+#msg b,#msg span,#msg span b,#card b,#card button,#card td{font-weight:400}
+#card .near,#card tr.me td,#card button.main,#msg .big,#msg .big b{font-weight:700}
+header .stat,header .stat b,#leftbox,#leftbox b,#barrow,#barrow span,#card button.scores,#card button.build{font:400 10px/1.8 var(--arc)}
+#big,#card h2,#card .score,#card .initials input,#burst span{font:400 24px/1.4 var(--arc)}
+.float{font:700 21px 'Chakra Petch',system-ui,sans-serif}
+</style>
+</main>
+<script>
+const WEB=true,N=8,$=i=>document.getElementById(i),board=$('board'),wait=ms=>new Promise(r=>setTimeout(r,ms));
+// one color per tile type, the number is the hits left
+const PIECES=['#ff3b5c','#1ea7ff','#ffe14d','#2ee66b','#b45cff','#ff922b'],INK='#14062a';
+// each color also has its own symbol: dot, square, triangle, diamond, plus, cross
+const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z','M0-3.6L4 3.2H-4z','M0-4.4L4.4 0L0 4.4L-4.4 0z','M-1.3-4h2.6v2.7H4v2.6H1.3V4h-2.6V1.3H-4v-2.6h2.7z','M-4-2.2L-2.2-4L0-1.8L2.2-4L4-2.2L1.8 0L4 2.2L2.2 4L0 1.8L-2.2 4L-4 2.2L-1.8 0z'];
+// one bottom glow per tile color, shared by every tile
+document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
+const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
+const BUILD=32,START=5;
+let mode='endless',day='',rs=0;
+// the daily board draws from a seeded stream so everyone gets the same tiles
+function R(){
+  if(mode!=='daily')return Math.random();
+  rs=rs+0x6D2B79F5|0;let t=Math.imul(rs^rs>>>15,1|rs);t^=t+Math.imul(t^t>>>7,61|t);
+  return ((t^t>>>14)>>>0)/4294967296;
+}
+const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const seedOf=k=>[...'glint'+k].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261)|0;
+let hints=0,spent=0,hintedAt=-1,bestChain=1,bigMove=0,strip=[],moveChain=1;
+let fired=0,defused=0,tier=START,tierLevels=0,moves=0,dealt=0,cleared=0,G=[],score=0,level=1,base=0,best=0,busy=false,sel=null,sound=false,ac,nextId=1;
+try{best=+localStorage.glintBest||0}catch(e){}
+const goal=()=>500+level*250;
+const rnd=()=>R()*6|0;
+// hits needed: 1..tier, weighted toward the low end
+const rollHp=()=>1+Math.floor(Math.pow(R(),2)*tier);
+// color shifters: how often new tiles are one, and how often a surviving one flips when hit
+const shiftRate=()=>Math.min(.08+.02*(level-1),.24);
+const shiftOdds=()=>Math.min(.4+.07*(level-1),.85);
+const nextColor=t=>(t+1+(R()*5|0))%6;
+function shiftColor(g){
+  if(!g.shift||g.hp<2||g.s||g.ev||R()>=shiftOdds())return false;
+  g.t=g.next;g.next=nextColor(g.t);return true;
+}
+const gem=(t,s=null,hp=rollHp())=>{
+  const shift=!s&&R()<shiftRate();
+  return {shift,next:shift?nextColor(t):0,t,s,hp:s?1:hp,dirty:false,ev:null,fuse:0,id:nextId++,el:null};
+};
+
+// color vision assist adds the shapes; off unless the player turns it on
+let assist=false;
+try{assist=localStorage.glintColorAssist==='1'}catch(e){}
+function art(g){
+  const box=f=>'<rect x="1.5" y="1.5" width="37" height="37" rx="7" fill="'+f+'"/>';
+  const num=(t,y)=>`<text x="20" y="${y}" font-size="21" font-weight="800" text-anchor="middle" fill="${INK}">${t}</text>`;
+  if(g.s==='prism')return svg(box('#fff')+num('\u2605',28));
+  // line blasters get two bars showing which way they fire
+  const bars=g.s==='row'?'M11 6.5h18M11 33.5h18':g.s==='col'?'M6.5 11v18M33.5 11v18':'';
+  const tile=box(PIECES[g.t]);
+  // the symbol moves right on countdown tiles to make room for the pill
+  const sym=!assist||bars?'':`<path transform="translate(${g.ev?31.5:8} 8)" d="${SYMBOLS[g.t]}" fill="${INK}"/>`;
+  const mark=g.shift&&g.hp>1&&!g.ev?`<path d="M22 38.5h9.5q7 0 7-7V22z" fill="${PIECES[g.next]}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`:'';
+  // the pill shares the tile's own top and left edges and corner
+  const ev=g.ev?`<path d="M1.5 8.5q0-7 7-7H22v8q0 5-5 5H1.5z" fill="#fff"/><text x="11.5" y="11.8" font-size="10" font-weight="800" text-anchor="middle" fill="${INK}">${g.ev==='heal'?'+':'\u2191'}${g.fuse}</text>`:'';
+  return svg(tile+sym+mark+ev+num(g.hp,g.ev?31:27.5)+(bars?`<path d="${bars}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`:''));
+}
+function place(g,r,c){g.el.style.transform=`translate(${c*100}%,${r*100}%)`}
+function make(g,r,c){g.el=document.createElement('div');g.el.className='g';g.el.innerHTML=art(g);place(g,r,c);board.appendChild(g.el)}
+function draw(){board.innerHTML='';G.forEach((row,r)=>row.forEach((g,c)=>make(g,r,c)))}
+
+// all=true takes every line on the board, not only ones with a tile that just moved
+function runs(all){
+  const out=[];
+  for(const h of [true,false])for(let a=0;a<N;a++){
+    let run=[];
+    for(let b=0;b<=N;b++){
+      const p=h?[a,b]:[b,a],g=b<N?G[p[0]][p[1]]:null;
+      const first=run.length?G[run[0][0]][run[0][1]]:null;
+      if(g&&first&&g.t===first.t&&g.t>=0){run.push(p);continue}
+      if(run.length>2&&(all||run.some(([y,x])=>G[y][x].dirty)))out.push({cells:run,h});
+      run=g?[p]:[];
+    }
+  }
+  return out;
+}
+function swapData(a,b){const t=G[a[0]][a[1]];G[a[0]][a[1]]=G[b[0]][b[1]];G[b[0]][b[1]]=t}
+// Two same-color tiles that sit in the same line of 3+ cannot be swapped with each other
+function inLine(a,b){
+  const t=G[a[0]][a[1]].t;
+  if(t<0||G[b[0]][b[1]].t!==t)return false;
+  const dr=b[0]-a[0],dc=b[1]-a[1];
+  const same=(r,c)=>r>=0&&r<N&&c>=0&&c<N&&G[r][c].t===t;
+  let len=2;
+  for(let r=a[0]-dr,c=a[1]-dc;same(r,c);r-=dr,c-=dc)len++;
+  for(let r=b[0]+dr,c=b[1]+dc;same(r,c);r+=dr,c+=dc)len++;
+  return len>2;
+}
+function findMove(){
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++)for(const [dr,dc] of [[0,1],[1,0]]){
+    const a=[r,c],b=[r+dr,c+dc];
+    if(b[0]>=N||b[1]>=N)continue;
+    if(G[r][c].s==='prism'||G[b[0]][b[1]].s==='prism')return [a,b];
+    const A=G[r][c],B=G[b[0]][b[1]];
+    if(inLine(a,b))continue;
+    A.dirty=B.dirty=true;swapData(a,b);const ok=runs().length;swapData(a,b);A.dirty=B.dirty=false;
+    if(ok)return [a,b];
+  }
+  return null;
+}
+function fresh(){
+  do{
+    G=[];
+    for(let r=0;r<N;r++){G.push([]);for(let c=0;c<N;c++){
+      let t;do t=rnd();while((c>1&&G[r][c-1].t===t&&G[r][c-2].t===t)||(r>1&&G[r-1][c].t===t&&G[r-2][c].t===t));
+      G[r].push(gem(t));
+    }}
+  }while(!findMove());
+}
+
+function beep(n){
+  if(!sound)return;
+  try{ac=ac||new AudioContext();const o=ac.createOscillator(),v=ac.createGain();
+  o.frequency.value=330*Math.pow(1.19,Math.min(n,8));v.gain.setValueAtTime(.08,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.2);
+  o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+.2)}catch(e){}
+}
+// one line per thing that happened this move
+function say(text,pts='',cls='',color=''){
+  const d=document.createElement('div');d.className=cls;
+  d.innerHTML=`<i style="${color?'background:'+color:''}"></i><span>${text}</span><b>${pts}</b>`;
+  $('msg').appendChild(d);
+}
+const wipe=()=>$('msg').innerHTML='';
+let cheered=-9,beaten=false,burstTimer;
+function burst(text){
+  $('burst')?.remove();clearTimeout(burstTimer);
+  const d=document.createElement('div');d.id='burst';d.setAttribute('role','status');d.innerHTML='<span>'+text+'</span>';
+  document.body.appendChild(d);burstTimer=setTimeout(()=>d.remove(),1300);beep(8);
+}
+// occasional praise: a new high score always, big moves at most once every few moves
+function cheer(broken,pts,chain,wasBest){
+  if(!beaten&&mode!=='survival'&&!tainted&&wasBest&&score>wasBest){beaten=true;cheered=moves;burst('NEW<br>HIGH!');return}
+  const text=broken>=14||pts>=400?'WOW!':chain>=4?'CHAIN<br>x'+chain+'!':broken>=9||pts>=220?'HUGE!':chain>=3?'NICE!':'';
+  if(text&&moves-cheered>=3){cheered=moves;burst(text)}
+}
+// game styles. "limit" is the starting moves, life or seconds
+const MODES={
+  daily:{name:'Daily board',desc:'Same board for everyone. 30 moves.',limit:30,label:'moves left'},
+  endless:{name:'Endless',desc:'No limit. Relax.',limit:0,label:''},
+  moves:{name:'30 moves',desc:'Best score in 30 moves. Beating countdowns earns a move.',limit:30,label:'moves left'},
+  survival:{name:'Survival',desc:'Last as long as you can. Every 4 tiles broken earns a move.',limit:20,label:'life'},
+  timed:{name:'Timed',desc:'90 seconds. The clock stops while tiles fall.',limit:90,label:'seconds'}};
+const byMoves=()=>mode==='moves'||mode==='daily';
+// each hint in a run costs one base price more than the last
+const hintCost=()=>(mode==='survival'?1:25)*(hints+1);
+let left=0,bank=0,over=false,tainted=false,bests={};
+try{bests=JSON.parse(localStorage.glintBests)||{}}catch(e){}
+if(!bests.endless&&best)bests.endless=[best];
+try{sound=localStorage.glintSound==='1'}catch(e){}
+const rank=()=>mode==='survival'?moves:score;
+const unit=m=>m==='survival'?' moves':'';
+const topOf=m=>bests[m]?.[0]||0;
+function hud(){
+  best=Math.max(topOf(mode),tainted?0:rank());
+  $('big').textContent=score;$('restart').hidden=mode!=='endless';$('hint').textContent=hintedAt===moves?'Hint':'Hint -'+hintCost();
+  $('score').textContent=score;$('best').textContent=best;$('lvl').textContent=level;
+  $('leftbox').style.display=mode==='endless'?'none':'';
+  $('leftname').textContent=MODES[mode].label;$('left').textContent=Math.max(0,Math.ceil(left));
+  $('fill').style.width=Math.max(0,Math.min(100,(score-base)/goal()*100))+'%';
+  const all=G.flat().filter(Boolean),avg=all.reduce((n,g)=>n+g.hp,0)/(all.length||1);
+  $('stats').textContent=`b${BUILD} · tier ${tier} · avg ${avg.toFixed(1)} · moves ${moves}
+cleared/move ${(cleared/(moves||1)).toFixed(1)} · goal ${score-base}/${goal()}
+events stopped ${defused} · fired ${fired}`;
+}
+function state(){return {mode,day,rs,left,bank,over,tainted,score,level,base,fired,defused,tier,tierLevels,moves,dealt,cleared,hints,spent,hintedAt,bestChain,bigMove,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0]))}}
+const slot=()=>mode==='daily'?'glintDaily':'glint';
+function save(){try{localStorage[slot()]=JSON.stringify(state())}catch(e){}}
+const read=k=>{try{return JSON.parse(localStorage[k])||null}catch(e){return null}};
+
+// Deal damage to a map of "r,c" -> hits, firing any specials caught in it, then drop new tiles
+const add=(m,r,c,d=1)=>{const k=r+','+c;m.set(k,Math.max(d,m.get(k)||0))};
+async function clear(hits,chain){
+  const was={score,cleared,defused};
+  for(const [k] of hits){
+    const [r,c]=k.split(',').map(Number),g=G[r][c];
+    if(g.s==='row')say('Row blaster fired','','big');
+    if(g.s==='col')say('Column blaster fired','','big');
+    if(g.s==='row')for(let i=0;i<N;i++)add(hits,r,i);
+    if(g.s==='col')for(let i=0;i<N;i++)add(hits,i,c);
+    if(g.s==='prism'&&!g.used){g.used=true;const t=rnd();say('Star caught: 3 hits to one color','','big',PIECES[t]);G.forEach((row,y)=>row.forEach((x,X)=>{if(x.t===t)add(hits,y,X,3)}))}
+  }
+  // show what is about to lose numbers before anything changes
+  // your own match stays quick; only the cascades after it slow down
+  const slow=chain>1;
+  if(slow){hits.forEach((d,k)=>{const [r,c]=k.split(',').map(Number);G[r][c].el.classList.add('lit')});await wait(220)}
+  const gone=[],hurt=[];
+  hits.forEach((d,k)=>{const [r,c]=k.split(',').map(Number),g=G[r][c],n=Math.min(d,g.hp);g.hp-=n;dealt+=n;score+=n*10*chain;
+    g.el.innerHTML=art(g);if(g.hp>0)hurt.push(g);else gone.push([r,c])});
+  beep(chain);
+  if(slow)await wait(220);
+  // then the zeros pop one at a time; big clears go faster so they don't drag
+  const gap=slow?Math.min(90,450/(gone.length||1)):0;
+  for(let i=0;i<gone.length;i++){const [r,c]=gone[i];G[r][c].el.classList.add('pop');if(gap){beep(chain+i);await wait(gap)}}
+  if(hits.size){
+    const [r,c]=[...hits.keys()][hits.size>>1].split(',').map(Number),f=document.createElement('div');
+    f.className='float';f.textContent='+'+(score-was.score);f.style.left=Math.min(c,6)*12.5+'%';f.style.top=r*12.5+'%';
+    board.appendChild(f);setTimeout(()=>f.remove(),800);
+  }
+  await wait(slow?150:190);
+  const flipped=hurt.filter(shiftColor).length;
+  if(flipped)say(flipped>1?flipped+' tiles shifted color':'A tile shifted color');
+  hurt.forEach(g=>{g.el.innerHTML=art(g);g.el.classList.remove('lit')});
+  gone.forEach(([r,c])=>{if(G[r][c].ev)defused++;G[r][c].el.remove();G[r][c]=null;cleared++});
+  for(let c=0;c<N;c++){
+    const col=[];for(let r=N-1;r>=0;r--)if(G[r][c]){if(N-1-r!==col.length)G[r][c].dirty=true;col.push(G[r][c])}
+    const missing=N-col.length;
+    for(let i=0;i<missing;i++){const g=gem(rnd());g.dirty=true;make(g,-1-i,c);col.push(g)}
+    for(let i=0;i<N;i++)G[N-1-i][c]=col[i];
+  }
+  board.offsetHeight;
+  G.forEach((row,r)=>row.forEach((g,c)=>place(g,r,c)));
+  hud();await wait(slow?260:210);
+  if(defused>was.defused)say('Countdown stopped','','big');
+  return {pts:score-was.score,broken:cleared-was.cleared};
+}
+// A match takes the line's smallest number off every tile in it, so at least one always breaks.
+// No line of three is ever left standing.
+async function settle(chain,moved=[]){
+  let found;
+  while((found=runs(true)).length){
+    const hits=new Map(),taken=[],[fy,fx]=found[0].cells[0],color=PIECES[G[fy][fx].t];
+    G.forEach(row=>row.forEach(g=>g.dirty=false));
+    for(const {cells} of found){cells.forEach(([r,c])=>add(hits,r,c))}
+    const made=new Set();
+    for(const {cells,h} of found){
+      if(cells.length<4)continue;
+      const p=cells.find(p=>moved.includes(p.join()))||cells[1],g=G[p[0]][p[1]];
+      if(g.s||g.ev||taken.includes(g))continue;
+      taken.push(g);made.add(p.join());hits.delete(p.join());
+      say(cells.length>4?'Made a star':'Made a line blaster','','big',PIECES[g.t]);
+      g.shift=false;g.hp=1;g.s=cells.length>4?'prism':h?'row':'col';if(g.s==='prism')g.t=-1;g.el.innerHTML=art(g);
+    }
+    // lines that cross (L, T and plus shapes) count as one shape with one lowest number
+    let shapes=[];
+    for(const {cells} of found){
+      const set=new Set(cells.map(p=>p.join()));
+      shapes=shapes.filter(o=>{if(![...o].some(k=>set.has(k)))return true;o.forEach(k=>set.add(k));return false});
+      shapes.push(set);
+    }
+    for(const shape of shapes){
+      const live=[...shape].filter(k=>!made.has(k)).map(k=>k.split(',').map(Number));
+      const low=Math.min(...live.map(([r,c])=>G[r][c].hp));
+      live.forEach(([r,c])=>add(hits,r,c,low));
+    }
+    const len=Math.max(...found.map(f=>f.cells.length));
+    const label=(chain>1?'Cascade '+chain+': ':'')+(found.length>1?found.length+' lines':'Match '+len);
+    bestChain=Math.max(bestChain,chain);moveChain=Math.max(moveChain,chain);const res=await clear(hits,chain);
+    say(label+(res.broken?', '+res.broken+' broke':''),'+'+res.pts,chain>1?'big':'',color);
+    if(chain++>1)await wait(150);moved=[];
+  }
+}
+// heal: neighbors and itself gain 1 hit
+function heal(g){
+  const r=G.findIndex(row=>row.includes(g)),c=G[r].indexOf(g);
+  for(let y=r-1;y<=r+1;y++)for(let x=c-1;x<=c+1;x++){const n=G[y]?.[x];if(n&&!n.s){n.hp=Math.min(9,n.hp+1);n.el.innerHTML=art(n)}}
+}
+// rise: a new row pushes up, the top row falls off and costs points
+async function rise(){
+  const lost=G.shift(),cost=lost.reduce((n,g)=>n+g.hp*10,0);
+  score=Math.max(Math.min(base,score),score-cost);lost.forEach(g=>g.el.remove());
+  const row=[];G.push(row);
+  for(let c=0;c<N;c++){
+    let t;do t=rnd();while((c>1&&row[c-1].t===t&&row[c-2].t===t)||(G[6][c].t===t&&G[5][c].t===t));
+    const g=gem(t);row.push(g);make(g,N,c);
+  }
+  board.offsetHeight;G.forEach((x,r)=>x.forEach((g,c)=>place(g,r,c)));
+  await wait(220);return cost;
+}
+// what each level has switched on
+const rules=l=>({kinds:l<2?[]:l<3?['heal']:['heal','rise'],max:l<4?1:l<10?2:3,fuse:l<6?6:l<8?5:4});
+function levelUp(){
+  const oldTier=tier;base=score;level++;
+  if(++tierLevels>=2){tierLevels=0;tier=Math.min(9,tier+1)}
+  const open=G.flat().filter(x=>!x.ev&&!x.s),g=open[R()*open.length|0];
+  if(g){g.shift=false;g.t=-1;g.s='prism';g.hp=1;g.el.innerHTML=art(g)}
+  say('Level '+level+'! You got a free star','','big');
+  return oldTier;
+}
+function levelModal(oldTier){
+  const icon=o=>'<span class="ico">'+art(Object.assign({t:3,s:null,hp:2,ev:null,fuse:0},o))+'</span>';
+  const rise={endless:'you lose the points',moves:'it costs 2 moves and the points',daily:'it costs 2 moves and the points',survival:'it costs 3 life and the points',timed:'it costs 10 seconds and the points'}[mode];
+  const add=[],r=rules(level),was=rules(level-1);
+  if(level===2)add.push([icon({ev:'heal',fuse:6}),'Heal tiles','Break one before its countdown ends, or it toughens its neighbors.']);
+  if(level===3)add.push([icon({t:1,ev:'rise',fuse:6}),'Rising floor tiles','Break one in time, or a new row pushes up and '+rise+'.']);
+  if(r.max>was.max)add.push([icon({t:2,ev:'heal',fuse:r.fuse}),r.max+' countdowns at once','More to keep an eye on.']);
+  if(r.fuse<was.fuse)add.push([icon({t:0,ev:'rise',fuse:r.fuse}),'Shorter countdowns','You now get '+r.fuse+' moves.']);
+  if(tier>oldTier)add.push([icon({t:4,hp:tier}),'Tougher tiles','New tiles can take up to '+tier+' hits.']);
+  if(shiftRate()<.24||shiftOdds()<.85)add.push([icon({t:1,shift:true,next:2,hp:3}),'More color shifters','The corner shows the next color. They now change more often.']);
+  add.push([icon({s:'prism'}),'Free star','Swap it with any tile to hit that whole color.']);
+  show(`<h2>Level ${level-1} complete</h2><p>${score} points</p><p class="sub">New in level ${level}</p>`+
+    add.map(([i,h,d])=>`<div class="new">${i}<div><b>${h}</b><small>${d}</small></div></div>`).join('')+
+    `<p>Next goal: ${goal()} points</p><button class="main" id="next">Continue</button>`);
+  tap('next',()=>screen.hidden=true);
+}
+async function tickEvents(notes){
+  let rises=0;
+  for(const g of G.flat()){
+    if(!g.ev||--g.fuse>0){if(g.ev)g.el.innerHTML=art(g);continue}
+    const kind=g.ev;g.ev=null;fired++;g.el.innerHTML=art(g);
+    if(kind==='heal'){heal(g);notes.push(['Heal went off: nearby tiles +1',''])}else rises++;
+  }
+  while(rises--)notes.push(['Floor rose: top row lost','-'+await rise()]);
+  // arm a new event tile: one at a time, two from level 3
+  const live=G.flat().filter(g=>g.ev).length,open=G.flat().filter(g=>!g.s&&!g.ev);
+  const rule=rules(level);
+  if(rule.kinds.length&&moves>=2&&live<rule.max&&R()<.35&&open.length){
+    const g=open[R()*open.length|0];
+    g.shift=false;g.ev=rule.kinds[R()*rule.kinds.length|0];g.fuse=rule.fuse;g.hp=2;g.el.innerHTML=art(g);
+  }
+}
+async function after(before,startScore){
+  const notes=[],n=cleared-before,was={defused,fired};
+  if(byMoves()||mode==='survival')left--;
+  if(mode==='survival'){bank+=n;const gain=Math.floor(bank/4);bank%=4;if(gain){left+=gain;say('Extra life for breaking tiles','+'+gain,'big')}}
+  if(n>=5){const bonus=n*n*5;score+=bonus;say('Multi-break bonus: '+n+' tiles','+'+bonus,'big')}
+  await tickEvents(notes);
+  notes.forEach(([t,p])=>say(t,p,'bad'));
+  const stopped=defused-was.defused,rose=notes.filter(x=>x[0].startsWith('Floor')).length,healed=notes.filter(x=>x[0].startsWith('Heal')).length;
+  const gain=stopped*({moves:1,daily:1,survival:2,timed:5}[mode]||0);
+  const cost=byMoves()?rose*2:mode==='survival'?rose*3+healed:mode==='timed'?rose*10:0;
+  const u=mode==='timed'?' seconds':mode==='survival'?' life':' moves';
+  if(gain){left+=gain;say('Countdown bonus','+'+gain+u,'big')}
+  if(cost){left-=cost;say('Penalty','-'+cost+u,'bad')}
+  if(n)say('<b>Move total: '+n+' broken</b>','+'+Math.max(0,score-startScore));
+  bigMove=Math.max(bigMove,score-startScore);strip.push(n);cheer(n,score-startScore,moveChain,topOf(mode));
+  const oldTier=score-base>=goal()?levelUp():null;
+  if(!findMove()){say('No moves left. Fresh board');await wait(700);fresh();draw()}
+  hud();save();
+  if(mode!=='endless'&&left<=0)finish();
+  if(oldTier!==null&&!over)levelModal(oldTier);
+}
+async function move(a,b){
+  if(busy||over||b[0]<0||b[0]>=N||b[1]<0||b[1]>=N)return;
+  const A=G[a[0]][a[1]],B=G[b[0]][b[1]];
+  unselect();
+  if(A.s!=='prism'&&B.s!=='prism'&&inLine(a,b)){wipe();say("Can't swap inside a line");return}
+  busy=true;wipe();
+  const before=cleared,startScore=score;moveChain=1;
+  A.dirty=B.dirty=true;swapData(a,b);place(A,...b);place(B,...a);await wait(190);
+  if(A.s==='prism'||B.s==='prism'){
+    moves++;
+    const hits=new Map(),other=A.s==='prism'?B:A,both=A.s===B.s;
+    A.used=B.used=true;A.dirty=B.dirty=false;
+    const wave=both?'Double star: 3 hits to everything':'Star: 3 hits to every tile of one color';
+    G.forEach((row,r)=>row.forEach((g,c)=>{if(g===A||g===B)add(hits,r,c,g.s==='prism'?9:3);else if(both||g.t===other.t)add(hits,r,c,3)}));
+    const res=await clear(hits,1);say(wave+(res.broken?', '+res.broken+' broke':''),'+'+res.pts,'big',PIECES[other.t]||'');await settle(2);await after(before,startScore);
+  }else if(runs().length){moves++;await settle(1,[a.join(),b.join()]);await after(before,startScore)}
+  else{A.dirty=B.dirty=false;swapData(a,b);place(A,...a);place(B,...b);await wait(190)}
+  busy=false;
+}
+
+function unselect(){if(sel){G[sel[0]][sel[1]].el.classList.remove('sel');sel=null}}
+let down=null;
+const cell=e=>{const b=board.getBoundingClientRect();return [Math.floor((e.clientY-b.top)/b.height*N),Math.floor((e.clientX-b.left)/b.width*N)]};
+board.onpointerdown=e=>{
+  if(busy)return;
+  const p=cell(e);if(!G[p[0]]?.[p[1]])return;
+  board.setPointerCapture(e.pointerId);
+  if(sel&&Math.abs(sel[0]-p[0])+Math.abs(sel[1]-p[1])===1){move(sel,p);return}
+  unselect();sel=p;G[p[0]][p[1]].el.classList.add('sel');down={p,x:e.clientX,y:e.clientY};
+};
+board.onpointermove=e=>{
+  if(!down)return;
+  const dx=e.clientX-down.x,dy=e.clientY-down.y;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;
+  const p=down.p;down=null;
+  move(p,Math.abs(dx)>Math.abs(dy)?[p[0],p[1]+Math.sign(dx)]:[p[0]+Math.sign(dy),p[1]]);
+};
+board.onpointerup=board.onpointercancel=()=>down=null;
+$('hint').onclick=()=>{
+  if(busy||over)return;const m=findMove();if(!m)return;
+  if(hintedAt!==moves){
+    const cost=hintCost(),life=mode==='survival';
+    if(life?left<=cost:score<cost){wipe();say(life?'Not enough life for a hint':'A hint costs '+cost+' points. Not enough yet');return}
+    if(life)left-=cost;else{score-=cost;spent+=cost}
+    hints++;hintedAt=moves;wipe();say('Hint','-'+cost+(life?' life':''),'bad');hud();save();
+  }
+  m.forEach(([r,c])=>{const e=G[r][c].el;e.classList.remove('hint');e.offsetWidth;e.classList.add('hint')});
+};
+const soundIcon=()=>{
+  $('snd').innerHTML='<svg width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 6h3l5-4v14l-5-4H2z" fill="currentColor"/><path d="'+(sound?'M13 6q2 3 0 6M15.5 3.5q4 5.5 0 11':'M13 6.5l5 5M18 6.5l-5 5')+'"/></svg>';
+  $('snd').setAttribute('aria-pressed',sound);
+};
+$('snd').onclick=()=>{sound=!sound;soundIcon();beep(2)};
+const screen=$('screen'),card=$('card');
+function show(html){card.innerHTML=html;screen.hidden=false}
+const tap=(id,fn)=>$(id).onclick=fn;
+function reset(m){
+  mode=m;left=MODES[m].limit;bank=0;over=false;tainted=false;sel=null;
+  score=0;level=1;base=0;tier=START;tierLevels=0;moves=dealt=cleared=fired=defused=0;
+  hints=spent=bigMove=0;beaten=false;cheered=-9;hintedAt=-1;bestChain=1;strip=[];
+}
+function start(m){
+  keepBest(todays());
+  // an unfinished endless run still counts when you start something else
+  const old=read('glint');
+  if(m!=='daily'&&old&&old.mode==='endless'&&!old.over&&!old.tainted&&old.score){bests.endless=[...(bests.endless||[]),old.score].sort((a,b)=>b-a).slice(0,5);try{localStorage.glintBests=JSON.stringify(bests)}catch(e){}}
+  reset(m);day=m==='daily'?dayKey():'';rs=seedOf(day);
+  fresh();draw();wipe();screen.hidden=true;hud();save();
+}
+function loadState(s){
+  reset(MODES[s.mode]?s.mode:'endless');
+  left=s.left||0;bank=s.bank||0;over=!!s.over;tainted=!!s.tainted;day=s.day||'';
+  fired=s.fired||0;defused=s.defused||0;score=s.score;level=s.level;base=s.base;tier=s.tier||START;tierLevels=s.tierLevels||0;moves=s.moves||0;dealt=s.dealt||0;cleared=s.cleared||0;
+  hints=s.hints||0;spent=s.spent||0;hintedAt=s.hintedAt??-1;bestChain=s.bestChain||1;bigMove=s.bigMove||0;strip=s.strip||[];
+  G=s.g.map(r=>r.map(([t,k,h,ev,f,sh])=>Object.assign(gem(t,k,h),{ev:ev||null,fuse:f||0,shift:!!sh,next:sh&&sh-1!==t?sh-1:(t+1)%6})));
+  rs=s.rs||0; // set after building tiles, which draws from the stream
+  beaten=score>topOf(mode);
+  draw();wipe();hud();
+}
+const todays=()=>{const d=read('glintDaily');return d&&d.day===dayKey()?d:null};
+const streakNow=()=>{const k=read('glintStreak');const y=new Date();y.setDate(y.getDate()-1);return k&&(k.last===dayKey()||k.last===dayKey(y))?k.n:0};
+let debugOn=false;
+try{debugOn=localStorage.glintDebug==='1'}catch(e){}
+const debug=()=>!WEB&&debugOn;
+function menu(){
+  const d=todays(),r=read('glint'),resume=r&&!r.over&&MODES[r.mode]&&(r.moves>0||r.mode==='endless');
+  const st=streakNow(),dtext=d?(d.over?'Best today: '+(dailyBest()?.score??d.score)+'. See result or replay':'In progress. Keep going'):MODES.daily.desc;
+  show((WEB?'<a id="hubback" href="/">&larr; froobaloo.com</a>':'')+'<h2>Glint</h2>'+`<button class="daily" id="go_daily">Daily board${st?' · '+st+' day streak':''}<small>${dtext}</small></button>`+
+    (resume?`<button id="resume">${r.moves?'Resume':'Play'} ${MODES[r.mode].name}<small>${r.moves?'Your game in progress':MODES[r.mode].desc}</small></button>`:'')+
+    Object.entries(MODES).filter(([k])=>k!=='daily'&&!(resume&&k==='endless'&&r.mode==='endless')).map(([k,m])=>`<button id="go_${k}">${m.name}<small>${m.desc}${topOf(k)?' Best: '+topOf(k)+unit(k):''}</small></button>`).join('')+
+    (WEB?'':`<button id="lead" class="scores">Top scores</button>`)+
+    `<button id="assist" aria-pressed="${assist}">Color vision assist: ${assist?'On':'Off'}</button>`+
+    (WEB?`<p class="build">build ${BUILD}</p>`:`<button id="dbgt" class="build">debug ${debug()?'on':'off'} · b${BUILD}</button>`));
+  tap('assist',()=>{assist=!assist;try{localStorage.glintColorAssist=assist?'1':'0'}catch(e){}if(G)G.forEach(row=>row.forEach(g=>{if(g&&g.el)g.el.innerHTML=art(g)}));menu()});
+  if(!WEB)tap('dbgt',()=>{debugOn=!debugOn;try{localStorage.glintDebug=debugOn?'1':'0'}catch(e){}$('dbg').hidden=!debugOn;menu()});
+  if(resume){tap('resume',()=>{loadState(r);screen.hidden=true})}
+  if(!WEB)tap('lead',()=>leaderboard(menu));
+  Object.keys(MODES).filter(k=>$('go_'+k)).forEach(k=>tap('go_'+k,()=>{
+    const t=k==='daily'&&todays();
+    if(!t){start(k);return}
+    loadState(t);if(t.over){endScreen();submit()}else screen.hidden=true;
+  }));
+}
+// add this run to the top five for its mode
+function record(){
+  const v=rank();
+  if(tainted||!v)return;
+  bests[mode]=[...(bests[mode]||[]),v].sort((a,b)=>b-a).slice(0,5);
+  try{localStorage.glintBests=JSON.stringify(bests)}catch(e){}
+}
+let lastLine='';
+function finish(){
+  if(over)return;
+  const old=topOf(mode),v=rank();over=true;record();save();
+  if(mode==='daily')window.Froobaloo?.markPlayed('glint');
+  lastLine=tainted?'Test run (debug buttons used), not saved':v>old?'New best!':v===old?'Tied your best':`${old-v}${unit(mode)||' points'} short of your best`;
+  if(mode==='daily'){
+    if(tainted){try{localStorage.removeItem('glintDaily')}catch(e){}}
+    else{const k=read('glintStreak'),y=new Date();y.setDate(y.getDate()-1);
+      if(!k||k.last!==day)try{localStorage.glintStreak=JSON.stringify({last:day,n:k&&k.last===dayKey(y)?k.n+1:1})}catch(e){}}
+  }
+  if(mode==='daily')keepBest(state());
+  endScreen();if(mode==='daily'&&!tainted)submit();
+}
+const shareText=()=>`Glint ${mode==='daily'?'Daily '+day:MODES[mode].name}: ${rank()}${unit(mode)||' points'}\nStage ${level} · ${cleared} tiles · ${hints} hint${hints===1?'':'s'}\n${WEB?'https://froobaloo.com/glint/':'https://claude.ai/artifact/QKPE8YqyyRdSA8VqEXKg6Y'}`;
+async function share(){
+  const text=shareText(),b=$('share');
+  try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text);b.textContent='Copied';return}catch(e){}
+  if(!$('manual')){const t=document.createElement('textarea');t.id='manual';t.value=text;t.readOnly=true;b.after(t);t.select();b.textContent='Copy the text below'}
+}
+function endScreen(){
+  const v=rank(),short=Math.max(0,goal()-(score-base)),st=streakNow(),daily=mode==='daily';
+  show(`<h2>${daily?'Daily board':MODES[mode].name}<br>game over</h2><div class="score">${v}${unit(mode)}</div>
+<p class="near">You were ${short} points from stage ${level+1}</p><p>${lastLine}</p>
+<table><tr><td>Stage reached</td><td>${level}</td></tr><tr><td>Tiles broken</td><td>${cleared}</td></tr><tr><td>Biggest move</td><td>${bigMove} points</td></tr><tr><td>Longest cascade</td><td>${bestChain}</td></tr><tr><td>Countdowns stopped</td><td>${defused}</td></tr><tr><td>Hints</td><td>${hints}${spent?' (-'+spent+')':''}</td></tr>${daily&&st?`<tr><td>Daily streak</td><td>${st}</td></tr>`:''}</table>
+${daily&&!tainted&&!WEB?`<p id="inote">Your best try goes on top scores</p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"><button id="isave">Save</button></div>`:''}
+<button class="main" id="share">Share result</button><button id="again">Play again</button>${daily&&!WEB?'<button id="lead">Top scores</button>':''}<button id="modes">Menu</button>`);
+  tap('share',share);tap('modes',menu);
+  const ini=$('ini');
+  if(ini){
+    ini.value=initials();
+    ini.oninput=()=>ini.value=clean(ini.value);
+    const keep=async()=>{
+      const v=clean(ini.value),note=$('inote');
+      if(!v){note.textContent='Type at least one letter';return}
+      try{localStorage.glintName=v}catch(e){}myName=v;ini.blur();
+      note.textContent='Saving...';await sending;await submit();
+      note.textContent=sendNote||'Saved as '+v;
+    };
+    tap('isave',keep);ini.onkeydown=e=>{if(e.key==='Enter')keep()};
+  }
+  tap('again',()=>start(mode));if(daily&&!WEB)tap('lead',()=>leaderboard(endScreen));
+}
+// shared scores: one row per player, holding their latest daily result
+const cap=name=>window.claude?.use?window.claude.use(name).catch(()=>null):Promise.resolve(null);
+const within=(p,ms=10000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
+let sending=null,sendNote='';
+const clean=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);
+let myName='';try{myName=clean(localStorage.glintName)}catch(e){}
+const initials=()=>myName;
+function dailyBest(){const b=read('glintDailyBest');return b&&b.day===dayKey()?b:null}
+function keepBest(d){
+  if(!d||!d.over||d.tainted)return;
+  const b=read('glintDailyBest');
+  if(!b||b.day!==d.day||d.score>b.score)try{localStorage.glintDailyBest=JSON.stringify({day:d.day,score:d.score,level:d.level,cleared:d.cleared,hints:d.hints})}catch(e){}
+}
+function submit(){
+  keepBest(todays());
+  const d=dailyBest();
+  if(!d||sending||!myName)return sending;
+  return sending=(async()=>{
+    try{
+      const db=await within(cap('db')),user=await within(cap('user'));
+      const id=user&&await within(user.id());
+      if(!db||!id){sendNote='Sign in to post your score.';return}
+      await within(db.doc('board/'+id).set({day:d.day,score:d.score,stage:d.level,tiles:d.cleared,hints:d.hints,name:myName}));sendNote='';
+    }catch(e){sendNote='Your score could not be posted. You may only have view access.'}
+    finally{sending=null}
+  })();
+}
+async function leaderboard(back){
+  show('<h2>Top scores</h2><p>Today, Daily board</p><p id="lstat">Loading scores...</p><table id="ltable"></table><button class="main" id="lback">Back</button>');
+  tap('lback',back);
+  const note=t=>{const e=$('lstat');if(e)e.textContent=t};
+  try{
+    await submit();
+    const db=await within(cap('db')),user=await within(cap('user'));
+    if(!db){note('Shared scores are not available here. Open the game signed in to Claude.');return}
+    const snap=await within(db.collection('board').where('day','==',dayKey()).get());
+    const rows=snap.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>b.score-a.score);
+    const me=user&&await within(user.id());
+    const table=$('ltable');if(!table)return;
+    rows.forEach((x,i)=>{
+      if(i>=10&&x.id!==me)return;
+      const tr=table.insertRow();if(x.id===me)tr.className='me';
+      [`${i+1}. ${clean(x.name)||'???'}`,`${Number(x.score)||0}`].forEach(t=>tr.insertCell().textContent=t);
+    });
+    note(sendNote||(rows.length?`${rows.length} player${rows.length===1?'':'s'} today`:'No scores yet today.'));
+  }catch(e){note('Could not load scores. Try again in a moment.')}
+}
+const HELP={
+  Basics:[['Match 3','All lose the lowest number'],['Match 4','Same, plus a blaster'],['Match 5','Same, plus a star'],['Each number removed','10 points'],['Colored corner','May turn that color when hit'],['Hints','25, 50, 75, 100...'],['Survival hints','1, 2, 3, 4 life']],
+  Bonus:[['Chain reaction','Points ×2, ×3…'],['Break 5+ at once','Big bonus'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
+  Modes:[['Daily board','Best try counts'],['Top scores','Enter 3 initials'],['Endless','Most points'],['30 moves','Most points'],['Survival','Most moves'],['Timed','Most points in 90s']]};
+function help(tab){
+  show(`<div id="tabs">${Object.keys(HELP).map(k=>`<button id="tab_${k}" class="${k===tab?'on':''}">${k}</button>`).join('')}</div>
+<table>${HELP[tab].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table><button class="main" id="shut">Got it</button>`);
+  Object.keys(HELP).forEach(k=>tap('tab_'+k,()=>help(k)));
+  tap('shut',()=>screen.hidden=true);
+}
+$('help').onclick=()=>{if(!busy)help('Basics')};
+let last=Date.now();
+setInterval(()=>{
+  const now=Date.now(),dt=(now-last)/1000;last=now;
+  if(mode!=='timed'||over||busy||!screen.hidden||document.hidden)return;
+  left-=Math.min(dt,1);$('left').textContent=Math.max(0,Math.ceil(left));
+  if(left<=0){save();finish()}
+},200);
+let armed=0;
+const disarm=()=>{clearTimeout(armed);armed=0;$('restart').textContent='Restart'};
+$('restart').onclick=()=>{
+  if(busy||over||mode!=='endless')return;
+  if(!moves){start('endless');return}
+  if(!armed){$('restart').textContent='Sure?';armed=setTimeout(disarm,3000);return}
+  disarm();finish();
+};
+$('new').onclick=()=>{if(!busy){save();menu()}};
+soundIcon();
+$('snd').addEventListener('click',()=>{try{localStorage.glintSound=sound?'1':'0'}catch(e){}});
+const retier=d=>{if(busy||over)return;tier=Math.max(1,Math.min(9,tier+d));tierLevels=0;tainted=true;sel=null;fresh();draw();hud();save();(wipe(),say('Tier '+tier+', fresh board (score will not be saved)'))};
+$('lup').onclick=()=>{if(busy||over)return;tainted=true;wipe();const t=levelUp();hud();save();levelModal(t)};
+$('tdown').onclick=()=>retier(-1);$('tup').onclick=()=>retier(1);
+{const d=read('glint');let ok=false;
+  if(d)try{loadState(d);ok=true}catch(e){}
+  if(!ok){reset('endless');fresh();draw();hud()}}
+$('dbg').hidden=!debugOn;menu();submit();
+</script>
+</body>
+</html>

@@ -141,9 +141,11 @@
   .goat .tag { background: #ffd23f; color: #0b0d14; }
   .cryptadoodle { --card: #0f141c; --card-ink: #f1eaf7; --card-soft: #b3a4c2; --card-edge: #33283f; }
   .cryptadoodle .tag { background: #e879f9; color: #0f141c; }
-  .goat, .sourceword, .movieleague, .cryptadoodle, .caseboard { position: relative; }
+  .glint { --card: #1b0b33; --card-ink: #ffffff; --card-soft: #c9b3e8; --card-edge: #4a2a75; }
+  .glint .tag { background: #ff3b9d; color: #14062a; }
+  .goat, .sourceword, .movieleague, .cryptadoodle, .caseboard, .glint { position: relative; }
   /* Prototype games get a dashed border. */
-  .goat, .cryptadoodle { border-style: dashed; }
+  .goat, .cryptadoodle, .glint { border-style: dashed; }
   .game .tag { position: absolute; top: 10px; right: 10px; background: #F5B82E; color: #17142A; font: 700 10px/1 Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; }
 
   /* Phones: short horizontal cards so several games fit on one screen. */
@@ -332,7 +334,7 @@
 
   <froobaloo-signup game="hub"></froobaloo-signup>
 </main>
-<script src="/kit/froobaloo.js?v=9"></script>
+<script src="/kit/froobaloo.js?v=10"></script>
 <script>
   // Home cards come from the kit's GAMES list, so the list lives in one place.
   (function () {
@@ -421,7 +423,7 @@
     });
   })();
 </script>
-<footer><p class="credits">Games 100% Conceived and Curated by <a href="https://jeremytoeman.com">Jeremy Toeman</a>. Game Code 100% Built by Claude.</p><p class="foot-tools"><a href="https://ko-fi.com/jeremyt37" target="_blank" rel="noopener">Support on Ko-fi</a> &middot; <a href="/privacy/">Privacy</a> &middot; <button type="button" id="analytics-choice">Analytics choice</button> <span>build streaks-0.1.0-b3</span></p></footer>
+<footer><p class="credits">Games 100% Conceived and Curated by <a href="https://jeremytoeman.com">Jeremy Toeman</a>. Game Code 100% Built by Claude.</p><p class="foot-tools"><a href="https://ko-fi.com/jeremyt37" target="_blank" rel="noopener">Support on Ko-fi</a> &middot; <a href="/privacy/">Privacy</a> &middot; <button type="button" id="analytics-choice">Analytics choice</button> <span>build glint-0.1.0-b4</span></p></footer>
 <script>
   // Settings. Leave a value empty and that feature stays switched off.
   // AMPLITUDE_API_KEY: the "Froobaloo" project's API key (Amplitude > Settings >
