@@ -281,7 +281,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=89,START=5;
+const BUILD=90,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -1250,7 +1250,7 @@ function play(box,{cols,rows,frames}){
 function levelModal(oldTier){
   if(level===SPECIAL_LEVEL){show(`<h2>You've reached level ${level}</h2><button class="main" id="next">Continue</button>`);tap('next',flyStar);return}
   const arrives=Object.keys(POWER_AT).find(k=>POWER_AT[k]===level);
-  const rise={endless:'you lose the points',moves:'it costs 2 moves and the points',daily:'it costs 2 moves and the points',pro:'it costs 2 moves and the points',survival:'you lose the points',timed:'it costs 10 seconds and the points'}[mode];
+  const rise={endless:'you lose the points',moves:'it costs 2 moves and the points',daily:'it costs 2 moves and the points',pro:'it costs 2 moves and the points',survival:'you lose the points',timed:'it costs 5 seconds and the points'}[mode];
   const add=[],r=rules(level),was=rules(level-1),d=demos();
   if(arrives)add.push([d.power(arrives),POWERS[arrives][0],POWERS[arrives][1]]);
   if(level===2)add.push([d.shifter(),'Color shifters','A second color means the next hit turns it that color.']);
@@ -1306,7 +1306,8 @@ async function tickEvents(notes){
     // a germ spreads once, then its own tile is normal again
     if(germ(g)){const what=isRad(g)?'Radiation':'Virus',n=infect(g);if(n){fired++;notes.push([what+' spread to '+n+(n>1?' tiles':' tile'),''])}continue}
     const kind=g.ev;g.ev=null;g.el.innerHTML=art(g);
-    if(kind==='x2'||kind==='x3'||kind==='time'){notes.push(['Bonus tile expired','']);continue}
+    if(kind==='time'){left-=TIME_BONUS;notes.push(['Hourglass ran out','-'+TIME_BONUS+' seconds']);burst('-'+TIME_BONUS+'SEC');continue}
+    if(kind==='x2'||kind==='x3'){notes.push(['Bonus tile expired','']);continue}
     fired++;
     if(kind==='heal'){heal(g);notes.push(['Heal went off: nearby tiles +1',''])}else if(kind==='petrify'){const n=petrify(g);notes.push([n+(n===1?' tile':' tiles')+' turned to stone',''])}else if(kind==='spin')spins++;else rises++;
   }
@@ -1384,7 +1385,7 @@ async function after(before,startScore){
   notes.forEach(([t,p])=>say(t,p,'bad'));
   const stopped=defused-was.defused,rose=notes.filter(x=>x[0].startsWith('Floor')).length,healed=notes.filter(x=>x[0].startsWith('Heal')).length;
   const gain=stopped*({daily:1,pro:1,timed:5}[mode]||0);
-  const cost=isDaily()?rose*2:mode==='timed'?rose*10:0;
+  const cost=isDaily()?rose*2:mode==='timed'?rose*5:0;
   const u=mode==='timed'?' seconds':' moves';
   if(gain){left+=gain;say('Countdown bonus','+'+gain+u,'big')}
   if(cost){left-=cost;say('Penalty','-'+cost+u,'bad');if(mode==='timed')burst('-'+cost+'SEC')}
@@ -1534,7 +1535,7 @@ function start(m){
   leave?.();leave=null;endCoach();fresh();draw();clearLog();if(m==='timed')dropTime();
   screen.hidden=true;hud();save();played(false);
   if(!taught)startCoach();else say('Good luck!');
-  if(m==='timed'&&!localStorage.glintHourglass){say('Match the hourglass for +'+TIME_BONUS+' seconds','','big');try{localStorage.glintHourglass='1'}catch(e){}}
+  if(m==='timed'&&!localStorage.glintHourglass){say('Match the hourglass in time: +'+TIME_BONUS+' seconds, or -'+TIME_BONUS,'','big');try{localStorage.glintHourglass='1'}catch(e){}}
 }
 function loadState(s){
   reset(MODES[s.mode]?s.mode:'endless');
@@ -1774,7 +1775,7 @@ const GUIDE={
     ...Object.entries(POWERS).map(([k,[n,d]])=>[{s:k,t:-1,hp:1},n,POWER_AT[k],d]),
     [{ev:'x2',hp:1,fuse:6},'Bonus tile',BONUS_LEVEL,'Match it in time: double points (6 moves) or triple (4 moves).']],
   'Blocks':()=>[
-    [{ev:'time',hp:1,fuse:6},'Hourglass tile',1,'Countdown only. Match it in time for +'+TIME_BONUS+' seconds.'],
+    [{ev:'time',hp:1,fuse:6},'Hourglass tile',1,'Countdown only. Match it in time for +'+TIME_BONUS+' seconds, or lose '+TIME_BONUS+'.'],
     [{hp:3},'Numbered tile',1,'The number is how many hits it still needs.'],
     [{hp:2,shift:true,at:1,next:2},'Color shifter',2,'The next hit turns it the second color.'],
     [{ev:'heal',fuse:6},'Heal tile',4,'Break it in time, or its neighbors get tougher.'],
