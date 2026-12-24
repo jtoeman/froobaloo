@@ -275,7 +275,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=74,START=5;
+const BUILD=75,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -1721,6 +1721,36 @@ if(WEB)window.addEventListener('DOMContentLoaded',()=>{
   window.Froobaloo.showConsent?.();
 });
 announce();
+// the live site picks up a new build by itself, and puts the player back where they were
+if(WEB){
+  let next=0;
+  const apply=()=>{
+    // never mid-move, mid-tutorial, or over a card the player is reading
+    if(!next||busy||coach||document.hidden||!(screen.hidden?!over:screen.classList.contains('menu')))return;
+    try{
+      sessionStorage.glintTried=next;
+      if(screen.hidden){save();sessionStorage.glintBack=mode;inPlay=false}
+    }catch(e){return}
+    location.reload();
+  };
+  const check=async()=>{
+    if(document.hidden)return;
+    try{
+      const r=await fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'});
+      const n=+(/const BUILD=(\d+)/.exec(await r.text())||[])[1];
+      // once per build, so a stale cache can't cause a reload loop
+      if(r.ok&&n>BUILD&&sessionStorage.glintTried!==String(n))next=n;
+    }catch(e){}
+    apply();
+  };
+  setInterval(check,60000);setInterval(apply,3000);
+  document.addEventListener('visibilitychange',check);
+  try{
+    const back=sessionStorage.glintBack;delete sessionStorage.glintBack;
+    const d=back&&(isDaily(back)?todays(back):read('glint'));
+    if(d&&!d.over&&d.mode===back){loadState(d);screen.hidden=true;inPlay=true}
+  }catch(e){}
+}
 </script>
 </body>
 </html>
