@@ -278,7 +278,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=84,START=5;
+const BUILD=85,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -1759,8 +1759,8 @@ function announce(){
   }catch(e){}
   if(!updated)return;
   const t=document.createElement('button');t.id='toast';t.setAttribute('role','status');
-  t.textContent='A new version of Glint is live.'+($('resume')?.textContent.startsWith('Resume')?' Tap Resume to keep playing.':'');
-  t.onclick=()=>t.remove();document.body.appendChild(t);setTimeout(()=>t.remove(),7000);
+  t.textContent='A new version of Glint is live.'+($('resume')?.textContent.startsWith('Resume')?' Tap Resume to keep playing.':'')+' Play on!!';
+  t.onclick=()=>t.remove();document.body.appendChild(t);setTimeout(()=>t.remove(),3500);
 }
 // wipes everything Glint keeps in this browser; the analytics consent answer is the site's, not ours
 function confirmReset(back){
