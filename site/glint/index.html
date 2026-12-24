@@ -228,6 +228,14 @@ header .stat,header .stat b,#leftbox,#leftbox b,#barrow,#barrow span,#card butto
 #card #mbar #msnd,#card #mbar #mgear{flex:0 0 48px}
 #card #mbar #hubback{flex:0 0 48px;height:46px;margin:0;box-sizing:border-box;display:grid;place-items:center;border:2px solid #35d0ff;border-radius:4px;background:#1b0833}
 #card #mbar #hubback img{width:28px;height:28px}
+#card .dhead{margin:6px 0 0;font-size:13px}
+#card .duo{display:flex;gap:8px}#card .duo button{flex:1;min-width:0}
+#card button.daily.live{border-color:#35d0ff;box-shadow:0 0 14px #35d0ff;background:#123a5c}
+#card button.entry.open{display:grid;grid-template-columns:46px 1fr;align-items:center;border:2px solid #35d0ff}
+#card button.entry .about{grid-column:1/-1;text-align:center}
+#card .duo button{text-align:center}
+#card button.entry .about .demo{margin:8px auto 0}
+#card #tabs button{min-width:0;padding-left:2px;padding-right:2px;font-size:12px}
 </style>
 </main>
 <script>
@@ -239,11 +247,16 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=66,START=5;
+const BUILD=67,START=5;
 let mode='endless',day='',rs=0;
+const isDaily=(m=mode)=>m==='daily'||m==='pro';
+// the level used to decide which blocks exist: Pro has them all
+const lv=()=>mode==='pro'?36:level;
+// Pro's shared table waits on a database change
+const PRO_SHARED=false;
 // the daily board draws from a seeded stream so everyone gets the same tiles
 function R(){
-  if(mode!=='daily')return Math.random();
+  if(!isDaily())return Math.random();
   rs=rs+0x6D2B79F5|0;let t=Math.imul(rs^rs>>>15,1|rs);t^=t+Math.imul(t^t>>>7,61|t);
   return ((t^t>>>14)>>>0)/4294967296;
 }
@@ -257,7 +270,7 @@ const rnd=()=>R()*6|0;
 // hits needed: 1..tier, weighted toward the low end
 const rollHp=()=>1+Math.floor(Math.pow(R(),2)*tier);
 // color shifters: how often new tiles are one, and how often a surviving one flips when hit
-const shiftRate=()=>level<2?0:Math.min(.08+.02*(level-2),.24);
+const shiftRate=()=>lv()<2?0:mode==='pro'?.14:Math.min(.08+.02*(level-2),.24);
 const shiftOdds=()=>Math.min(.4+.07*Math.max(0,level-2),.85);
 // hardest tile by level: each step up lands on a level with nothing else new
 const tierAt=l=>START+[6,16,24,27].filter(x=>l>=x).length;
@@ -280,7 +293,7 @@ const EDGE={u:'M14 10l6-5.5 6 5.5',r:'M30 14l5.5 6-5.5 6',d:'M14 30l6 5.5 6-5.5'
 const HEADS={h:['l','r'],v:['u','d']};
 const allows=(arrow,w)=>arrow===w||!!HEADS[arrow]?.includes(w);
 const turned={u:'r',r:'d',d:'l',l:'u',h:'v',v:'h'};
-const newArrow=()=>level>=ONEWAY_LEVEL&&R()<.5?DIRS[R()*4|0]:R()<.5?'h':'v';
+const newArrow=()=>lv()>=ONEWAY_LEVEL&&R()<.5?DIRS[R()*4|0]:R()<.5?'h':'v';
 // power-ups are tiles on the board; these three fire with a tap
 const POWERS={
   prism:['Star','Swipe it into a tile to hit every tile of that color.'],
@@ -328,7 +341,7 @@ function dropArrows(n){
 }
 const gem=(t,s=null,hp=rollHp())=>{
   const shift=!s&&hp>1&&R()<shiftRate();
-  return {shift,at:shift?1+(R()*(hp-1)|0):0,next:shift?nextColor(t):0,t,s,hp:s&&s!=='stone'?1:hp,arrow:!s&&level>=ARROW_LEVEL&&R()<.08?newArrow():null,dirty:false,ev:null,fuse:0,id:nextId++,el:null};
+  return {shift,at:shift?1+(R()*(hp-1)|0):0,next:shift?nextColor(t):0,t,s,hp:s&&s!=='stone'?1:hp,arrow:!s&&lv()>=ARROW_LEVEL&&R()<.08?newArrow():null,dirty:false,ev:null,fuse:0,id:nextId++,el:null};
 };
 
 // color vision assist adds the shapes; off unless the player turns it on
@@ -420,7 +433,7 @@ function art(g,lost=0){
 const wide=g=>g.w||1,tall=g=>g.h||1,size=g=>wide(g)*tall(g),big=g=>size(g)>1;
 const SIZES=[[1,2],[2,1],[2,2]],BIGRATE=.14;
 // one new size at levels 7, 12 and 19
-const WIDE_LEVEL=17,sizesAt=l=>(l>=9)+(l>=WIDE_LEVEL)+(l>=26),unlocked=()=>SIZES.slice(0,sizesAt(level));
+const WIDE_LEVEL=17,sizesAt=l=>(l>=9)+(l>=WIDE_LEVEL)+(l>=26),unlocked=()=>SIZES.slice(0,sizesAt(lv()));
 // every block once, with its top left cell
 function blocks(){
   const seen=new Set(),out=[];
@@ -492,6 +505,17 @@ function findMove(){
   }
   return null;
 }
+// one of everything on the Pro board (tiles are not on screen yet, so set them directly)
+function proBoard(){
+  const take=(low)=>{const open=plain().filter(([,r])=>!low||r<3);return open.length?open[R()*open.length|0][0]:null};
+  let g;
+  if(g=take(true))makeSink(g);
+  for(let i=0;i<2;i++){if(g=take(true))makeInf(g);if(g=take()){const [,r,c]=plain().find(x=>x[0]===g);G[r][c]=stoneGem()}}
+  if(g=take())makeBonus(g);
+  for(const [ev,fuse] of [['heal',6],['rise',7],['spin',8],['petrify',9],['virus',VIRUS_FUSE]])if(g=take()){g.shift=false;g.ev=ev;g.fuse=fuse;g.hp=2}
+  for(const a of ['h','v','u','r'])if(g=take()){g.shift=false;g.arrow=a}
+  for(const k of ['prism','bomb'])if(g=take()){g.shift=false;g.arrow=null;g.t=-1;g.s=k;g.hp=1}
+}
 function fresh(){
   do{
     G=[];
@@ -508,6 +532,7 @@ function fresh(){
     if(level>=STONE_LEVEL)dropStones(2,false);
     if(level>=SINK_LEVEL)dropSink(false);
     if(level>=INF_LEVEL)dropInf(2,false);
+    if(mode==='pro')proBoard();
   }while(!findMove());
 }
 
@@ -544,12 +569,13 @@ function cheer(broken,pts,chain,wasBest){
 }
 // game styles. "limit" is the starting moves, life or seconds
 const MODES={
-  daily:{name:'Daily Challenge',desc:'30 moves, get the high score',limit:30,label:'moves left'},
+  daily:{name:'Daily Basic',desc:'30 moves, get the high score',limit:30,label:'moves left'},
+  pro:{name:'Daily Pro',desc:'Every block from the start',limit:30,label:'moves left'},
   endless:{name:'Endless Play',desc:'',limit:0,label:''},
   moves:{name:'30 moves',desc:'Best score in 30 moves. Beating countdowns earns a move.',limit:30,label:'moves left'},
   survival:{name:'Survival Mode',desc:'Play until you are blocked',limit:0,label:''},
   timed:{name:'Countdown',desc:'Top score in 90 seconds',limit:90,label:'seconds'}};
-const byMoves=()=>mode==='moves'||mode==='daily';
+const byMoves=()=>mode==='moves'||isDaily();
 // each hint in a run costs one base price more than the last
 const hintCost=()=>25*(hints+1);
 let left=0,bank=0,over=false,tainted=false,bests={};
@@ -573,7 +599,8 @@ cleared/move ${(cleared/(moves||1)).toFixed(1)} · goal ${score-base}/${goal()}
 events stopped ${defused} · fired ${fired}`;
 }
 function state(){return {freeze,combo,turnIn,mode,day,rs,left,bank,over,tainted,score,level,base,fired,defused,tier,tierLevels,moves,dealt,cleared,hints,spent,hintedAt,bestChain,bigMove,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:x.sink?[0,1,1,'sink']:x.inf?[0,1,1,'inf']:x.sick?[0,1,1,'sick']:[])]))}}
-const slot=()=>mode==='daily'?'glintDaily':'glint';
+const dayStore=m=>m==='pro'?'glintPro':'glintDaily';
+const slot=()=>isDaily()?dayStore(mode):'glint';
 function save(){try{localStorage[slot()]=JSON.stringify(state())}catch(e){}}
 const read=k=>{try{return JSON.parse(localStorage[k])||null}catch(e){return null}};
 
@@ -661,7 +688,7 @@ function refill(){
   let count=blocks().filter(([g])=>big(g)).length;
   for(let r=N-1;r>=0;r--)for(let c=0;c<N;c++){
     if(G[r][c])continue;
-    if(count<2+sizesAt(level)&&R()<BIGRATE){
+    if(count<2+sizesAt(lv())&&R()<BIGRATE){
       const fit=unlocked().filter(([w,h])=>{
         if(c+w>N||r-h+1<0)return false;
         for(let y=r-h+1;y<=r;y++)for(let x=c;x<c+w;x++)if(G[y][x])return false;
@@ -673,9 +700,9 @@ function refill(){
         g.dirty=true;added.add(g);count++;continue;
       }
     }
-    const rock=level>=STONE_LEVEL&&R()<.04&&G.flat().filter(x=>x&&x.s==='stone').length<MAXSTONE;
+    const rock=lv()>=STONE_LEVEL&&R()<.04&&G.flat().filter(x=>x&&x.s==='stone').length<MAXSTONE;
     const g=rock?stoneGem():gem(rnd());g.dirty=true;
-    if(!rock&&level>=SINK_LEVEL&&r<3&&R()<.08&&G.flat().filter(x=>x&&x.sink).length<2)makeSink(g);if(!rock&&!g.sink&&level>=INF_LEVEL&&r<3&&R()<.05&&G.flat().filter(x=>x&&x.inf).length<3)makeInf(g);G[r][c]=g;added.add(g);
+    if(!rock&&lv()>=SINK_LEVEL&&r<3&&R()<.08&&G.flat().filter(x=>x&&x.sink).length<2)makeSink(g);if(!rock&&!g.sink&&lv()>=INF_LEVEL&&r<3&&R()<.05&&G.flat().filter(x=>x&&x.inf).length<3)makeInf(g);G[r][c]=g;added.add(g);
   }
   // start new blocks above the board, stacked by how many are coming into that column
   const stack=Array(N).fill(0);
@@ -782,7 +809,7 @@ async function rise(){
 // what each level has switched on
 // 2 color shifters, 3 heal, 4 bonus, 5 tiles to 6, 6 rising floor, 7 big 1x2, 8 board turns, 9 anchors, 10 countdowns 5,
 // 11 tiles to 7, 12 big 2x1, 13 two countdowns, 14 stone, 15 countdowns 4, 16 arrows, 17 three countdowns, 18 tiles to 8, 19 big 2x2, 20 tiles to 9
-const rules=l=>({kinds:[...(l<4?[]:l<8?['heal']:l<TURN_LEVEL?['heal','rise']:['heal','rise','spin']),...(l>=PETRIFY_LEVEL?['petrify']:[])],max:l<18?1:l<23?2:3,fuse:l<14?6:l<21?5:4});
+const rules=l=>mode==='pro'?{kinds:['heal','rise','spin','petrify'],max:2,fuse:6}:({kinds:[...(l<4?[]:l<8?['heal']:l<TURN_LEVEL?['heal','rise']:['heal','rise','spin']),...(l>=PETRIFY_LEVEL?['petrify']:[])],max:l<18?1:l<23?2:3,fuse:l<14?6:l<21?5:4});
 const TURN_LEVEL=10,TURN_EVERY=8;
 async function turnBoard(){
   const spin=!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -819,7 +846,7 @@ function dropBig(w,h){
 let gift=null,starsHeld=0;
 const STAR_POINTS=100;
 const POWER_AT={prism:3,bomb:7,wild:11,bolt:15,freeze:19};
-const powerKinds=()=>Object.keys(POWER_AT).filter(k=>level>=POWER_AT[k]);
+const powerKinds=()=>Object.keys(POWER_AT).filter(k=>lv()>=POWER_AT[k]);
 const randomPower=()=>{const k=powerKinds();return k[R()*k.length|0]};
 function makePower(g,k){g.shift=false;g.arrow=null;g.t=-1;g.s=k;g.hp=1;g.el.innerHTML=art(g)}
 function grantPower(k=randomPower()){
@@ -856,6 +883,7 @@ function levelUp(){
   if(starsHeld){score+=starsHeld*STAR_POINTS;say(starsHeld+(starsHeld>1?' unused power-ups':' unused power-up'),'+'+starsHeld*STAR_POINTS,'big')}
   base=score;level++;if(!tainted)reached(level);track('Stage Cleared',{mode,style,stage:level-1,moves});
   tier=Math.max(tier,tierAt(level));
+  if(mode!=='pro'){
   if(level===BONUS_LEVEL)dropBonus();
   if(level===SINK_LEVEL)dropSink(true);
   if(level===STONE_LEVEL)dropStones(2,true);
@@ -866,6 +894,7 @@ function levelUp(){
   if(level===INF_LEVEL)dropInf(2,true);
   if(level===PETRIFY_LEVEL)dropCountdown('petrify',rules(level).fuse+1);
   if(level===VIRUS_LEVEL)dropCountdown('virus',VIRUS_FUSE);
+  }
   const fresh=Object.keys(POWER_AT).find(k=>POWER_AT[k]===level);
   gift=grantPower(fresh||randomPower());
   extra=level>=SPECIAL_LEVEL?grantPower():null;
@@ -1009,7 +1038,7 @@ function play(box,{cols,rows,frames}){
 function levelModal(oldTier){
   if(level===SPECIAL_LEVEL){show(`<h2>You've reached level ${level}</h2><button class="main" id="next">Continue</button>`);tap('next',flyStar);return}
   const arrives=Object.keys(POWER_AT).find(k=>POWER_AT[k]===level);
-  const rise={endless:'you lose the points',moves:'it costs 2 moves and the points',daily:'it costs 2 moves and the points',survival:'you lose the points',timed:'it costs 10 seconds and the points'}[mode];
+  const rise={endless:'you lose the points',moves:'it costs 2 moves and the points',daily:'it costs 2 moves and the points',pro:'it costs 2 moves and the points',survival:'you lose the points',timed:'it costs 10 seconds and the points'}[mode];
   const add=[],r=rules(level),was=rules(level-1),d=demos();
   if(arrives)add.push([d.power(arrives),POWERS[arrives][0],POWERS[arrives][1]]);
   if(level===2)add.push([d.shifter(),'Color shifters','A second color means the next hit turns it that color.']);
@@ -1031,6 +1060,7 @@ function levelModal(oldTier){
   if(r.max>was.max)add.push([d.ticking(r.max,r.fuse),r.max+' countdowns at once','More to keep an eye on.']);
   if(r.fuse<was.fuse)add.push([d.ticking(1,r.fuse),'Shorter countdowns','You now get '+r.fuse+' moves.']);
   if(tier>oldTier)add.push([d.tough(),'Tougher tiles','New tiles can take up to '+tier+' hits.']);
+  if(mode==='pro')add.length=0;
   show(`<h2>Level ${level-1} complete</h2>`+(add.length?(blocks?`<p class="sub unlock">New block unlocked: ${add.slice(0,blocks).map(a=>a[1]).join(', ')}</p>`:`<p class="sub">Harder now</p>`):'')+
     add.map(([,h,t],i)=>`<div class="new"><div>${i<blocks?'':`<b>${h}</b>`}<small>${t}</small></div><div class="demo" aria-hidden="true"></div></div>`).join('')+
     (starsHeld?`<p class="stars" style="visibility:hidden">${starsHeld} unused power-up${starsHeld>1?'s':''}: <b>+${starsHeld*STAR_POINTS}</b></p>`:'')+
@@ -1070,7 +1100,7 @@ async function tickEvents(notes){
     const g=open[R()*open.length|0];
     g.shift=false;g.ev=rule.kinds[R()*rule.kinds.length|0];g.fuse=rule.fuse;g.hp=2;g.el.innerHTML=art(g);
   }
-  if(level>=VIRUS_LEVEL&&!sickCount()&&R()<.12)dropCountdown('virus',VIRUS_FUSE);
+  if(lv()>=VIRUS_LEVEL&&!sickCount()&&R()<.12)dropCountdown('virus',VIRUS_FUSE);
 }
 // the tiles directly above, below and beside (no diagonals)
 function beside(g){
@@ -1122,10 +1152,10 @@ async function after(before,startScore){
     const mult=1+.5*Math.min(combo-1,4),bonus=Math.round(Math.max(0,score-startScore)*(mult-1)/10)*10;
     score+=bonus;say('Combo \u00d7'+mult,'+'+bonus,'big');
   }
-  if(level>=BONUS_LEVEL&&moves>=2&&!G.flat().some(isBonus)&&R()<.25)dropBonus();
+  if(lv()>=BONUS_LEVEL&&moves>=2&&!G.flat().some(isBonus)&&R()<.25)dropBonus();
   notes.forEach(([t,p])=>say(t,p,'bad'));
   const stopped=defused-was.defused,rose=notes.filter(x=>x[0].startsWith('Floor')).length,healed=notes.filter(x=>x[0].startsWith('Heal')).length;
-  const gain=stopped*({moves:1,daily:1,timed:5}[mode]||0);
+  const gain=stopped*({moves:1,daily:1,pro:1,timed:5}[mode]||0);
   const cost=byMoves()?rose*2:mode==='timed'?rose*10:0;
   const u=mode==='timed'?' seconds':' moves';
   if(gain){left+=gain;say('Countdown bonus','+'+gain+u,'big')}
@@ -1258,12 +1288,12 @@ ${lesson(A.t)}<button id="skip">Skip</button></div>`;
   tap('skip',()=>{clearLog();endCoach(true)});
 }
 function start(m){
-  keepBest(todays());
+  keepBest(todays('daily'));keepBest(todays('pro'));
   // an unfinished endless run still counts when you start something else
   const old=read('glint');
   const k=old&&old.mode,v=k==='survival'?old.moves:old&&old.score;
-  if(m!=='daily'&&(k==='endless'||k==='survival')&&!old.over&&!old.tainted&&v){bests[k]=[...(bests[k]||[]),v].sort((a,b)=>b-a).slice(0,5);try{localStorage.glintBests=JSON.stringify(bests)}catch(e){}post(k,v,old.level)}
-  reset(m);day=m==='daily'?dayKey():'';rs=seedOf(day);
+  if(!isDaily(m)&&(k==='endless'||k==='survival')&&!old.over&&!old.tainted&&v){bests[k]=[...(bests[k]||[]),v].sort((a,b)=>b-a).slice(0,5);try{localStorage.glintBests=JSON.stringify(bests)}catch(e){}post(k,v,old.level)}
+  reset(m);day=isDaily(m)?dayKey():'';rs=seedOf(m==='pro'?day+'pro':day);
   endCoach();fresh();draw();clearLog();screen.hidden=true;hud();save();played(false);
   if(!taught)startCoach();else say('Good luck!');
 }
@@ -1284,13 +1314,13 @@ function loadState(s){
   beaten=score>topOf(mode);
   draw();clearLog();hud();
 }
-const todays=()=>{const d=read('glintDaily');return d&&d.day===dayKey()?d:null};
+const todays=(m='daily')=>{const d=read(dayStore(m));return d&&d.day===dayKey()?d:null};
 const streakNow=()=>{const k=read('glintStreak');const y=new Date();y.setDate(y.getDate()-1);return k&&(k.last===dayKey()||k.last===dayKey(y))?k.n:0};
 let debugOn=false;
 try{debugOn=localStorage.glintDebug==='1'}catch(e){}
 const debug=()=>!WEB&&debugOn;
 function furthest(){
-  return Math.max(1,+(localStorage.glintFurthest||0),...['glint','glintDaily','glintDailyBest'].map(k=>{const d=read(k);return d&&!d.tainted&&+d.level||0}));
+  return Math.max(1,+(localStorage.glintFurthest||0),...['glint','glintDaily','glintDailyBest','glintPro','glintProBest'].map(k=>{const d=read(k);return d&&!d.tainted&&+d.level||0}));
 }
 function reached(l){try{if(l>furthest())localStorage.glintFurthest=l}catch(e){}}
 const entries=()=>[...GUIDE.Blocks(),...GUIDE['Power-ups']()].sort((a,b)=>a[2]-b[2]);
@@ -1301,6 +1331,7 @@ const demoFor=n=>{const d=demos(),power=Object.keys(POWERS).find(k=>POWERS[k][0]
     '2x1 block':()=>d.bigDemo(2,1),'2x2 block':()=>d.bigDemo(2,2),'Stone':d.stone,'Two-way arrow':()=>d.arrow('v'),'One-way arrow':()=>d.arrow('u'),
     'Infinity tile':d.inf,'Stone maker':d.petrify,'Virus':d.virus,'Spin tile':d.turn}[n]?.()};
 function collection(){
+  track('Screen Viewed',{screen:'collection'});
   const f=furthest(),all=entries();
   show(`<h2>Block collection</h2><p>${found()} of ${all.length} discovered. Tap one to see it work.</p>`+all.map(([o,n,l],i)=>l<=f
     ?`<button class="new entry found" data-i="${i}"><span class="ico">${art(spec(o))}</span><div><b>${n}</b></div></button>`
@@ -1309,39 +1340,42 @@ function collection(){
   screen.classList.add('help');screen.scrollTop=0;
   tap('cback',menu);
   card.querySelectorAll('.found').forEach(b=>b.onclick=()=>{
-    const open=b.nextElementSibling?.classList.contains('about');
-    card.querySelectorAll('.about').forEach(x=>x.remove());
+    const open=b.classList.contains('open');
+    card.querySelectorAll('.about').forEach(x=>x.remove());card.querySelectorAll('.found.open').forEach(x=>x.classList.remove('open'));
     if(open)return;
     const [,n,,text]=all[b.dataset.i],demo=demoFor(n);
-    b.insertAdjacentHTML('afterend',`<div class="new about"><small>${text}</small>${demo?'<div class="demo" aria-hidden="true"></div>':''}</div>`);
-    if(demo)play(b.nextElementSibling.querySelector('.demo'),demo);
+    b.classList.add('open');b.insertAdjacentHTML('beforeend',`<div class="about"><small>${text}</small>${demo?'<div class="demo" aria-hidden="true"></div>':''}</div>`);
+    if(demo)play(b.querySelector('.demo'),demo);
+    b.scrollIntoView({block:'nearest',behavior:'smooth'});
   });
 }
 // everyone's top ten, with this device's best underneath
 let asked=0;
 async function highScores(m='daily'){
-  const mine=(bests[m]||[])[0],live=read('glint'),me=++asked;
-  show('<h2>High scores</h2><div id="tabs">'+Object.entries(MODES).filter(([k])=>k!=='moves').map(([k])=>`<button data-m="${k}"${k===m?' class="on"':''} style="flex:1;width:auto">${{daily:'Daily',endless:'Endless',survival:'Survival',timed:'Countdown'}[k]}</button>`).join('')+'</div>'+
+  track('Screen Viewed',{screen:'high_scores',mode:m});
+  const mine=m==='pro'?dailyBest('pro')?.score:(bests[m]||[])[0],live=read('glint'),me=++asked;
+  show('<h2>High scores</h2><div id="tabs">'+Object.entries(MODES).filter(([k])=>k!=='moves').map(([k])=>`<button data-m="${k}"${k===m?' class="on"':''} style="flex:1;width:auto">${{daily:'Basic',pro:'Pro',endless:'Endless',survival:'Survive',timed:'Timed'}[k]}</button>`).join('')+'</div>'+
     `<p id="lstat">Loading scores...</p><table id="ltable" style="min-height:0"></table>`+(mine?`<p>Your best on this device: ${mine}${unit(m)}</p>`:'')+'<button class="main" id="hback">Back</button>');
   screen.classList.add('help');
   card.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>highScores(b.dataset.m));
   tap('hback',menu);
+  if(m==='pro'&&!PRO_SHARED){$('lstat').textContent='Shared Pro scores are coming soon.';return}
   try{
     // post what this device already has, so a run in progress counts
-    if(m==='daily'){const b=dailyBest();if(b)await post(m,b.score,b.level,b.day)}
+    if(isDaily(m)){const b=dailyBest(m);if(b)await post(m,b.score,b.level,b.day)}
     else if(live&&live.mode===m&&!live.tainted)await post(m,m==='survival'?live.moves:live.score,live.level);
     const rows=await rpc('glint_top',{p_mode:m,p_day:dayKey(),p_device:scoreId()});
     if(me!==asked||!$('ltable'))return;
     rows.forEach((x,i)=>{const tr=$('ltable').insertRow();if(x.me)tr.className='me';[`${i+1}. ${clean(x.name)||'???'}`,`${Number(x.score)||0}${unit(m)}`].forEach(t=>tr.insertCell().textContent=t)});
-    $('lstat').textContent=rows.length?(m==='daily'?'Today':'All time'):'No scores yet. Play a game and add your initials.';
+    $('lstat').textContent=rows.length?(isDaily(m)?'Today':'All time'):'No scores yet. Play a game and add your initials.';
   }catch(e){if(me===asked&&$('lstat'))$('lstat').textContent='Could not load scores. Try again in a moment.'}
 }
 function menu(){
-  const d=todays(),r=read('glint'),resume=r&&!r.over&&MODES[r.mode]&&r.mode!=='moves'&&(r.moves>0||r.mode==='endless');
-  const st=streakNow(),dtext=d?(d.over?'Best today: '+(dailyBest()?.score??d.score)+'. See result or replay':'In progress. Keep going'):MODES.daily.desc;
-  show('<h2>Glint</h2>'+`<button class="daily" id="go_daily">${d&&!d.over?'Resume ':''}Daily Challenge${st?' · '+st+' day streak':''}<small>${dtext}</small></button>`+
+  const r=read('glint'),resume=r&&!r.over&&MODES[r.mode]&&r.mode!=='moves'&&(r.moves>0||r.mode==='endless');
+  const st=streakNow(),half=(m,label,desc)=>{const d=todays(m);return `<button class="daily${d&&!d.over?' live':''}" id="go_${m}">${d&&!d.over?'Resume ':''}${label}<small>${d?(d.over?'Best today: '+(dailyBest(m)?.score??d.score):'In progress'):desc}</small></button>`};
+  show('<h2>Glint</h2>'+`<p class="dhead">Daily Challenge · 30 moves${st?' · '+st+' day streak':''}</p><div class="duo">${half('daily','Basic','Learn as you go')}${half('pro','Pro','Every block from the start')}</div>`+
     // one button per mode: the one with a game in progress turns into its resume button
-    Object.entries(MODES).filter(([k])=>k!=='daily'&&k!=='moves').map(([k,m])=>resume&&k===r.mode
+    Object.entries(MODES).filter(([k])=>!isDaily(k)&&k!=='moves').map(([k,m])=>resume&&k===r.mode
       ?`<button id="resume"${r.moves?' class="live"':''}>${r.moves?'Resume ':''}${m.name}<small>${r.moves?'Your game in progress':m.desc}</small></button>`
       :`<button id="go_${k}">${m.name}<small>${m.desc}${topOf(k)?' Best: '+topOf(k)+unit(k):''}</small></button>`).join('')+
     `<div id="mbar">${WEB?'<a id="hubback" href="/" aria-label="froobaloo.com"><img src="/favicon.svg" alt=""></a>':''}<button id="high">High scores</button><button id="coll">Collection</button><button id="msnd" aria-label="Sound"></button><button id="mgear" aria-label="Settings">${$('gear').innerHTML}</button></div>`);
@@ -1351,9 +1385,9 @@ function menu(){
   if(resume){tap('resume',()=>{loadState(r);played(true);screen.hidden=true;if(!taught)startCoach()})}
   tap('high',()=>highScores());tap('coll',collection);
   Object.keys(MODES).filter(k=>$('go_'+k)).forEach(k=>tap('go_'+k,()=>{
-    const t=k==='daily'&&todays();
+    const t=isDaily(k)&&todays(k);
     if(!t){start(k);return}
-    loadState(t);if(t.over){endScreen();submit()}else{screen.hidden=true;played(true)}
+    loadState(t);if(t.over){endScreen();if(k==='daily')submit()}else{screen.hidden=true;played(true)}
   }));
 }
 // add this run to the top five for its mode
@@ -1372,21 +1406,21 @@ function gameOver(){
 function finish(){
   if(over)return;
   const old=topOf(mode),v=rank();over=true;record();save();
-  if(mode==='daily')window.Froobaloo?.markPlayed('glint');
+  if(isDaily())window.Froobaloo?.markPlayed('glint');
   lastLine=tainted?'Test run (debug buttons used), not saved':v>old?'New best!':v===old?'Tied your best':`${old-v}${unit(mode)||' points'} short of your best`;
-  if(mode==='daily'){
-    if(tainted){try{localStorage.removeItem('glintDaily')}catch(e){}}
+  if(isDaily()){
+    if(tainted){try{localStorage.removeItem(slot())}catch(e){}}
     else{const k=read('glintStreak'),y=new Date();y.setDate(y.getDate()-1);
       if(!k||k.last!==day)try{localStorage.glintStreak=JSON.stringify({last:day,n:k&&k.last===dayKey(y)?k.n+1:1})}catch(e){}}
   }
-  if(mode==='daily')keepBest(state());
-  if(!tainted){const p={mode,style,score:v,stage:level,moves,tiles:cleared,hints,...(day?{puzzle_date:day}:{})};track('Game Completed',p);track('Puzzle Completed',p)}
-  if(!tainted&&mode!=='daily')post(mode,v,level,dayKey());
-  if(!tainted&&mode==='daily'){const b=dailyBest();if(b)post('daily',b.score,b.level,b.day)}
+  if(isDaily())keepBest(state());
+  if(!tainted){const p={mode,style,score:v,stage:level,moves,tiles:cleared,hints,highest_combo:bestChain,...(day?{puzzle_date:day}:{})};track('Game Completed',p);track('Puzzle Completed',p)}
+  if(!tainted&&!isDaily())post(mode,v,level,dayKey());
+  if(!tainted&&isDaily()){const b=dailyBest(mode);if(b)post(mode,b.score,b.level,b.day)}
   if(mode==='survival'){gameOver();return}
   endScreen();if(mode==='daily'&&!tainted)submit();
 }
-const shareText=()=>`Glint ${mode==='daily'?'Daily '+day:MODES[mode].name}: ${rank()}${unit(mode)||' points'}\nStage ${level} · ${cleared} tiles · ${hints} hint${hints===1?'':'s'}\n${WEB?'https://froobaloo.com/glint/':'https://claude.ai/artifact/QKPE8YqyyRdSA8VqEXKg6Y'}`;
+const shareText=()=>`Glint ${isDaily()?MODES[mode].name+' '+day:MODES[mode].name}: ${rank()}${unit(mode)||' points'}\nStage ${level} · ${cleared} tiles · ${hints} hint${hints===1?'':'s'}\n${WEB?'https://froobaloo.com/glint/':'https://claude.ai/artifact/QKPE8YqyyRdSA8VqEXKg6Y'}`;
 async function share(){
   const text=shareText(),b=$('share');
   track('Share Clicked',{mode,score:rank()});
@@ -1395,12 +1429,12 @@ async function share(){
   if(!$('manual')){const t=document.createElement('textarea');t.id='manual';t.value=text;t.readOnly=true;b.after(t);t.select();b.textContent='Copy the text below'}
 }
 function endScreen(){
-  const v=rank(),short=Math.max(0,goal()-(score-base)),st=streakNow(),daily=mode==='daily';
-  show(`<h2>${daily?'Daily Challenge':MODES[mode].name}<br>game over</h2><div class="score">${v}${unit(mode)}</div>
+  const v=rank(),short=Math.max(0,goal()-(score-base)),st=streakNow(),daily=isDaily();
+  show(`<h2>${MODES[mode].name}<br>game over</h2><div class="score">${v}${unit(mode)}</div>
 <p class="near">You were ${short} points from stage ${level+1}</p><p>${lastLine}</p>
 <table><tr><td>Stage reached</td><td>${level}</td></tr><tr><td>Tiles broken</td><td>${cleared}</td></tr><tr><td>Biggest move</td><td>${bigMove} points</td></tr><tr><td>Highest combo</td><td>${bestChain>1?'+'+bestChain:'None'}</td></tr><tr><td>Countdowns stopped</td><td>${defused}</td></tr><tr><td>Hints</td><td>${hints}${spent?' (-'+spent+')':''}</td></tr>${daily&&st?`<tr><td>Daily streak</td><td>${st}</td></tr>`:''}</table>
-${!tainted?`<p id="inote">${daily?'Your best try goes':'Add your score'} on the high scores</p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"><button id="isave">Save</button></div>`:''}
-<button class="main" id="share">Share result</button><button id="again">Play again</button>${daily&&!WEB?'<button id="lead">Top scores</button>':''}<button id="modes">Menu</button>`);
+${!tainted&&(mode!=='pro'||PRO_SHARED)?`<p id="inote">${daily?'Your best try goes':'Add your score'} on the high scores</p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"><button id="isave">Save</button></div>`:''}
+<button class="main" id="share">Share result</button><button id="again">Play again</button>${mode==='daily'&&!WEB?'<button id="lead">Top scores</button>':''}<button id="modes">Menu</button>`);
   tap('share',share);tap('modes',menu);
   const ini=$('ini');
   if(ini){
@@ -1411,13 +1445,13 @@ ${!tainted?`<p id="inote">${daily?'Your best try goes':'Add your score'} on the 
       if(!v){note.textContent='Type at least one letter';return}
       try{localStorage.glintName=v}catch(e){}myName=v;ini.blur();
       note.textContent='Saving...';
-      const b=daily?dailyBest():null;
+      const b=daily?dailyBest(mode):null;
       const ok=await post(mode,b?b.score:rank(),b?b.level:level,b?b.day:dayKey());
       note.textContent=ok?'Saved as '+v:'Could not save. Try again in a moment.';
     };
     tap('isave',keep);ini.onkeydown=e=>{if(e.key==='Enter')keep()};
   }
-  tap('again',()=>start(mode));if(daily&&!WEB)tap('lead',()=>leaderboard(endScreen));
+  tap('again',()=>start(mode));if(mode==='daily'&&!WEB)tap('lead',()=>leaderboard(endScreen));
 }
 // web high scores, shared through the Froobaloo database. Nothing is sent until the player saves initials.
 const SB='https://cssfrrckhsdilapzkaev.supabase.co/rest/v1/rpc/',SB_KEY='sb_publishable_Ik5gOL7FKCwdX_P9dSaADg_xOV5Z-Iy';
@@ -1442,11 +1476,11 @@ let sending=null,sendNote='';
 const clean=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);
 let myName='';try{myName=clean(localStorage.glintName)}catch(e){}
 const initials=()=>myName;
-function dailyBest(){const b=read('glintDailyBest');return b&&b.day===dayKey()?b:null}
+function dailyBest(m='daily'){const b=read(dayStore(m)+'Best');return b&&b.day===dayKey()?b:null}
 function keepBest(d){
   if(!d||!d.over||d.tainted)return;
-  const b=read('glintDailyBest');
-  if(!b||b.day!==d.day||d.score>b.score)try{localStorage.glintDailyBest=JSON.stringify({day:d.day,score:d.score,level:d.level,cleared:d.cleared,hints:d.hints})}catch(e){}
+  const key=dayStore(d.mode)+'Best',b=read(key);
+  if(!b||b.day!==d.day||d.score>b.score)try{localStorage[key]=JSON.stringify({day:d.day,score:d.score,level:d.level,cleared:d.cleared,hints:d.hints})}catch(e){}
 }
 function submit(){
   keepBest(todays());
