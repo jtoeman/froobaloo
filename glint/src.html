@@ -6,7 +6,8 @@
 <!--HEAD-->
 <style>
 :root{--bg:#19152c;--panel:#231e3d;--ink:#f3eefc;--dim:#a99cc4;--gold:#ffd166}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.3 system-ui,sans-serif;display:flex;justify-content:center;-webkit-user-select:none;user-select:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.3 system-ui,sans-serif;display:flex;justify-content:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+*,*::before,*::after{touch-action:manipulation}
 main{width:min(96vw,440px,calc(100dvh - 260px));min-width:280px;padding:10px 0}
 button{background:var(--panel);color:var(--ink);border:1px solid #4a3d6b;border-radius:10px;padding:10px 0;font:inherit;flex:1;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -60,6 +61,7 @@ h1{margin:0 0 6px;font-size:22px;letter-spacing:6px;text-align:center}
 .g.firing{z-index:4}.g.firing>svg{animation:firing .38s ease-in-out infinite alternate;overflow:visible}
 @keyframes firing{from{scale:1.05;filter:brightness(1.2) drop-shadow(0 0 3px #fff)}to{scale:1.45;filter:brightness(1.5) drop-shadow(0 0 9px #fff) drop-shadow(0 0 4px #fff)}}
 #board.frozen{box-shadow:inset 0 0 0 3px #9fe3ff,0 0 14px #9fe3ff}
+main>#board.over{border-color:#6e6a80;box-shadow:none}
 .g.bigblock{z-index:1}
 @keyframes wob{to{transform:scale(1.18) rotate(8deg)}}
 #msg{min-height:22px;text-align:center;color:var(--gold);font-weight:700;margin:8px 0}
@@ -287,7 +289,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=97,START=5;
+const BUILD=98,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -782,7 +784,7 @@ function clockBar(){
 }
 function hud(){
   refit();
-  stuckGlow();board.classList.toggle('frozen',freeze>0);
+  stuckGlow();board.classList.toggle('frozen',freeze>0);board.classList.toggle('over',over);
   const top=topScore(mode);
   $('big').textContent=score;$('restart').hidden=mode!=='endless'&&mode!=='survival'&&mode!=='timed';$('hint').textContent=hintedAt===moves?'Hint':'Hint (-'+hintCost()+')';
   const sv=mode==='survival';$('upname').textContent=sv?'MOVES':'1UP';$('score').textContent=sv?moves:score;$('best').textContent=top===null?'-':Math.max(top,tainted?0:rank());$('bestname').textContent=isDaily()?'TOP TODAY':sv?'MOST MOVES':'HI-SCORE';$('lvl').textContent=level;
@@ -1739,7 +1741,7 @@ function gameOver(){
 }
 function finish(){
   if(over)return;
-  const top=topScore(mode),v=rank(),prior=isDaily()?dailyBest(mode)?.score||0:0;over=true;save();
+  const top=topScore(mode),v=rank(),prior=isDaily()?dailyBest(mode)?.score||0:0;over=true;save();board.classList.add('over');
   if(isDaily())window.Froobaloo?.markPlayed('glint');
   lastLine=tainted?'Test run (debug buttons used), not saved':top===null?'':v>top?'New top score!':v===top?'Tied the top score':`${top-v}${unit(mode)||' points'} behind the top score`;
   if(isDaily()){
