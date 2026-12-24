@@ -71,12 +71,12 @@ p{color:var(--dim);font-size:12px;text-align:center}
 </style>
 <header>
 <div class="stat">1UP<b id="score">0</b></div>
-<div class="stat">HI-SCORE<b id="best">0</b></div>
+<div class="stat"><span id="bestname">HI-SCORE</span><b id="best">0</b></div>
 <div class="stat">STAGE<b id="lvl">1</b></div>
 </header>
 <div id="big" aria-hidden="true">0</div>
 <div id="leftbox"><b id="left"></b> <span id="leftname"></span></div>
-<div id="barrow"><span>NEXT</span><div id="bar"><div id="fill"></div></div><b id="turn" hidden></b></div>
+<div id="barrow"><span id="barname">NEXT</span><div id="bar"><div id="fill"></div></div><b id="turn" hidden></b></div>
 <div id="board"></div>
 <div id="msg" aria-live="polite"></div>
 <style>#msg{min-height:150px;margin-top:10px;text-align:left;font-size:14px}#msg div{display:flex;align-items:center;gap:8px;padding:4px 2px;border-bottom:1px solid #1f1f25;color:#c9c9d0}#msg i{width:10px;height:10px;border-radius:3px;flex:none;background:#55555e}#msg span{flex:1}#msg b{font-weight:600;color:#f4f4f5}#msg .big{color:#ffd166}#msg .big b{color:#ffd166}#msg .bad{color:#ff8b8f}#dbg{margin-top:12px}</style>
@@ -248,6 +248,9 @@ header .stat,header .stat b,#leftbox,#leftbox b,#barrow,#barrow span,#card butto
 #card .daybox .duo button.live{background:#35d0ff}
 #card button.mode{background:#1b0833;border:3px solid #35d0ff;box-shadow:4px 4px 0 #ff2e9a;padding:16px;margin:14px 0}
 #card button.mode.live{background:#123a5c}
+#card .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#card .pair button{width:auto;min-width:0}
+#card p#inote:empty{display:none}
 #card button.mode.first{background:#ffe14d;border-color:#ffe14d;color:#1b0833;padding:24px 16px}
 #card button.mode.locked,#card .daybox .duo button.locked{background:#24123f;color:#8f80a8;border:2px dashed #5b4a7a;box-shadow:none;cursor:default}
 #card button.locked small{display:block;font-size:8px;margin-top:6px;color:#8f80a8}
@@ -270,7 +273,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=72,START=5;
+const BUILD=73,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -623,14 +626,28 @@ try{sound=localStorage.glintSound==='1'}catch(e){}
 const rank=()=>mode==='survival'?moves:score;
 const unit=m=>m==='survival'?' moves':'';
 const topOf=m=>bests[m]?.[0]||0;
+// today's best from everyone who saved a score, refreshed at most once a minute
+const tops={};
+function todayTop(){
+  const m=mode,key=m+dayKey(),t=tops[key]||(tops[key]={score:0,at:0});
+  if(WEB&&Date.now()-t.at>60000){
+    t.at=Date.now();
+    rpc('glint_top',{p_mode:m,p_day:dayKey(),p_device:scoreId()}).then(rows=>{t.score=Math.max(0,...rows.map(x=>Number(x.score)||0));if(mode===m)hud()}).catch(()=>{});
+  }
+  return t.score;
+}
 function hud(){
   turnChip();board.classList.toggle('frozen',freeze>0);
   best=Math.max(topOf(mode),tainted?0:rank());
   $('big').textContent=score;$('restart').hidden=mode!=='endless'&&mode!=='survival'&&mode!=='timed';$('hint').textContent=hintedAt===moves?'Hint':'Hint (-'+hintCost()+')';
-  $('score').textContent=score;$('best').textContent=best;$('lvl').textContent=level;
+  $('score').textContent=score;$('best').textContent=isDaily()?Math.max(todayTop(),best):best;$('bestname').textContent=isDaily()&&WEB?'TOP TODAY':'HI-SCORE';$('lvl').textContent=level;
   $('leftbox').style.display=mode==='endless'||mode==='survival'?'none':'';
   $('leftname').textContent=MODES[mode].label;$('left').textContent=Math.max(0,Math.ceil(left));
-  $('fill').style.width=Math.max(0,Math.min(100,(score-base)/goal()*100))+'%';
+  // the daily bar is the 30 moves, one block each; elsewhere it fills toward the next level
+  const daily=isDaily(),cell=($('bar').clientWidth||0)/30;
+  $('barname').textContent=daily?'MOVES':'NEXT';
+  $('fill').style.width=Math.max(0,Math.min(100,daily?left/30*100:(score-base)/goal()*100))+'%';
+  $('fill').style.background=daily&&cell?`repeating-linear-gradient(90deg,#4dff91 0 ${cell-2}px,transparent ${cell-2}px ${cell}px)`:'';
   const all=G.flat().filter(Boolean),avg=all.reduce((n,g)=>n+g.hp,0)/(all.length||1);
   $('stats').textContent=`b${BUILD} · tier ${tier} · avg ${avg.toFixed(1)} · moves ${moves}
 cleared/move ${(cleared/(moves||1)).toFixed(1)} · goal ${score-base}/${goal()}
@@ -897,6 +914,10 @@ function dropInf(n,show){
   while(n-->0){const open=plain().filter(([,r])=>r<3);if(!open.length)return;const g=open[R()*open.length|0][0];makeInf(g);if(show)g.el.innerHTML=art(g)}
 }
 const makeInf=g=>{g.inf=true;g.hp=1;g.shift=false;g.arrow=null};
+function arrive(){
+  [gift,extra].forEach(g=>{if(g){g.el.classList.remove('hint');g.el.offsetWidth;g.el.classList.add('hint')}});
+  beep(6);
+}
 async function flyStar(){
   const from=card.querySelector('.gift svg')?.getBoundingClientRect();
   screen.hidden=true;
@@ -944,6 +965,11 @@ function levelUp(){
   gift=grantPower(fresh||randomPower());
   extra=level>=SPECIAL_LEVEL?grantPower():null;
   if(level===SPECIAL_LEVEL)say("You've reached level "+level,'','big');
+  else if(isDaily()){
+    const got=[gift,extra].filter(Boolean).map(g=>POWERS[g.s][0]);
+    if(got.length)say('Free '+got.join(' and '),'','big');
+    if(opened)say(opened,'','big');
+  }
   else say('Level '+level+'!'+(gift?' Free '+POWERS[gift.s][0]:'')+(extra?' and '+POWERS[extra.s][0]:''),'','big');
   return oldTier;
 }
@@ -1225,7 +1251,7 @@ async function after(before,startScore){
   hud();save();
   if(done){say('No moves left','','bad');await wait(900);finish()}
   else if(mode!=='endless'&&mode!=='survival'&&left<=0)finish();
-  if(oldTier!==null&&!over)levelModal(oldTier);
+  if(oldTier!==null&&!over){if(isDaily())arrive();else levelModal(oldTier)}
 }
 async function move(a,b){
   if(busy||over||b[0]<0||b[0]>=N||b[1]<0||b[1]>=N)return;
@@ -1509,8 +1535,8 @@ function endScreen(){
   show(`<h2>${MODES[mode].name}<br>game over</h2><div class="score">${v}${unit(mode)}</div>
 <p>${nums(lastLine)}</p><p class="near">You were <b>${short}</b> points from stage <b>${level+1}</b></p>
 <table><tr><td>Stage reached</td><td>${level}</td></tr><tr><td>Tiles broken</td><td>${cleared}</td></tr><tr><td>Biggest move</td><td>${bigMove} points</td></tr><tr><td>Highest combo</td><td>${bestChain>1?'+'+bestChain:'None'}</td></tr><tr><td>Countdowns stopped</td><td>${defused}</td></tr><tr><td>Hints</td><td>${hints}${spent?' (-'+spent+')':''}</td></tr>${daily&&st?`<tr><td>Daily streak</td><td>${st}</td></tr>`:''}</table>
-${!tainted&&(mode!=='pro'||PRO_SHARED)?`<p id="inote">${daily?'Your best try':'Your score'} saves to the high scores when you leave</p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"></div>`:''}
-<button class="main" id="share">Share result</button><button id="again">Play again</button>${mode==='daily'&&!WEB?'<button id="lead">Top scores</button>':''}<button id="modes">Menu</button>`);
+${!tainted&&(mode!=='pro'||PRO_SHARED)?`<p id="inote"></p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"></div>`:''}
+<button class="main" id="share">Share result</button>${mode==='daily'&&!WEB?'<button id="lead">Top scores</button>':''}<div class="pair"><button id="again">Play again</button><button id="modes">Menu</button></div>`);
   leave=null;tap('share',()=>{leave?.();share()});tap('modes',menu);
   const ini=$('ini');
   if(ini){
