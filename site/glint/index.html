@@ -267,7 +267,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=70,START=5;
+const BUILD=71,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -301,7 +301,8 @@ function shiftColor(g){
   g.shift=g.hp>1&&R()<shiftOdds();if(g.shift)g.at=1+(R()*(g.hp-1)|0);
   return true;
 }
-const STONE_LEVEL=20,ARROW_LEVEL=22,ONEWAY_LEVEL=25,INF_LEVEL=13,INF_POINTS=200,BONUS_LEVEL=5,SINK_LEVEL=12,SPECIAL_LEVEL=37,DIRS=['u','r','d','l'],MAXSTONE=4,PETRIFY_LEVEL=28,VIRUS_LEVEL=30,VIRUS_FUSE=10,SPREAD_FUSE=6,MAXVIRUS=16;
+const STONE_LEVEL=20,ARROW_LEVEL=22,ONEWAY_LEVEL=25,INF_LEVEL=13,INF_POINTS=200,BONUS_LEVEL=5,SINK_LEVEL=12,SPECIAL_LEVEL=37,DIRS=['u','r','d','l'],MAXSTONE=4,PETRIFY_LEVEL=28,VIRUS_LEVEL=30,VIRUS_FUSE=10,SPREAD_FUSE=6,MAXVIRUS=16,RAD_LEVEL=33,RAD_SPRAY=8;
+const germ=g=>g.ev==='virus'||g.ev==='rad';
 const stoneGem=()=>gem(-1,'stone',2);
 const fixed=g=>big(g)||g.s==='stone'||!!g.sick;
 const stuckText=(A,B)=>A.s==='stone'||B.s==='stone'?"Stone doesn't move. Match next to it":A.sick||B.sick?"Infected tiles can't be swiped. Match them":"Big blocks don't move. Swipe tiles next to them";
@@ -406,7 +407,15 @@ function track(name,props){
         event_properties:{...props,game:'glint',build:'b'+BUILD}}]})}).catch(()=>{});
   }catch(e){}
 }
-const played=resumed=>track('Puzzle Started',{mode,style,resumed,...(day?{puzzle_date:day}:{})});
+// inPlay: a game is on screen and not yet finished
+let inPlay=false;
+function quit(how){if(!inPlay||over)return;inPlay=false;track('Game Left',{mode,style,how,moves,stage:level,score})}
+const played=resumed=>(inPlay=true,track('Puzzle Started',{mode,style,resumed,...(day?{puzzle_date:day}:{})}));
+{let away=false;
+  const hide=()=>{if(inPlay&&!over){quit('closed_or_switched_app');away=true}};
+  globalThis.addEventListener?.('pagehide',hide);
+  document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='hidden')hide();else if(away){away=false;inPlay=true}});
+}
 const STYLES={numbers:'Numbers',segments:'Segments',shapes:'Shapes'};
 let style='numbers';
 try{if(STYLES[localStorage.glintStyle])style=localStorage.glintStyle}catch(e){}
@@ -427,6 +436,13 @@ function bigArt(g){
   const sym=assist?`<path transform="translate(8 8)" d="${SYMBOLS[g.t]}" fill="${INK}"/>`:'';
   return `<svg viewBox="0 0 ${w} ${h}"><rect x="1.5" y="1.5" width="${w-3}" height="${h-3}" rx="9" fill="${PIECES[g.t]}"/>${mark}${sym}</svg>`;
 }
+function badge(g){
+  const t=(x,v)=>`<text x="${x}" y="11.800" font-size="10" font-weight="800" text-anchor="middle" fill="${INK}">${v}</text>`;
+  const icon={rise:`<path d="M6.500 11.800V5.600M3.700 7.700L6.500 4.700l2.800 3" fill="none" stroke="${INK}" stroke-width="2.200"/>`,
+    virus:`<path d="M6.500 4.400c-2.300 0-3.800 1.500-3.800 3.500 0 1.200.6 2 1.400 2.400v1.500h4.800v-1.500c.8-.4 1.4-1.200 1.4-2.4 0-2-1.500-3.5-3.800-3.500z" fill="${INK}"/><circle cx="5.100" cy="7.900" r="1" fill="#fff"/><circle cx="7.900" cy="7.900" r="1" fill="#fff"/>`,
+    rad:`<g transform="translate(6.500 8.300)" fill="${INK}"><circle r="1.100"/>${[0,120,240].map(a=>`<path transform="rotate(${a})" d="M-.9 -1.600L-2.100 -3.600A4.200 4.200 0 0 1 2.100 -3.600L.9 -1.600A1.800 1.800 0 0 0 -.9 -1.600z"/>`).join('')}</g>`}[g.ev];
+  return '<path d="M1.5 8.5q0-7 7-7H22v8q0 5-5 5H1.5z" fill="#fff"/>'+(icon?icon+t(16,g.fuse):t(11.500,(g.ev==='heal'?'+':g.ev==='spin'?'\u21bb':'\u25a0')+g.fuse));
+}
 function art(g,lost=0){
   if(big(g))return bigArt(g);
   if(g.s==='stone')return stoneArt(g);
@@ -439,15 +455,16 @@ function art(g,lost=0){
   // the symbol moves right on countdown tiles to make room for the pill
   const sym=!assist||bars?'':`<path transform="translate(${g.ev?31.5:8} 8)" d="${SYMBOLS[g.t]}" fill="${INK}"/>`;
   // the pill shares the tile's own top and left edges and corner
-  const GERM=`<g transform="translate(20 22)" stroke="${INK}" stroke-width="2.4" stroke-linecap="round" fill="none"><circle r="13" stroke-dasharray="3 3.8"/><path d="M0 -13v-3M0 13v3M-13 0h-3M13 0h3M-9 -9l-2-2M9 9l2 2M-9 9l-2 2M9 -9l2-2"/></g>`;
-  const germ=g.ev==='virus'?GERM:'';
-  const ev=g.ev?`<path d="M1.5 8.5q0-7 7-7H22v8q0 5-5 5H1.5z" fill="#fff"/><text x="11.5" y="11.8" font-size="10" font-weight="800" text-anchor="middle" fill="${INK}">${g.ev==='heal'?'+':g.ev==='spin'?'\u21bb':g.ev==='petrify'?'\u25a0':g.ev==='virus'?'\u2623':'\u2191'}${g.fuse}</text>`:'';
+  const skull=`<g transform="translate(1 3) scale(.9)"><path d="M9.500 27l21 8M30.500 27l-21 8" stroke="${INK}" stroke-width="3.600" stroke-linecap="round"/><path d="M20 9c-5.500 0-9.500 3.800-9.500 9 0 3 1.400 4.900 3.500 6v3.500h12V24c2.100-1.100 3.500-3 3.500-6 0-5.200-4-9-9.500-9z" fill="${INK}"/><circle cx="16.200" cy="18.500" r="2.700" fill="${PIECES[g.t]}"/><circle cx="23.800" cy="18.500" r="2.700" fill="${PIECES[g.t]}"/></g>`;
+  const trefoil=`<g transform="translate(19 24)" fill="${INK}"><circle r="2.800"/>${[0,120,240].map(a=>`<path transform="rotate(${a})" d="M-2.300 -3.980L-5.750 -9.960A11.500 11.500 0 0 1 5.750 -9.960L2.300 -3.980A4.600 4.600 0 0 0 -2.300 -3.980z"/>`).join('')}</g>`;
+  if(germ(g))return svg(tile+(g.ev==='virus'?skull:trefoil)+(g.hp>1?`<text x="34" y="36" font-size="11" font-weight="800" text-anchor="middle" fill="${INK}">${g.hp}</text>`:'')+sym+badge(g));
+  const ev=g.ev?badge(g):'';
   const mark=style!=='segments'&&warned(g)?`<path d="M22 38.5h9.5q7 0 7-7V22z" fill="${PIECES[g.next]}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`:'';
   const hits=g.s?'':style==='segments'?pieces(g,lost):style==='shapes'?shape(g)+mark:mark+(g.hp>1?num(g.hp,g.ev?31:27.5):'');
   if(g.inf)return svg(tile+`<path d="M20 20c-3-4-5-6-7.5-6a6 6 0 0 0 0 12c2.500 0 4.500-2 7.500-6s5-6 7.500-6a6 6 0 0 1 0 12c-2.500 0-4.500-2-7.500-6z" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linejoin="round"/>`);
   if(g.sink)return svg(tile+ANCHOR);
   if(isBonus(g))return svg(tile+`<text x="21" y="31" font-size="21" font-weight="800" text-anchor="middle" fill="#fff" stroke="${INK}" stroke-width="4" paint-order="stroke">\u00d7${g.ev[1]}</text><path d="M1.5 8.5q0-7 7-7H18v7q0 5-5 5H1.5z" fill="#fff"/><text x="9.5" y="11.8" font-size="10" font-weight="800" text-anchor="middle" fill="${INK}">${g.fuse}</text>`);
-  return svg(tile+germ+hits+arrowMark(g)+sym+ev+(bars?`<path d="${bars}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`:''));
+  return svg(tile+hits+arrowMark(g)+sym+ev+(bars?`<path d="${bars}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`:''));
 }
 // big blocks: one object sits in every cell it covers, so it counts as that many tiles in a line
 const wide=g=>g.w||1,tall=g=>g.h||1,size=g=>wide(g)*tall(g),big=g=>size(g)>1;
@@ -532,7 +549,7 @@ function proBoard(){
   if(g=take(true))makeSink(g);
   for(let i=0;i<2;i++){if(g=take(true))makeInf(g);if(g=take()){const [,r,c]=plain().find(x=>x[0]===g);G[r][c]=stoneGem()}}
   if(g=take())makeBonus(g);
-  for(const [ev,fuse] of [['heal',6],['rise',7],['spin',8],['petrify',9],['virus',VIRUS_FUSE]])if(g=take()){g.shift=false;g.ev=ev;g.fuse=fuse;g.hp=2}
+  for(const [ev,fuse] of [['heal',6],['rise',7],['spin',8],['petrify',9],['virus',VIRUS_FUSE],['rad',12]])if(g=take()){g.shift=false;g.ev=ev;g.fuse=fuse;g.hp=2}
   for(const a of ['h','v','u','r'])if(g=take()){g.shift=false;g.arrow=a}
   for(const k of ['prism','bomb'])if(g=take()){g.shift=false;g.arrow=null;g.t=-1;g.s=k;g.hp=1}
 }
@@ -914,6 +931,7 @@ function levelUp(){
   if(level===INF_LEVEL)dropInf(2,true);
   if(level===PETRIFY_LEVEL)dropCountdown('petrify',rules(level).fuse+1);
   if(level===VIRUS_LEVEL)dropCountdown('virus',VIRUS_FUSE);
+  if(level===RAD_LEVEL)dropCountdown('rad',VIRUS_FUSE);
   }
   const fresh=Object.keys(POWER_AT).find(k=>POWER_AT[k]===level);
   gift=grantPower(fresh||randomPower());
@@ -1026,18 +1044,19 @@ function demos(){
     return {cols:3,rows:3,frames:[grid(),grid(),grid('flash'),grid('pop'),grid('gone'),grid('gone')]};
   };
   // the countdown runs out in the middle and the four tiles beside it change
-  const spread=(kind,after)=>{
-    const mix=[O,B,G2,B,P,O,G2,O,B],side=[1,3,5,7];
+  const spread=(kind,after,side=[1,3,5,7])=>{
+    const mix=[O,B,G2,B,P,O,G2,O,B];
     const grid=(n,cls,done)=>mix.map((t,i)=>{
       const x=i%3,y=i/3|0;
-      if(i===4)return f('g4',x,y,{t,ev:kind==='virus'||!done?kind:null,fuse:n},cls);
+      if(i===4)return f('g4',x,y,{t,ev:kind==='virus'||kind==='rad'||!done?kind:null,fuse:n},cls);
       return f('g'+i,x,y,done&&side.includes(i)?after(t):{t},'');
     });
     return {cols:3,rows:3,frames:[grid(3),grid(2),grid(1),grid(1,'flash'),grid(6,'',true),grid(5,'',true),grid(4,'',true)]};
   };
   const petrify=()=>spread('petrify',()=>({s:'stone',t:-1}));
   const virus=()=>spread('virus',t=>({t,ev:'virus',fuse:6}));
-  return {petrify,virus,inf,power,bigDemo,shifter,heal,rise,turn,ticking,tough,stone,arrow,bonus,sink};
+  const rad=()=>spread('rad',t=>({t,ev:'rad',fuse:6}),[0,2,5,6]);
+  return {rad,petrify,virus,inf,power,bigDemo,shifter,heal,rise,turn,ticking,tough,stone,arrow,bonus,sink};
 }
 function play(box,{cols,rows,frames}){
   box.style.width=cols*40+'px';box.style.height=rows*40+'px';
@@ -1075,6 +1094,7 @@ function levelModal(oldTier){
   if(level===TURN_LEVEL)add.push([d.turn(),'Spin tiles','Break one before its countdown ends, or the whole board turns.']);
   if(level===PETRIFY_LEVEL)add.push([d.petrify(),'Stone maker tiles','Match it in time, or the tiles beside it turn to stone.']);
   if(level===VIRUS_LEVEL)add.push([d.virus(),'Virus tiles','Spreads to the tiles beside it when its countdown ends, again and again. Infected tiles cannot be swiped.']);
+  if(level===RAD_LEVEL)add.push([d.rad(),'Radioactive tiles','When its countdown ends it sprays '+RAD_SPRAY+' random tiles, again and again. Infected tiles cannot be swiped.']);
   if(level===26)add.push([d.bigDemo(2,2),'2x2 blocks','Two tiles in any row or column it sits in, and four times the points.']);
   const blocks=add.length; // anything after this is a tougher rule, not a new block
   if(r.max>was.max)add.push([d.ticking(r.max,r.fuse),r.max+' countdowns at once','More to keep an eye on.']);
@@ -1104,8 +1124,10 @@ async function tickEvents(notes){
     due.forEach(g=>g.el.classList.remove('firing'));
   }
   for(const g of due){
+    // an earlier countdown may have removed this tile, or infected it and reset its clock
+    if(!G.some(row=>row.includes(g))||g.fuse>0)continue;
     // a virus stays put, spreads and starts counting again
-    if(g.ev==='virus'){const n=infect(g);if(n){fired++;notes.push(['Virus spread to '+n+(n>1?' tiles':' tile'),''])}continue}
+    if(germ(g)){const what=g.ev==='rad'?'Radiation':'Virus',n=infect(g);if(n){fired++;notes.push([what+' spread to '+n+(n>1?' tiles':' tile'),''])}continue}
     const kind=g.ev;g.ev=null;g.el.innerHTML=art(g);
     if(kind==='x2'||kind==='x3'){notes.push(['Bonus tile expired','']);continue}
     fired++;
@@ -1114,13 +1136,13 @@ async function tickEvents(notes){
   while(rises--)notes.push(['Floor rose: top row lost','-'+await rise()]);
   if(spins){notes.push(['The board turned','']);await turnBoard()}
   // arm a new event tile: one at a time, two from level 3
-  const live=G.flat().filter(g=>g.ev&&!isBonus(g)&&g.ev!=='virus').length,open=G.flat().filter(g=>!g.s&&!g.ev&&!big(g)&&!g.arrow&&!g.sink&&!g.inf);
+  const live=G.flat().filter(g=>g.ev&&!isBonus(g)&&!germ(g)).length,open=G.flat().filter(g=>!g.s&&!g.ev&&!big(g)&&!g.arrow&&!g.sink&&!g.inf);
   const rule=rules(level);
   if(rule.kinds.length&&moves>=2&&live<rule.max&&R()<.35&&open.length){
     const g=open[R()*open.length|0];
     g.shift=false;g.ev=rule.kinds[R()*rule.kinds.length|0];g.fuse=rule.fuse;g.hp=2;g.el.innerHTML=art(g);
   }
-  if(lv()>=VIRUS_LEVEL&&!sickCount()&&R()<.12)dropCountdown('virus',VIRUS_FUSE);
+  if(lv()>=VIRUS_LEVEL&&!sickCount()&&R()<.12)dropCountdown(lv()>=RAD_LEVEL&&R()<.5?'rad':'virus',VIRUS_FUSE);
 }
 // the tiles directly above, below and beside (no diagonals)
 function beside(g){
@@ -1132,13 +1154,20 @@ function petrify(g){
   hit.forEach(([y,x])=>{G[y][x].el.remove();G[y][x]=stoneGem();make(G[y][x],y,x)});
   return hit.length;
 }
-const sickCount=()=>G.flat().filter(x=>x.ev==='virus').length;
+const sickCount=()=>G.flat().filter(germ).length;
+// a virus takes the tiles beside it; radiation hits random tiles anywhere on the board
+function sprayed(){
+  const out=[];
+  G.forEach((row,y)=>row.forEach((n,x)=>{if(n&&!big(n)&&!n.s&&!n.sink&&!n.inf&&!isBonus(n)&&!germ(n))out.push([y,x])}));
+  for(let i=out.length-1;i>0;i--){const j=R()*(i+1)|0;[out[i],out[j]]=[out[j],out[i]]}
+  return out.slice(0,RAD_SPRAY);
+}
 function infect(g){
   let n=0;
-  for(const [y,x] of beside(g)){
+  for(const [y,x] of g.ev==='rad'?sprayed():beside(g)){
     const t=G[y][x];
-    if(t.ev==='virus'||sickCount()>=MAXVIRUS)continue;
-    t.sick=true;t.ev='virus';t.fuse=SPREAD_FUSE;t.shift=false;t.arrow=null;t.el.innerHTML=art(t);n++;
+    if(germ(t)||sickCount()>=MAXVIRUS)continue;
+    t.sick=true;t.ev=g.ev;t.fuse=SPREAD_FUSE;t.shift=false;t.arrow=null;t.el.innerHTML=art(t);n++;
   }
   g.fuse=SPREAD_FUSE;g.el.innerHTML=art(g);
   return n;
@@ -1309,6 +1338,7 @@ ${lesson(A.t)}<button id="skip">Skip</button></div>`;
   tap('skip',()=>{clearLog();endCoach(true)});
 }
 function start(m){
+  quit('restart');
   keepBest(todays('daily'));keepBest(todays('pro'));
   // an unfinished endless run still counts when you start something else
   const old=read('glint');
@@ -1350,7 +1380,7 @@ const demoFor=n=>{const d=demos(),power=Object.keys(POWERS).find(k=>POWERS[k][0]
   if(power)return d.power(power);
   return {'Color shifter':d.shifter,'Bonus tile':d.bonus,'Anchor':d.sink,'Heal tile':d.heal,'Rising floor':d.rise,'1x2 block':()=>d.bigDemo(1,2),
     '2x1 block':()=>d.bigDemo(2,1),'2x2 block':()=>d.bigDemo(2,2),'Stone':d.stone,'Two-way arrow':()=>d.arrow('v'),'One-way arrow':()=>d.arrow('u'),
-    'Infinity tile':d.inf,'Stone maker':d.petrify,'Virus':d.virus,'Spin tile':d.turn}[n]?.()};
+    'Infinity tile':d.inf,'Stone maker':d.petrify,'Virus':d.virus,'Radioactive':d.rad,'Spin tile':d.turn}[n]?.()};
 function collection(){
   track('Screen Viewed',{screen:'collection'});
   const f=furthest(),all=entries();
@@ -1392,6 +1422,7 @@ async function highScores(m='daily'){
   }catch(e){if(me===asked&&$('lstat'))$('lstat').textContent='Could not load scores. Try again in a moment.'}
 }
 function menu(){
+  quit('menu');
   const r=read('glint'),resume=r&&!r.over&&MODES[r.mode]&&r.mode!=='moves'&&(r.moves>0||r.mode==='endless');
   const half=(m,label)=>{const d=todays(m),on=d&&!d.over;return `<button class="daily${on?' live':''}" id="go_${m}">${on?'Resume ':''}${label}</button>`};
   show('<h2>Glint</h2>'+`<div class="daybox"><p class="dhead">Daily Challenge</p><div class="duo">${half('daily','Basic')}${half('pro','Pro')}</div></div>`+
@@ -1564,6 +1595,7 @@ const GUIDE={
     [{arrow:'r'},'One-way arrow',ONEWAY_LEVEL,'Swipes only the way it points.'],
     [{ev:'petrify',fuse:5},'Stone maker',PETRIFY_LEVEL,'Match it in time, or the tiles beside it turn to stone.'],
     [{ev:'virus',fuse:10},'Virus',VIRUS_LEVEL,'Spreads to the tiles beside it when its countdown ends, again and again. Infected tiles cannot be swiped.'],
+    [{ev:'rad',fuse:10},'Radioactive',RAD_LEVEL,'When its countdown ends it sprays '+RAD_SPRAY+' random tiles, again and again. Infected tiles cannot be swiped.'],
     [{w:2,h:2},'2x2 block',26,'Two tiles in any line, four times the points.']]};
 const guide=tab=>GUIDE[tab]().map(([o,n,l,d])=>`<div class="new entry"><span class="ico">${art(spec(o))}</span><div><b>${n}</b>${l>1?` <em>Level ${l}</em>`:''}<small>${d}</small></div></div>`).join('')+(tab==='Power-ups'?'<p class="sub">Once unlocked, you get a random one each level, for 5 or more in a row, or for an L shape.</p>':'');
 const HELP_TABS=['Basics','Scoring','Modes','Power-ups','Blocks','Tutorial'];
