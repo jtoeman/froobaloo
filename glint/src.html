@@ -10,7 +10,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.3 system-ui,sans
 main{width:min(96vw,440px,calc(100dvh - 260px));min-width:280px;padding:10px 0}
 button{background:var(--panel);color:var(--ink);border:1px solid #4a3d6b;border-radius:10px;padding:10px 0;font:inherit;flex:1;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#screen button#assist, button#assist{background:none !important;border:0;width:auto;align-self:center;margin:4px auto 0;box-shadow:none;text-align:center;font-size:15px;min-height:44px;padding:8px;text-decoration:underline;text-underline-offset:4px}
 #hubback{display:inline-block;display:block;width:max-content;margin:8px auto 0;min-height:44px;line-height:44px;color:#fff;font-size:15px;text-underline-offset:4px}
 p.build{opacity:.5;font-size:12px}
 #screen.menu::before{content:'';position:fixed;top:-288px;left:-288px;right:0;bottom:0;pointer-events:none;opacity:.09;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27288%27%20height%3D%27288%27%3E%3Crect%20x%3D%273%27%20y%3D%273%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff3b5c%27/%3E%3Crect%20x%3D%2751%27%20y%3D%273%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%231ea7ff%27/%3E%3Crect%20x%3D%2799%27%20y%3D%273%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ffe14d%27/%3E%3Crect%20x%3D%27147%27%20y%3D%273%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%232ee66b%27/%3E%3Crect%20x%3D%27195%27%20y%3D%273%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23b45cff%27/%3E%3Crect%20x%3D%27243%27%20y%3D%273%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff922b%27/%3E%3Crect%20x%3D%273%27%20y%3D%2751%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%232ee66b%27/%3E%3Crect%20x%3D%2751%27%20y%3D%2751%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23b45cff%27/%3E%3Crect%20x%3D%2799%27%20y%3D%2751%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff922b%27/%3E%3Crect%20x%3D%27147%27%20y%3D%2751%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff3b5c%27/%3E%3Crect%20x%3D%27195%27%20y%3D%2751%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%231ea7ff%27/%3E%3Crect%20x%3D%27243%27%20y%3D%2751%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ffe14d%27/%3E%3Crect%20x%3D%273%27%20y%3D%2799%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%231ea7ff%27/%3E%3Crect%20x%3D%2751%27%20y%3D%2799%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ffe14d%27/%3E%3Crect%20x%3D%2799%27%20y%3D%2799%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%232ee66b%27/%3E%3Crect%20x%3D%27147%27%20y%3D%2799%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23b45cff%27/%3E%3Crect%20x%3D%27195%27%20y%3D%2799%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff922b%27/%3E%3Crect%20x%3D%27243%27%20y%3D%2799%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff3b5c%27/%3E%3Crect%20x%3D%273%27%20y%3D%27147%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff922b%27/%3E%3Crect%20x%3D%2751%27%20y%3D%27147%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff3b5c%27/%3E%3Crect%20x%3D%2799%27%20y%3D%27147%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%231ea7ff%27/%3E%3Crect%20x%3D%27147%27%20y%3D%27147%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ffe14d%27/%3E%3Crect%20x%3D%27195%27%20y%3D%27147%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%232ee66b%27/%3E%3Crect%20x%3D%27243%27%20y%3D%27147%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23b45cff%27/%3E%3Crect%20x%3D%273%27%20y%3D%27195%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ffe14d%27/%3E%3Crect%20x%3D%2751%27%20y%3D%27195%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%232ee66b%27/%3E%3Crect%20x%3D%2799%27%20y%3D%27195%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23b45cff%27/%3E%3Crect%20x%3D%27147%27%20y%3D%27195%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff922b%27/%3E%3Crect%20x%3D%27195%27%20y%3D%27195%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff3b5c%27/%3E%3Crect%20x%3D%27243%27%20y%3D%27195%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%231ea7ff%27/%3E%3Crect%20x%3D%273%27%20y%3D%27243%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23b45cff%27/%3E%3Crect%20x%3D%2751%27%20y%3D%27243%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff922b%27/%3E%3Crect%20x%3D%2799%27%20y%3D%27243%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ff3b5c%27/%3E%3Crect%20x%3D%27147%27%20y%3D%27243%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%231ea7ff%27/%3E%3Crect%20x%3D%27195%27%20y%3D%27243%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%23ffe14d%27/%3E%3Crect%20x%3D%27243%27%20y%3D%27243%27%20width%3D%2742%27%20height%3D%2742%27%20rx%3D%279%27%20fill%3D%27%232ee66b%27/%3E%3C/svg%3E");animation:drift 40s linear infinite}
@@ -236,8 +235,9 @@ header .stat,header .stat b,#leftbox,#leftbox b,#barrow,#barrow span,#card butto
 #card h2{text-align:center}
 #screen.menu #card h2{font-size:34px;text-shadow:3px 3px 0 #ff2e9a;margin-bottom:10px}
 #card button,#card button.main,#card button.daily{text-align:center;font:400 11px/1.6 var(--arc);border-radius:4px}
-#card button.entry,#card button.entry .about,#card button#assist,#card button#choice{font-family:inherit}
-#card button#assist,#card button#choice{font-size:15px}
+#card button.entry,#card button.entry .about,#card button#choice{font-family:inherit}
+#card button#choice{font-size:15px}
+#screen.settings #card button#assist{flex:none;width:auto;margin:14px 4px 0 0}
 #card button.entry{text-align:left;font-size:15px;border-radius:12px}
 #card .daybox{border:4px double #ffe14d;border-radius:4px;padding:14px 12px;margin:14px 0;background:#2a0f45}
 #card .daybox p.dhead{color:#ffe14d;font:400 11px var(--arc);text-align:center;margin:0 0 10px}
@@ -266,7 +266,7 @@ header .stat,header .stat b,#leftbox,#leftbox b,#barrow,#barrow span,#card butto
 #card button.style.on{background:#ffe14d;border-color:#ffe14d;color:#1b0833;box-shadow:3px 3px 0 #ff2e9a}
 #card button.style.on span{color:#1b0833}
 #screen.settings #card button#shut{position:static;box-shadow:0 0 12px #ff3fae;margin-top:14px}
-#screen.settings #card button#reset{margin:auto 0 0;background:none;border:2px solid #5b4a7a;color:#c3b4dc}
+#screen.settings #card button#shut+*{margin-top:auto}#screen.settings #card button#reset{margin:8px 0 0;background:none;border:2px solid #5b4a7a;color:#c3b4dc}
 </style>
 </main>
 <script>
@@ -278,7 +278,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=81,START=5;
+const BUILD=82,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -1634,7 +1634,7 @@ function finish(){
   if(mode==='survival'){gameOver();return}
   endScreen();
 }
-const shareText=()=>`Glint ${isDaily()?MODES[mode].name+' '+day:MODES[mode].name}: ${rank()}${unit(mode)||' points'}\nStage ${level} · ${cleared} tiles · ${hints} hint${hints===1?'':'s'}\n${WEB?'https://froobaloo.com/glint/':'https://claude.ai/artifact/QKPE8YqyyRdSA8VqEXKg6Y'}`;
+const shareText=()=>`Match-3 With a Twist\nGlint ${isDaily()?MODES[mode].name+' '+day:MODES[mode].name}: ${rank()}${unit(mode)||' points'}\nStage ${level} · ${cleared} tiles · ${hints} hint${hints===1?'':'s'}\n${WEB?'https://froobaloo.com/glint/':'https://claude.ai/artifact/QKPE8YqyyRdSA8VqEXKg6Y'}`;
 async function share(){
   const text=shareText(),b=$('share');
   track('Share Clicked',{mode,score:rank()});
@@ -1799,8 +1799,8 @@ function confirmReset(back){
 }
 function settings(back){
   const icon=k=>{const was=style;style=k;const h=art({t:1,s:null,hp:4,ev:null,shift:false});style=was;return h};
-  show('<h2>Settings</h2><p class="sub">Tile style</p><div class="styles">'+Object.entries(STYLES).map(([k,n])=>`<button class="style${k===style?' on':''}" id="style_${k}" aria-pressed="${k===style}">${icon(k)}<span>${n}</span></button>`).join('')+`</div><p class="sub">Sound</p><div class="pair">`+[['music','Music',music],['fx','Effects',sound]].map(([k,n,on])=>`<button class="style${on?' on':''}" id="${k}" aria-pressed="${on}">${n}: ${on?'On':'Off'}</button>`).join('')+`</div><button id="assist" aria-pressed="${assist}">Color vision assist: ${assist?'On':'Off'}</button>`+(WEB?'<button id="choice" class="build">Analytics choice</button>':'')+
-    (WEB?`<p class="build">build ${BUILD}</p>`:`<button id="dbgt" class="build">debug ${debug()?'on':'off'} · b${BUILD}</button>`)+'<button class="main" id="shut">Done</button><button id="reset">Reset everything</button>');
+  show('<h2>Settings</h2><p class="sub">Tile style</p><div class="styles">'+Object.entries(STYLES).map(([k,n])=>`<button class="style${k===style?' on':''}" id="style_${k}" aria-pressed="${k===style}">${icon(k)}<span>${n}</span></button>`).join('')+`</div><p class="sub">Sound</p><div class="pair">`+[['music','Music',music],['fx','Effects',sound]].map(([k,n,on])=>`<button class="style${on?' on':''}" id="${k}" aria-pressed="${on}">${n}: ${on?'On':'Off'}</button>`).join('')+`</div><button class="style${assist?' on':''}" id="assist" aria-pressed="${assist}">Color vision assist: ${assist?'On':'Off'}</button>`+
+    '<button class="main" id="shut">Done</button>'+(WEB?'<button id="choice" class="build">Analytics choice</button>':'')+(WEB?`<p class="build">build ${BUILD}</p>`:`<button id="dbgt" class="build">debug ${debug()?'on':'off'} · b${BUILD}</button>`)+'<button id="reset">Reset everything</button>');
   screen.classList.add('settings');
   tap('music',()=>{setAudio(sound,!music);settings(back)});
   tap('fx',()=>{setAudio(!sound,music);beep(2);settings(back)});

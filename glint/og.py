@@ -9,7 +9,7 @@ CARD='''(()=>{const rows=[
  [{t:1,hp:2},{t:0,hp:4},{t:4,ev:'virus',fuse:9,hp:1},{t:2,hp:2},{s:'bomb',t:-1,hp:1},{t:3,hp:5},{t:5,hp:2},{t:0,hp:3}],
  [{t:3,hp:3},{t:2,hp:4},{s:'prism',t:-1,hp:1},{t:4,hp:3},{t:4,hp:7},{t:1,sink:true,hp:1},{t:2,inf:true,hp:1},{t:4,hp:2}],
  [{t:5,hp:6},{s:'bolt',t:-1,hp:1},{t:1,hp:3},{t:0,ev:'rad',fuse:7,hp:1},{t:3,hp:2},{t:5,ev:'x2',fuse:6,hp:1},{t:1,hp:4},{s:'stone',t:-1,hp:2}]];
- document.body.innerHTML='<div id="og"><h1>GLINT</h1><p>Every tile takes more than one hit</p>'+rows.map(r=>'<div class="r">'+r.map(o=>'<i>'+art(spec(o))+'</i>').join('')+'</div>').join('')+'</div>';
+ document.body.innerHTML='<div id="og"><h1>GLINT</h1><p>Match-3 With a Twist</p>'+rows.map(r=>'<div class="r">'+r.map(o=>'<i>'+art(spec(o))+'</i>').join('')+'</div>').join('')+'</div>';
  document.head.innerHTML+=`<style>body{margin:0;padding:0}#og{width:1200px;height:630px;box-sizing:border-box;background:#1b0b33;padding-top:54px;text-align:center}
  #og h1{margin:0;font:400 92px/1 'Press Start 2P',monospace;color:#ffe14d;text-shadow:7px 7px 0 #ff2e9a;letter-spacing:4px}
  #og p{margin:30px 0 34px;font:600 32px system-ui,sans-serif;color:#fff}

@@ -12,9 +12,9 @@ HEAD={'web':'''<title>Glint · Froobaloo</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:title" content="Glint">
-<meta property="og:description" content="Match three, where every tile takes more than one hit.">
+<meta property="og:description" content="Match-3 With a Twist">
 <meta property="og:url" content="https://froobaloo.com/glint/">
-<meta property="og:image" content="https://froobaloo.com/og/glint.png">
+<meta property="og:image" content="https://froobaloo.com/og/glint.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
