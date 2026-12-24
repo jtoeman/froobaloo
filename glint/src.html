@@ -230,6 +230,7 @@ header .stat,header .stat b,#leftbox,#leftbox b,#barrow,#barrow span,#card butto
 #card button.entry.open{display:grid;grid-template-columns:46px 1fr;align-items:center;border:2px solid #35d0ff}
 #card button.entry .about{grid-column:1/-1;text-align:center}
 #card .duo button{text-align:center}
+#card #hrow button{margin:0}#card #hrow .locked{opacity:.45}
 #card button.entry .about .demo{margin:8px auto 0}
 #card #tabs button{min-width:0;padding-left:2px;padding-right:2px;font-size:12px}
 #card h2{text-align:center}
@@ -258,7 +259,7 @@ header .stat,header .stat b,#leftbox,#leftbox b,#barrow,#barrow span,#card butto
 #card #tabs button{width:auto;min-width:0;margin:0;padding:11px 2px;background:#1b0833;border:2px solid #35d0ff;border-radius:4px;box-shadow:3px 3px 0 #ff2e9a;color:#fff;font:400 9px/1.6 var(--arc)}
 #card #tabs button.on{background:#ffe14d;border-color:#ffe14d;color:#1b0833}
 /* the way out stays on screen on long pages */
-#card button#shut,#card button#cback,#card button#hback{position:sticky;bottom:0;z-index:3;box-shadow:0 14px 0 8px #1b0833}
+#card button#shut,#card button#cback,#card #hrow{position:sticky;bottom:0;z-index:3;box-shadow:0 14px 0 8px #1b0833}
 /* settings uses the same neon buttons as the tabs, with reset pushed to the bottom */
 #screen.settings #card{min-height:100%;display:flex;flex-direction:column}#screen.settings #card>button{flex:none}
 #card .styles,#screen.settings #card .pair{padding-right:4px}
@@ -278,7 +279,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=86,START=5;
+const BUILD=87,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -356,6 +357,10 @@ const isBonus=g=>g.ev==='x2'||g.ev==='x3',SINK_COST=250;
 const ANCHOR=`<g transform="translate(20 20.750)" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cy="-10" r="3.5"/><path d="M0 -6V12M-7 -2H7M-11 3Q-10 12 0 12Q10 12 11 3"/></g>`;
 function makeBonus(g){const three=R()<.3;g.shift=false;g.arrow=null;g.ev=three?'x3':'x2';g.fuse=three?4:6;g.hp=1}
 function makeSink(g){g.shift=false;g.arrow=null;g.sink=true;g.hp=1}
+function dropShifter(){
+  const open=plain();if(!open.length)return;const g=open[R()*open.length|0][0];
+  g.hp=2;g.shift=true;g.at=1;g.next=nextColor(g.t);g.el.innerHTML=art(g);
+}
 function dropBonus(){const open=plain();if(!open.length)return;const g=open[R()*open.length|0][0];makeBonus(g);g.el.innerHTML=art(g)}
 // anchors start high so there is time to deal with them
 function dropSink(show){
@@ -769,9 +774,9 @@ async function clear(hits,chain){
     if(g.s==='row'){sweep([[r,0],[r,N-1]]);for(let i=0;i<N;i++)add(hits,r,i)}
     if(g.s==='col'){sweep([[0,c],[N-1,c]]);for(let i=0;i<N;i++)add(hits,i,c)}
     if(g.s==='bomb'&&!g.used){g.used=true;say('Bomb!','','big');for(let y=r-1;y<=r+1;y++)for(let x=c-1;x<=c+1;x++)if(G[y]?.[x])add(hits,y,x,3)}
-    if(g.s==='bolt'&&!g.used){g.used=true;say('Lightning!','','big');const all=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if((y!==r||x!==c)&&!G[y][x].inf)all.push([y,x]);for(let i=0;i<8&&all.length;i++){const [y,x]=all.splice(R()*all.length|0,1)[0];add(hits,y,x,3)}}
+    if(g.s==='bolt'&&!g.used){g.used=true;say('Lightning!','','big');const all=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(y!==r||x!==c)all.push([y,x]);for(let i=0;i<8&&all.length;i++){const [y,x]=all.splice(R()*all.length|0,1)[0];G[y][x].zapped=true;add(hits,y,x,3)}}
     if(g.s==='freeze'&&!g.used){g.used=true;freeze=4;say('Countdowns frozen for 3 moves','','big')}
-    if(g.s==='prism'&&!g.used){g.used=true;const t=rnd();say('Star caught: 3 hits to one color','','big',PIECES[t]);G.forEach((row,y)=>row.forEach((x,X)=>{if(x.t===t)add(hits,y,X,3)}))}
+    if(g.s==='prism'&&!g.used){g.used=true;const t=rnd();say('Star caught: 3 hits to one color','','big',PIECES[t]);G.forEach((row,y)=>row.forEach((x,X)=>{if(x.t===t){x.zapped=true;add(hits,y,X,3)}}))}
   }
   // whatever set this off swells first so you can see it
   const firing=[...hits.keys()].map(k=>{const [r,c]=k.split(',').map(Number);return G[r][c]}).filter(g=>g.s&&g.s!=='stone'&&g.s!=='wild');
@@ -781,7 +786,7 @@ async function clear(hits,chain){
   const struck=new Map();
   hits.forEach((d,k)=>{const [r,c]=k.split(',').map(Number),g=G[r][c];struck.set(g,Math.max(d,struck.get(g)||0))});
   const gone=[],hurt=[];
-  struck.forEach((d,g)=>{if(g.inf)struck.delete(g)});
+  struck.forEach((d,g)=>{if(g.inf&&!g.zapped)struck.delete(g)});
   const times=Math.max(1,...[...struck.keys()].filter(isBonus).map(g=>+g.ev[1]));
   if(times>1)say('\u00d7'+times+' bonus tile','','big');
   struck.forEach((d,g)=>{const n=!germ(g)?Math.min(d,g.hp):hard(g)?1:g.hp;g.hp-=n;
@@ -908,6 +913,20 @@ async function settle(chain,moved=[]){
       if(!k||[...a.cells,...b.cells].some(p=>made.has(p.join())))continue;
       const p=k.split(',').map(Number);if(free(p))award(p,'L shape');
     }
+    // a T or a plus pays like four in a row: the bonus and a line blaster along its crossbar
+    for(const a of found.filter(f=>f.h))for(const b of found.filter(f=>!f.h)){
+      const set=new Set(a.cells.map(p=>p.join())),k=b.cells.map(p=>p.join()).find(k=>set.has(k));
+      if(!k||(ends(a.cells).includes(k)&&ends(b.cells).includes(k)))continue;
+      const all=[...a.cells,...b.cells];
+      // an arm of four or more has already paid
+      if(a.cells.length>3||b.cells.length>3||all.some(p=>made.has(p.join())))continue;
+      const extra=50*chain;score+=extra;say('T shape bonus','+'+extra,'big',color);
+      const p=[k.split(',').map(Number),...all].find(free);if(!p)continue;
+      const g=G[p[0]][p[1]],h=!ends(a.cells).includes(k);
+      taken.push(g);made.add(p.join());hits.delete(p.join());
+      say('Made a line blaster','','big',PIECES[g.t]);
+      g.shift=false;g.arrow=null;g.hp=1;g.s=h?'row':'col';g.el.innerHTML=art(g);
+    }
     for(const {cells,h} of found){
       if(cells.length<4||cells.some(p=>made.has(p.join())))continue;
       const p=spot(cells);if(!p)continue;
@@ -1002,7 +1021,7 @@ const randomPower=()=>{const k=powerKinds();return k[R()*k.length|0]};
 function makePower(g,k){g.shift=false;g.arrow=null;g.t=-1;g.s=k;g.hp=1;g.el.innerHTML=art(g)}
 function grantPower(k=randomPower()){
   if(!k)return null;
-  const open=G.flat().filter(x=>!x.ev&&!x.s&&!x.sink&&!x.inf&&!big(x)),g=open[R()*open.length|0];
+  const open=G.flat().filter(x=>!x.ev&&!x.s&&!x.sink&&!x.inf&&!x.arrow&&!x.shift&&!big(x)),g=open[R()*open.length|0];
   if(g)makePower(g,k);
   return g||null;
 }
@@ -1045,6 +1064,8 @@ function levelUp(){
   track('Stage Cleared',{mode,style,stage:level-1,moves});
   tier=Math.max(tier,tierAt(level));
   if(mode!=='pro'){
+  if(level===4)dropCountdown('heal',rules(level).fuse);
+  if(level===8)dropCountdown('rise',rules(level).fuse);
   if(level===BONUS_LEVEL)dropBonus();
   if(level===SINK_LEVEL)dropSink(true);
   if(level===STONE_LEVEL)dropStones(2,true);
@@ -1059,6 +1080,7 @@ function levelUp(){
   if(level===VIRUS2_LEVEL)dropCountdown('virus2',VIRUS_FUSE);
   if(level===RAD2_LEVEL)dropCountdown('rad2',VIRUS_FUSE);
   }
+  if(mode!=='pro'&&level===2)dropShifter();
   const fresh=Object.keys(POWER_AT).find(k=>POWER_AT[k]===level);
   gift=grantPower(fresh||randomPower());
   extra=level>=SPECIAL_LEVEL?grantPower():null;
@@ -1224,7 +1246,7 @@ function levelModal(oldTier){
   if(level===STONE_LEVEL)add.push([d.stone(),'Stone blocks','No color and no swiping. Match right next to one twice to break it.']);
   if(level===ARROW_LEVEL)add.push([d.arrow('v'),'Two-way arrows','Swipe them only along their arrows: up and down, or left and right.']);
   if(level===ONEWAY_LEVEL)add.push([d.arrow('u'),'One-way arrows','These only swipe the way the arrow points.']);
-  if(level===INF_LEVEL)add.push([d.inf(),'Infinity tiles','Matching never breaks one. Clear the tiles under it until it reaches the bottom: +'+INF_POINTS+'.']);
+  if(level===INF_LEVEL)add.push([d.inf(),'Infinity tiles','Matching never breaks one. Clear under it until it reaches the bottom for +'+INF_POINTS+', or hit it with a star or lightning.']);
   if(level===TURN_LEVEL)add.push([d.turn(),'Spin tiles','Break one before its countdown ends, or the whole board turns.']);
   if(level===PETRIFY_LEVEL)add.push([d.petrify(),'Stone maker tiles','Match it in time, or the tiles beside it turn to stone.']);
   if(level===VIRUS_LEVEL)add.push([d.virus(),'Virus tiles','When its countdown ends it infects 2 tiles beside it (3 from level '+SPREAD3_LEVEL+'), then turns normal. It can\'t be swiped. One match clears it.']);
@@ -1393,7 +1415,7 @@ async function move(a,b){
     [A,B].forEach(g=>{if(g.s==='prism')g.used=true});A.dirty=B.dirty=false;
     const wave=both?'Double star: 3 hits to everything':'Star: 3 hits to every tile of one color';
     const tone=other.t<0?rnd():other.t;
-    G.forEach((row,r)=>row.forEach((g,c)=>{if(g===A||g===B)add(hits,r,c,g.s==='prism'?9:3);else if(both||g.t===tone)add(hits,r,c,3)}));
+    G.forEach((row,r)=>row.forEach((g,c)=>{if(g===A||g===B)add(hits,r,c,g.s==='prism'?9:3);else if(both||g.t===tone){g.zapped=true;add(hits,r,c,3)}}));
     const res=await clear(hits,1);say(wave+(res.broken?', '+res.broken+' broke':''),'+'+res.pts,'big',PIECES[tone]);await settle(2);await after(before,startScore);
   }else if(runs().length){moves++;await settle(1,[a.join(),b.join()]);await after(before,startScore)}
   else{sfx('nope');A.dirty=B.dirty=false;swapData(a,b);place(A,...a);place(B,...b);await wait(190)}
@@ -1562,7 +1584,8 @@ async function highScores(m='daily'){
   track('Screen Viewed',{screen:'high_scores',mode:m});
   const live=read('glint'),me=++asked;
   show('<h2>High scores</h2><div id="tabs">'+Object.entries(MODES).map(([k])=>`<button data-m="${k}"${k===m?' class="on"':''} style="flex:1;width:auto">${{daily:'Basic',pro:'Pro',endless:'Endless',survival:'Survive',timed:'Timed'}[k]}</button>`).join('')+'</div>'+
-    `<p id="lstat"></p><table id="ltable" style="min-height:330px"></table>`+'<button class="main" id="hback">Back</button>');
+    `<p id="lstat"></p><table id="ltable" style="min-height:330px"></table>`+`<div class="duo" id="hrow">${playButton(m)}<button id="hback">Back</button></div>`);
+  tap('hplay',()=>playMode(m));
   screen.classList.add('help');
   card.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>highScores(b.dataset.m));
   tap('hback',menu);
@@ -1580,6 +1603,18 @@ async function highScores(m='daily'){
   }catch(e){note('High scores need a connection')}
 }
 
+// resume the game waiting in this mode, or start a fresh one
+const waiting=m=>{
+  if(isDaily(m)){const t=todays(m);return t&&!t.over?t:null}
+  const r=read('glint');return r&&r.mode===m&&!r.over&&(r.moves>0||m==='endless')?r:null;
+};
+function playMode(m){
+  const s=waiting(m);
+  if(!s){start(m);return}
+  loadState(s);played(true);screen.hidden=true;if(!taught)startCoach();
+}
+const playButton=m=>locked(m)?`<button id="hplay" class="locked" disabled>Level ${NEED[m]}</button>`
+  :`<button id="hplay" class="main">${waiting(m)?.moves?'Resume':'Play now'}</button>`;
 function menu(){
   quit('menu');
   const r=read('glint'),resume=r&&!r.over&&MODES[r.mode]&&(r.moves>0||r.mode==='endless');
@@ -1710,12 +1745,12 @@ function keepBest(d){
 }
 const HELP={
   Basics:[['Match 3','All lose hits until the weakest breaks'],['Match 4','Same, plus a blaster'],['Match 5 or an L','Same, plus a random power-up'],['Each hit removed','10 points'],['Second color','The next hit turns it that color'],['Hints','25, 50, 75, 100...']],
-  Scoring:[['4+ in a row','50 to 800 extra'],['Line of all 1s','50 points or more'],['Break 5+ at once','Big bonus'],['Chain reaction','Points \u00d72, \u00d73\u2026'],['Unused power-ups','+100 each level'],['Infinity to bottom','200 points'],['Combos','Cascades on back to back moves, up to \u00d73'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
+  Scoring:[['4+ in a row or a T','50 to 800 extra'],['Line of all 1s','50 points or more'],['Break 5+ at once','Big bonus'],['Chain reaction','Points \u00d72, \u00d73\u2026'],['Unused power-ups','+100 each level'],['Infinity to bottom','200 points'],['Combos','Cascades on back to back moves, up to \u00d73'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
   Modes:[['Daily Challenge','Best try counts'],['Top scores','Enter 3 initials'],['Endless Play','Most points'],['Survival Mode','Most moves before you are stuck'],['Countdown','Most points in 90s']]};
 // [picture, name, the level it arrives, what it does]
 const GUIDE={
   'Power-ups':()=>[
-    [{s:'row'},'Line blaster',0,'Match 4 to make one. Match it again to clear its row or column.'],
+    [{s:'row'},'Line blaster',0,'Match 4, or a T shape, to make one. Match it again to clear its row or column.'],
     ...Object.entries(POWERS).map(([k,[n,d]])=>[{s:k,t:-1,hp:1},n,POWER_AT[k],d]),
     [{ev:'x2',hp:1,fuse:6},'Bonus tile',BONUS_LEVEL,'Match it in time: double points (6 moves) or triple (4 moves).']],
   'Blocks':()=>[
@@ -1724,7 +1759,7 @@ const GUIDE={
     [{ev:'heal',fuse:6},'Heal tile',4,'Break it in time, or its neighbors get tougher.'],
     [{ev:'rise',fuse:6},'Rising floor',8,'Break it in time, or a new row pushes up.'],
     [{w:1,h:2},'1x2 block',9,'Counts as two tiles. It cannot be swiped.'],
-    [{inf:true,hp:1},'Infinity tile',INF_LEVEL,'Matching never breaks it. Get it to the bottom row for '+INF_POINTS+' points.'],
+    [{inf:true,hp:1},'Infinity tile',INF_LEVEL,'Matching never breaks it. Get it to the bottom row for '+INF_POINTS+' points, or destroy it with a star or lightning.'],
     [{ev:'spin',fuse:6},'Spin tile',TURN_LEVEL,'Break it in time, or the board turns.'],
     [{sink:true,hp:1},'Anchor',SINK_LEVEL,'Match it before the bottom row, or lose '+SINK_COST+' points.'],
     [{w:2,h:1},'2x1 block',WIDE_LEVEL,'Counts as two tiles. It cannot be swiped.'],
