@@ -228,7 +228,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=59,START=5;
+const BUILD=60,START=5;
 let mode='endless',day='',rs=0;
 // the daily board draws from a seeded stream so everyone gets the same tiles
 function R(){
@@ -775,20 +775,12 @@ async function turnBoard(){
     if(big(g)){[g.w,g.h]=[tall(g),wide(g)];shapeEl(g);g.el.innerHTML=art(g)}
     place(g,r,c);
   });
-  if(level<WIDE_LEVEL)splitWide();
   for(let c=0;c<N;c++){
     if(!G[N-1][c].sink)continue;
     const r=G.findIndex(row=>!row[c].sink&&!big(row[c]));if(r<0)continue;
     const a=G[r][c],b=G[N-1][c];G[r][c]=b;G[N-1][c]=a;place(b,r,c);place(a,N-1,c);
   }
   board.offsetHeight;board.classList.remove('still');board.style.transition='';
-}
-function splitWide(){
-  blocks().forEach(([g,r,c])=>{
-    if(tall(g)>1||wide(g)<2)return;
-    g.el.remove();
-    for(let x=c;x<c+wide(g);x++){const n=gem(g.t,null,g.hp);n.shift=false;n.arrow=null;G[r][x]=n;make(n,r,x)}
-  });
 }
 function dropSpin(){const open=plain();if(!open.length)return;const g=open[R()*open.length|0][0];g.shift=false;g.ev='spin';g.fuse=rules(level).fuse;g.hp=2;g.el.innerHTML=art(g)}
 function turnChip(){
@@ -992,10 +984,10 @@ function levelModal(oldTier){
   if(tier>oldTier)add.push([d.tough(),'Tougher tiles','New tiles can take up to '+tier+' hits.']);
   show(`<h2>Level ${level-1} complete</h2>`+(add.length?`<p class="sub">${blocks?'New block unlocked!':'Harder now'}</p>`:'')+
     add.map(([,h,t])=>`<div class="new"><div><b>${h}</b><small>${t}</small></div><div class="demo" aria-hidden="true"></div></div>`).join('')+
-    (starsHeld?`<p class="stars">${starsHeld} unused power-up${starsHeld>1?'s':''}: <b>+${starsHeld*STAR_POINTS}</b></p>`:'')+
+    (starsHeld?`<p class="stars" style="visibility:hidden">${starsHeld} unused power-up${starsHeld>1?'s':''}: <b>+${starsHeld*STAR_POINTS}</b></p>`:'')+
     `<button class="main" id="next">Continue</button>`+
     // a block is only explained the first time, up above; the gift just names it
-    (gift?`<div class="gift"><p>Bonus for you</p><span class="ico">${art(spec({s:gift.s}))}</span><b>${POWERS[gift.s][0]}</b>${extra?`<small>Plus a ${POWERS[extra.s][0]}</small>`:''}</div>`:''));
+    (gift?`<div class="gift"><p style="visibility:hidden">Bonus for you</p><span class="ico">${art(spec({s:gift.s}))}</span><b>${POWERS[gift.s][0]}</b>${extra?`<small>Plus a ${POWERS[extra.s][0]}</small>`:''}</div>`:''));
   const shows=add.map(a=>a[0]);
   card.querySelectorAll('.demo').forEach((box,i)=>play(box,shows[i]));
   tap('next',flyStar);
