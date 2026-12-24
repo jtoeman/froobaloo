@@ -43,7 +43,6 @@ nav #gear{flex:0 0 32px;display:grid;place-items:center;padding:0}
 #card button.style svg{width:36px;height:36px}#card button.style.on{border-color:#ffe14d;box-shadow:0 0 10px #ffe14d}
 #toast{position:fixed;left:12px;right:12px;top:12px;top:calc(12px + env(safe-area-inset-top));margin:0 auto;max-width:400px;z-index:9;padding:14px 16px;background:#ffe14d;color:#14062a;border:0;border-radius:8px;font:700 15px 'Chakra Petch',system-ui,sans-serif;text-align:center}
 #card .legend{margin:12px 0}#card .legend+small{display:block;text-align:center;margin-bottom:12px}
-#turn{color:#fff;font:400 10px var(--arc);white-space:nowrap}#turn.soon{color:#ffe14d;text-shadow:0 0 8px #ffe14d}
 #board.still>.g{transition:none}.ico.spin{display:grid;place-items:center;font-size:30px;color:#ffe14d}
 </style>
 </head>
@@ -81,11 +80,10 @@ p{color:var(--dim);font-size:12px;text-align:center}
 </header>
 <div id="big" aria-hidden="true">0</div>
 <div id="leftbox"><b id="left"></b> <span id="leftname"></span></div>
-<div id="barrow"><span id="barname">NEXT</span><div id="bar"><div id="fill"></div></div><b id="turn" hidden></b></div>
+<div id="barrow"><span id="barname">NEXT</span><div id="bar"><div id="fill"></div></div></div>
 <div id="board"></div>
 <div id="msg" aria-live="polite"></div>
 <style>#msg{min-height:150px;margin-top:10px;text-align:left;font-size:14px}#msg div{display:flex;align-items:center;gap:8px;padding:4px 2px;border-bottom:1px solid #1f1f25;color:#c9c9d0}#msg i{width:10px;height:10px;border-radius:3px;flex:none;background:#55555e}#msg span{flex:1}#msg b{font-weight:600;color:#f4f4f5}#msg .big{color:#ffd166}#msg .big b{color:#ffd166}#msg .bad{color:#ff8b8f}#dbg{margin-top:12px}</style>
-<div id="dbg"><span id="stats"></span><button id="lup">Level +</button><button id="tdown">Tier -</button><button id="tup">Tier +</button></div>
 <nav><button id="hint">Hint</button><button id="snd" aria-label="Sound"></button><button id="restart" hidden>Restart</button><button id="new">Menu</button><button id="help" aria-label="How scoring works" >?</button><button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.650 1.650 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></nav>
 <style>
 :root{--bg:#0f0f12;--panel:#1a1a1f;--ink:#f4f4f5;--dim:#8b8b93}
@@ -277,13 +275,12 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=77,START=5;
+const BUILD=78,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
 const lv=()=>mode==='pro'?36:level;
 // Pro shares the same high-score table as the other modes
-const PRO_SHARED=true;
 // the daily board draws from a seeded stream so everyone gets the same tiles
 function R(){
   if(!isDaily())return Math.random();
@@ -293,7 +290,7 @@ function R(){
 const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const seedOf=k=>[...'glint'+k].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261)|0;
 let hints=0,spent=0,hintedAt=-1,bestChain=1,bigMove=0,strip=[],moveChain=1;
-let fired=0,defused=0,tier=START,tierLevels=0,moves=0,dealt=0,cleared=0,G=[],score=0,level=1,base=0,best=0,busy=false,sel=null,sound=false,ac,nextId=1;
+let fired=0,defused=0,tier=START,moves=0,cleared=0,G=[],score=0,level=1,base=0,best=0,busy=false,sel=null,sound=false,ac,nextId=1;
 try{best=+localStorage.glintBest||0}catch(e){}
 const goal=()=>550+level*275;
 const rnd=()=>R()*6|0;
@@ -311,7 +308,7 @@ function shiftColor(g){
   g.shift=g.hp>1&&R()<shiftOdds();if(g.shift)g.at=1+(R()*(g.hp-1)|0);
   return true;
 }
-const STONE_LEVEL=20,ARROW_LEVEL=22,ONEWAY_LEVEL=25,INF_LEVEL=13,INF_POINTS=200,BONUS_LEVEL=5,SINK_LEVEL=12,SPECIAL_LEVEL=37,DIRS=['u','r','d','l'],MAXSTONE=4,PETRIFY_LEVEL=28,VIRUS_LEVEL=30,VIRUS_FUSE=10,SPREAD_FUSE=6,MAXVIRUS=16,RAD_LEVEL=33,VIRUS2_LEVEL=40,RAD2_LEVEL=43,RAD_SPRAY=8;
+const STONE_LEVEL=20,ARROW_LEVEL=22,ONEWAY_LEVEL=25,INF_LEVEL=13,INF_POINTS=200,BONUS_LEVEL=5,SINK_LEVEL=12,SPECIAL_LEVEL=37,DIRS=['u','r','d','l'],MAXSTONE=4,PETRIFY_LEVEL=28,VIRUS_LEVEL=30,VIRUS_FUSE=10,SPREAD_FUSE=6,MAXVIRUS=16,RAD_LEVEL=33,VIRUS2_LEVEL=40,RAD2_LEVEL=43,SPREAD3_LEVEL=46;
 // virus and radiation tiles go in one match; the hardened ones (ev ends in 2) need two
 const germ=g=>g.ev==='virus'||g.ev==='rad'||g.ev==='virus2'||g.ev==='rad2',hard=g=>germ(g)&&g.ev.endsWith('2'),isRad=g=>g.ev.startsWith('rad');
 const stoneGem=()=>gem(-1,'stone',2);
@@ -638,16 +635,14 @@ function cheer(broken,pts,chain,wasBest){
 }
 // game styles. "limit" is the starting moves, life or seconds
 const MODES={
-  daily:{name:'Daily Basic',desc:'30 moves, get the high score',limit:30,label:'moves left'},
-  pro:{name:'Daily Pro',desc:'Every block from the start',limit:30,label:'moves left'},
+  daily:{name:'Daily Basic',desc:'37 moves, get the high score',limit:37,label:'moves left'},
+  pro:{name:'Daily Pro',desc:'Every block from the start',limit:37,label:'moves left'},
   endless:{name:'Endless Play',desc:'',limit:0,label:''},
-  moves:{name:'30 moves',desc:'Best score in 30 moves. Beating countdowns earns a move.',limit:30,label:'moves left'},
   survival:{name:'Survival Mode',desc:'Play until you are blocked',limit:0,label:''},
   timed:{name:'Countdown',desc:'Top score in 90 seconds',limit:90,label:'seconds'}};
-const byMoves=()=>mode==='moves'||isDaily();
 // each hint in a run costs one base price more than the last
 const hintCost=()=>25*(hints+1);
-let left=0,bank=0,over=false,tainted=false,bests={};
+let left=0,over=false,tainted=false,bests={};
 try{bests=JSON.parse(localStorage.glintBests)||{}}catch(e){}
 if(!bests.endless&&best)bests.endless=[best];
 try{sound=localStorage.glintSound==='1'}catch(e){}
@@ -662,26 +657,26 @@ function todayTop(){
     t.at=Date.now();
     rpc('glint_top',{p_mode:m,p_day:dayKey(),p_device:scoreId()}).then(rows=>{t.score=Math.max(0,...rows.map(x=>Number(x.score)||0));if(mode===m)hud()}).catch(()=>{});
   }
-  return t.score;
+  return Math.max(t.score,houseScores(m)[0].score);
 }
 function hud(){
-  stuckGlow();turnChip();board.classList.toggle('frozen',freeze>0);
+  stuckGlow();board.classList.toggle('frozen',freeze>0);
   best=Math.max(topOf(mode),tainted?0:rank());
   $('big').textContent=score;$('restart').hidden=mode!=='endless'&&mode!=='survival'&&mode!=='timed';$('hint').textContent=hintedAt===moves?'Hint':'Hint (-'+hintCost()+')';
   $('score').textContent=score;$('best').textContent=isDaily()?Math.max(todayTop(),best):best;$('bestname').textContent=isDaily()&&WEB?'TOP TODAY':'HI-SCORE';$('lvl').textContent=level;
   $('leftbox').style.display=mode==='endless'||mode==='survival'||isDaily()?'none':'';
   $('leftname').textContent=MODES[mode].label;$('left').textContent=Math.max(0,Math.ceil(left));
-  // the daily bar is the 30 moves, one block each; elsewhere it fills toward the next level
-  const daily=isDaily(),cell=($('bar').clientWidth||0)/30;
+  // the daily bar is its moves, one block each; elsewhere it fills toward the next level
+  const daily=isDaily(),cell=($('bar').clientWidth||0)/MODES.daily.limit;
   $('barname').textContent=daily?'MOVES':'NEXT';
-  $('fill').style.width=Math.max(0,Math.min(100,daily?left/30*100:(score-base)/goal()*100))+'%';
+  $('fill').style.width=Math.max(0,Math.min(100,daily?left/MODES[mode].limit*100:(score-base)/goal()*100))+'%';
   $('fill').style.background=daily&&cell?`repeating-linear-gradient(90deg,#4dff91 0 ${cell-2}px,transparent ${cell-2}px ${cell}px)`:'';
   const all=G.flat().filter(Boolean),avg=all.reduce((n,g)=>n+g.hp,0)/(all.length||1);
-  $('stats').textContent=`b${BUILD} · tier ${tier} · avg ${avg.toFixed(1)} · moves ${moves}
+  if(debug())$('stats').textContent=`b${BUILD} · tier ${tier} · avg ${avg.toFixed(1)} · moves ${moves}
 cleared/move ${(cleared/(moves||1)).toFixed(1)} · goal ${score-base}/${goal()}
 events stopped ${defused} · fired ${fired}`;
 }
-function state(){return {freeze,combo,turnIn,mode,day,rs,left,bank,over,tainted,score,level,base,fired,defused,tier,tierLevels,moves,dealt,cleared,hints,spent,hintedAt,bestChain,bigMove,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:x.sink?[0,1,1,'sink']:x.inf?[0,1,1,'inf']:x.sick?[0,1,1,'sick']:[])]))}}
+function state(){return {freeze,combo,mode,day,rs,left,over,tainted,score,level,base,fired,defused,tier,moves,cleared,hints,spent,hintedAt,bestChain,bigMove,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:x.sink?[0,1,1,'sink']:x.inf?[0,1,1,'inf']:x.sick?[0,1,1,'sick']:[])]))}}
 const dayStore=m=>m==='pro'?'glintPro':'glintDaily';
 const slot=()=>isDaily()?dayStore(mode):'glint';
 function save(){try{localStorage[slot()]=JSON.stringify(state())}catch(e){}}
@@ -713,7 +708,7 @@ async function clear(hits,chain){
   struck.forEach((d,g)=>{if(g.inf)struck.delete(g)});
   const times=Math.max(1,...[...struck.keys()].filter(isBonus).map(g=>+g.ev[1]));
   if(times>1)say('\u00d7'+times+' bonus tile','','big');
-  struck.forEach((d,g)=>{const n=!germ(g)?Math.min(d,g.hp):hard(g)?1:g.hp;g.hp-=n;dealt+=n;
+  struck.forEach((d,g)=>{const n=!germ(g)?Math.min(d,g.hp):hard(g)?1:g.hp;g.hp-=n;
     if(level!==SPECIAL_LEVEL)score+=n*10*chain*size(g)*times;else if(g.hp<=0)score+=SPECIAL_LEVEL*size(g);
     if(g.hp>0){hurt.push(g);g.lost=n;if(!g.s)g.el.innerHTML=art(g,n);g.el.classList.add('hit')}else{gone.push(g);g.el.classList.add('pop')}});
   if(hits.size){
@@ -893,7 +888,7 @@ async function rise(){
 // 2 color shifters, 3 heal, 4 bonus, 5 tiles to 6, 6 rising floor, 7 big 1x2, 8 board turns, 9 anchors, 10 countdowns 5,
 // 11 tiles to 7, 12 big 2x1, 13 two countdowns, 14 stone, 15 countdowns 4, 16 arrows, 17 three countdowns, 18 tiles to 8, 19 big 2x2, 20 tiles to 9
 const rules=l=>mode==='pro'?{kinds:['heal','rise','spin','petrify'],max:2,fuse:6}:({kinds:[...(l<4?[]:l<8?['heal']:l<TURN_LEVEL?['heal','rise']:['heal','rise','spin']),...(l>=PETRIFY_LEVEL?['petrify']:[])],max:l<18?1:l<23?2:3,fuse:l<14?6:l<21?5:4});
-const TURN_LEVEL=10,TURN_EVERY=8;
+const TURN_LEVEL=10;
 async function turnBoard(){
   const spin=!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if(spin){board.style.transition='transform .6s ease-in-out';board.style.transform='rotate(90deg)';await wait(640)}
@@ -914,9 +909,6 @@ async function turnBoard(){
   board.offsetHeight;board.classList.remove('still');board.style.transition='';
 }
 function dropSpin(){const open=plain();if(!open.length)return;const g=open[R()*open.length|0][0];g.shift=false;g.ev='spin';g.fuse=rules(level).fuse;g.hp=2;g.el.innerHTML=art(g)}
-function turnChip(){
-  $('turn').hidden=true;
-}
 function dropBig(w,h){
   for(let n=0;n<60;n++){
     const r=R()*(N-h+1)|0,c=R()*(N-w+1)|0,old=[];
@@ -1117,11 +1109,12 @@ function demos(){
     return {cols:3,rows:3,frames:[grid(3),grid(2),grid(1),grid(1,'flash'),grid(6,'',true),grid(5,'',true),grid(4,'',true)]};
   };
   const petrify=()=>spread('petrify',()=>({s:'stone',t:-1}));
-  const virus=()=>spread('virus',t=>({t,ev:'virus',fuse:6}));
-  const rad=()=>spread('rad',t=>({t,ev:'rad',fuse:6}),[0,2,5,6]);
-  const virus2=()=>spread('virus2',t=>({t,ev:'virus2',fuse:6}));
-  const rad2=()=>spread('rad2',t=>({t,ev:'rad2',fuse:6}),[0,2,5,6]);
-  return {rad,virus2,rad2,petrify,virus,inf,power,bigDemo,shifter,heal,rise,turn,ticking,tough,stone,arrow,bonus,sink};
+  const virus=()=>spread('virus',t=>({t,ev:'virus',fuse:6}),[1,5]);
+  const rad=()=>spread('rad',t=>({t,ev:'rad',fuse:6}),[0,5]);
+  const virus2=()=>spread('virus2',t=>({t,ev:'virus2',fuse:6}),[3,7]);
+  const rad2=()=>spread('rad2',t=>({t,ev:'rad2',fuse:6}),[2,6]);
+  const faster=()=>spread('virus',t=>({t,ev:'virus',fuse:6}),[1,5,7]);
+  return {faster,rad,virus2,rad2,petrify,virus,inf,power,bigDemo,shifter,heal,rise,turn,ticking,tough,stone,arrow,bonus,sink};
 }
 function play(box,{cols,rows,frames}){
   box.style.width=cols*40+'px';box.style.height=rows*40+'px';
@@ -1158,10 +1151,11 @@ function levelModal(oldTier){
   if(level===INF_LEVEL)add.push([d.inf(),'Infinity tiles','Matching never breaks one. Clear the tiles under it until it reaches the bottom: +'+INF_POINTS+'.']);
   if(level===TURN_LEVEL)add.push([d.turn(),'Spin tiles','Break one before its countdown ends, or the whole board turns.']);
   if(level===PETRIFY_LEVEL)add.push([d.petrify(),'Stone maker tiles','Match it in time, or the tiles beside it turn to stone.']);
-  if(level===VIRUS_LEVEL)add.push([d.virus(),'Virus tiles','When its countdown ends it spreads to the tiles beside it, then turns normal. One match clears it. Infected tiles cannot be swiped.']);
-  if(level===RAD_LEVEL)add.push([d.rad(),'Radioactive tiles','When its countdown ends it sprays '+RAD_SPRAY+' random tiles, then turns normal. One match clears it. Infected tiles cannot be swiped.']);
+  if(level===VIRUS_LEVEL)add.push([d.virus(),'Virus tiles','When its countdown ends it infects 2 tiles beside it (3 from level '+SPREAD3_LEVEL+'), then turns normal. One match clears it.']);
+  if(level===RAD_LEVEL)add.push([d.rad(),'Radioactive tiles','When its countdown ends it infects 2 random tiles (3 from level '+SPREAD3_LEVEL+'), then turns normal. One match clears it.']);
   if(level===VIRUS2_LEVEL)add.push([d.virus2(),'Hardened virus tiles','A virus that takes two matches to clear. So does everything it infects.']);
   if(level===RAD2_LEVEL)add.push([d.rad2(),'Hardened radioactive tiles','A radioactive tile that takes two matches to clear. So does everything it sprays.']);
+  if(level===SPREAD3_LEVEL)add.push([d.faster(),'Faster spread','Virus and radiation tiles now infect 3 tiles instead of 2.']);
   if(level===26)add.push([d.bigDemo(2,2),'2x2 blocks','Two tiles in any row or column it sits in, and four times the points.']);
   const blocks=add.length; // anything after this is a tougher rule, not a new block
   if(r.max>was.max)add.push([d.ticking(r.max,r.fuse),r.max+' countdowns at once','More to keep an eye on.']);
@@ -1223,18 +1217,19 @@ function petrify(g){
   return hit.length;
 }
 const sickCount=()=>G.flat().filter(germ).length;
-// a virus takes the tiles beside it; radiation hits random tiles anywhere on the board
+// a virus takes tiles beside it; radiation picks them from anywhere on the board
+const spreadCount=()=>lv()>=SPREAD3_LEVEL?3:2;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function sprayed(){
   const out=[];
   G.forEach((row,y)=>row.forEach((n,x)=>{if(n&&!big(n)&&!n.s&&!n.sink&&!n.inf&&!isBonus(n)&&!germ(n))out.push([y,x])}));
-  for(let i=out.length-1;i>0;i--){const j=R()*(i+1)|0;[out[i],out[j]]=[out[j],out[i]]}
-  return out.slice(0,RAD_SPRAY);
+  return shuffle(out);
 }
 function infect(g){
   let n=0;
-  for(const [y,x] of isRad(g)?sprayed():beside(g)){
+  for(const [y,x] of isRad(g)?sprayed():shuffle(beside(g))){
     const t=G[y][x];
-    if(germ(t)||sickCount()>=MAXVIRUS)continue;
+    if(germ(t)||n>=spreadCount()||sickCount()>=MAXVIRUS)continue;
     t.sick=true;t.ev=g.ev;t.hp=hard(g)?2:1;t.fuse=SPREAD_FUSE;t.shift=false;t.arrow=null;t.el.innerHTML=art(t);n++;
   }
   g.ev=null;g.sick=false;g.fuse=0;g.el.innerHTML=art(g);
@@ -1258,7 +1253,7 @@ async function sinkCheck(){
 }
 async function after(before,startScore){
   const notes=[],n=cleared-before,was={defused,fired};
-  if(byMoves())left--;
+  if(isDaily())left--;
   if(n>=5){const bonus=n*n*5;score+=bonus;say('Multi-break bonus: '+n+' tiles','+'+bonus,'big')}
   await sinkCheck();
   await tickEvents(notes);
@@ -1272,8 +1267,8 @@ async function after(before,startScore){
   if(lv()>=BONUS_LEVEL&&moves>=2&&!G.flat().some(isBonus)&&R()<.25)dropBonus();
   notes.forEach(([t,p])=>say(t,p,'bad'));
   const stopped=defused-was.defused,rose=notes.filter(x=>x[0].startsWith('Floor')).length,healed=notes.filter(x=>x[0].startsWith('Heal')).length;
-  const gain=stopped*({moves:1,daily:1,pro:1,timed:5}[mode]||0);
-  const cost=byMoves()?rose*2:mode==='timed'?rose*10:0;
+  const gain=stopped*({daily:1,pro:1,timed:5}[mode]||0);
+  const cost=isDaily()?rose*2:mode==='timed'?rose*10:0;
   const u=mode==='timed'?' seconds':' moves';
   if(gain){left+=gain;say('Countdown bonus','+'+gain+u,'big')}
   if(cost){left-=cost;say('Penalty','-'+cost+u,'bad')}
@@ -1347,10 +1342,10 @@ board.onpointerup=board.onpointercancel=()=>down=null;
 $('hint').onclick=()=>{
   if(busy||over||coach)return;const m=findMove();if(!m)return;
   if(hintedAt!==moves){
-    const cost=hintCost(),life=false;
-    if(life?left<=cost:score<cost){wipe();say(life?'Not enough life for a hint':'A hint costs '+cost+' points. Not enough yet');return}
-    if(life)left-=cost;else{score-=cost;spent+=cost}
-    hints++;hintedAt=moves;wipe();say('Hint','-'+cost+(life?' life':''),'bad');hud();save();
+    const cost=hintCost();
+    if(score<cost){wipe();say('A hint costs '+cost+' points. Not enough yet');return}
+    score-=cost;spent+=cost;
+    hints++;hintedAt=moves;wipe();say('Hint','-'+cost,'bad');hud();save();
   }
   m.forEach(([r,c])=>{const e=G[r][c].el;e.classList.remove('hint');e.offsetWidth;e.classList.add('hint')});
 };
@@ -1363,10 +1358,10 @@ const screen=$('screen'),card=$('card');
 let leave=null;
 function show(html){if(leave){const f=leave;leave=null;f()}screen.classList.remove('menu','help');card.innerHTML=html;screen.hidden=false}
 const tap=(id,fn)=>$(id).onclick=fn;
-let turnIn=8,freeze=0,combo=0,extra=null;
+let freeze=0,combo=0,extra=null;
 function reset(m){
-  freeze=combo=0;mode=m;left=MODES[m].limit;bank=0;over=false;tainted=false;sel=null;
-  score=0;level=1;base=0;tier=START;tierLevels=0;moves=dealt=cleared=fired=defused=0;turnIn=TURN_EVERY;
+  freeze=combo=0;mode=m;left=MODES[m].limit;over=false;tainted=false;sel=null;
+  score=0;level=1;base=0;tier=START;moves=cleared=fired=defused=0;
   hints=spent=bigMove=0;beaten=false;cheered=-9;hintedAt=-1;bestChain=1;strip=[];
 }
 // one-step tutorial: show one real swap on their own board, then let them make it
@@ -1418,9 +1413,9 @@ function start(m){
 }
 function loadState(s){
   reset(MODES[s.mode]?s.mode:'endless');
-  left=s.left||0;bank=s.bank||0;over=!!s.over;tainted=!!s.tainted;day=s.day||'';
-  fired=s.fired||0;defused=s.defused||0;score=s.score;level=s.level;base=s.base;tier=s.tier||START;tierLevels=s.tierLevels||0;moves=s.moves||0;dealt=s.dealt||0;cleared=s.cleared||0;
-  hints=s.hints||0;spent=s.spent||0;hintedAt=s.hintedAt??-1;bestChain=s.bestChain||1;bigMove=s.bigMove||0;strip=s.strip||[];turnIn=s.turnIn||TURN_EVERY;freeze=s.freeze||0;combo=s.combo||0;
+  left=s.left||0;over=!!s.over;tainted=!!s.tainted;day=s.day||'';
+  fired=s.fired||0;defused=s.defused||0;score=s.score;level=s.level;base=s.base;tier=s.tier||START;moves=s.moves||0;cleared=s.cleared||0;
+  hints=s.hints||0;spent=s.spent||0;hintedAt=s.hintedAt??-1;bestChain=s.bestChain||1;bigMove=s.bigMove||0;strip=s.strip||[];freeze=s.freeze||0;combo=s.combo||0;
   const joined={};
   G=s.g.map(r=>r.map(([t,k,h,ev,f,sh,at,id,w,hh,arrow])=>{
     if(id&&joined[id])return joined[id];
@@ -1481,28 +1476,36 @@ let asked=0;
 async function highScores(m='daily'){
   track('Screen Viewed',{screen:'high_scores',mode:m});
   const mine=m==='pro'?dailyBest('pro')?.score:(bests[m]||[])[0],live=read('glint'),me=++asked;
-  show('<h2>High scores</h2><div id="tabs">'+Object.entries(MODES).filter(([k])=>k!=='moves').map(([k])=>`<button data-m="${k}"${k===m?' class="on"':''} style="flex:1;width:auto">${{daily:'Basic',pro:'Pro',endless:'Endless',survival:'Survive',timed:'Timed'}[k]}</button>`).join('')+'</div>'+
-    `<p id="lstat">Loading scores...</p><table id="ltable" style="min-height:0"></table>`+(mine?`<p>Your best on this device: ${mine}${unit(m)}</p>`:'')+'<button class="main" id="hback">Back</button>');
+  show('<h2>High scores</h2><div id="tabs">'+Object.entries(MODES).map(([k])=>`<button data-m="${k}"${k===m?' class="on"':''} style="flex:1;width:auto">${{daily:'Basic',pro:'Pro',endless:'Endless',survival:'Survive',timed:'Timed'}[k]}</button>`).join('')+'</div>'+
+    `<p id="lstat"></p><table id="ltable" style="min-height:0"></table>`+(mine?`<p>Your best on this device: ${mine}${unit(m)}</p>`:'')+'<button class="main" id="hback">Back</button>');
   screen.classList.add('help');
   card.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>highScores(b.dataset.m));
   tap('hback',menu);
-  if(m==='pro'&&!PRO_SHARED){$('lstat').textContent='Shared Pro scores are coming soon.';return}
+  const fill=(real,note)=>{
+    const table=$('ltable');if(me!==asked||!table)return;
+    table.innerHTML='';
+    topTen(m,real).forEach((x,i)=>{const tr=table.insertRow();if(x.me)tr.className='me';[`${i+1}. ${clean(x.name)||'???'}`,`${Number(x.score)||0}${unit(m)}`].forEach(t=>tr.insertCell().textContent=t)});
+    $('lstat').textContent=note;
+  };
+  const when=isDaily(m)?'Today':'All time';
+  fill([],when);
   try{
     // post what this device already has, so a run in progress counts
     if(isDaily(m)){const b=dailyBest(m);if(b)await post(m,b.score,b.level,b.day)}
     else if(live&&live.mode===m&&!live.tainted)await post(m,m==='survival'?live.moves:live.score,live.level);
-    const rows=await rpc('glint_top',{p_mode:m,p_day:dayKey(),p_device:scoreId()});
-    if(me!==asked||!$('ltable'))return;
-    rows.forEach((x,i)=>{const tr=$('ltable').insertRow();if(x.me)tr.className='me';[`${i+1}. ${clean(x.name)||'???'}`,`${Number(x.score)||0}${unit(m)}`].forEach(t=>tr.insertCell().textContent=t)});
-    $('lstat').textContent=rows.length?(isDaily(m)?'Today':'All time'):'No scores yet. Play a game and add your initials.';
-  }catch(e){if(me===asked&&$('lstat'))$('lstat').textContent='Could not load scores. Try again in a moment.'}
+    fill(await rpc('glint_top',{p_mode:m,p_day:dayKey(),p_device:scoreId()}),when);
+  }catch(e){
+    // offline, or the artifact: show this device's best among the built-in scores
+    fill(mine?[{name:myName||'AAA',score:mine,me:true}]:[],when);
+  }
 }
+
 function menu(){
   quit('menu');
-  const r=read('glint'),resume=r&&!r.over&&MODES[r.mode]&&r.mode!=='moves'&&(r.moves>0||r.mode==='endless');
+  const r=read('glint'),resume=r&&!r.over&&MODES[r.mode]&&(r.moves>0||r.mode==='endless');
   const lock=(m,cls,label)=>`<button class="${cls} locked" disabled>${label}<small>Level ${NEED[m]}</small></button>`;
   const half=(m,label)=>{if(locked(m))return lock(m,'daily',label);const d=todays(m),on=d&&!d.over;return `<button class="daily${on?' live':''}" id="go_${m}">${on?'Resume ':''}${label}</button>`};
-  const fresher=locked('daily'),order=Object.entries(MODES).filter(([k])=>!isDaily(k)&&k!=='moves');
+  const fresher=locked('daily'),order=Object.entries(MODES).filter(([k])=>!isDaily(k));
   if(fresher)order.sort((a,b)=>(b[0]==='survival')-(a[0]==='survival'));
   const daybox=`<div class="daybox"><p class="dhead">Daily Challenge</p><div class="duo">${half('daily','Basic')}${half('pro','Pro')}</div></div>`;
   // one button per mode: the one with a game in progress turns into its resume button
@@ -1519,7 +1522,7 @@ function menu(){
   Object.keys(MODES).filter(k=>$('go_'+k)).forEach(k=>tap('go_'+k,()=>{
     const t=isDaily(k)&&todays(k);
     if(!t){start(k);return}
-    loadState(t);if(t.over){endScreen();if(k==='daily')submit()}else{screen.hidden=true;played(true)}
+    loadState(t);if(t.over){endScreen(true)}else{screen.hidden=true;played(true)}
   }));
 }
 // add this run to the top five for its mode
@@ -1550,7 +1553,7 @@ function finish(){
   if(!tainted&&!isDaily())post(mode,v,level,dayKey());
   if(!tainted&&isDaily()){const b=dailyBest(mode);if(b)post(mode,b.score,b.level,b.day)}
   if(mode==='survival'){gameOver();return}
-  endScreen();if(mode==='daily'&&!tainted)submit();
+  endScreen();
 }
 const shareText=()=>`Glint ${isDaily()?MODES[mode].name+' '+day:MODES[mode].name}: ${rank()}${unit(mode)||' points'}\nStage ${level} · ${cleared} tiles · ${hints} hint${hints===1?'':'s'}\n${WEB?'https://froobaloo.com/glint/':'https://claude.ai/artifact/QKPE8YqyyRdSA8VqEXKg6Y'}`;
 async function share(){
@@ -1564,13 +1567,13 @@ async function share(){
 const nums=t=>String(t).replace(/\d[\d,]*/g,'<b>$&</b>');
 addEventListener('pagehide',()=>leave?.());
 document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='hidden')leave?.()});
-function endScreen(){
+function endScreen(back){
   const v=rank(),short=Math.max(0,goal()-(score-base)),st=streakNow(),daily=isDaily();
-  show(`<h2>${MODES[mode].name}<br>game over</h2><div class="score">${v}${unit(mode)}</div>
-<p>${nums(lastLine)}</p><p class="near">You were <b>${short}</b> points from stage <b>${level+1}</b></p>
+  show(`<h2>${MODES[mode].name}<br>${back?'today':'game over'}</h2><div class="score">${v}${unit(mode)}</div>
+${back?`<p>${nums('Best today: '+(dailyBest(mode)?.score??v))}</p>`:`<p>${nums(lastLine)}</p><p class="near">You were <b>${short}</b> points from stage <b>${level+1}</b></p>`}
 <table><tr><td>Stage reached</td><td>${level}</td></tr><tr><td>Tiles broken</td><td>${cleared}</td></tr><tr><td>Biggest move</td><td>${bigMove} points</td></tr><tr><td>Highest combo</td><td>${bestChain>1?'+'+bestChain:'None'}</td></tr><tr><td>Countdowns stopped</td><td>${defused}</td></tr><tr><td>Hints</td><td>${hints}${spent?' (-'+spent+')':''}</td></tr>${daily&&st?`<tr><td>Daily streak</td><td>${st}</td></tr>`:''}</table>
-${!tainted&&(mode!=='pro'||PRO_SHARED)?`<p id="inote"></p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"></div>`:''}
-<button class="main" id="share">Share result</button>${mode==='daily'&&!WEB?'<button id="lead">Top scores</button>':''}<div class="pair"><button id="again">Play again</button><button id="modes">Menu</button></div>`);
+${!tainted?`<p id="inote"></p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"></div>`:''}
+<button class="main" id="share">Share result</button><div class="pair"><button id="again">${back?'Try again':'Play again'}</button><button id="modes">Menu</button></div>`);
   leave=null;tap('share',()=>{leave?.();share()});tap('modes',menu);
   const ini=$('ini');
   if(ini){
@@ -1585,8 +1588,24 @@ ${!tainted&&(mode!=='pro'||PRO_SHARED)?`<p id="inote"></p><div class="initials">
     };
     ini.onkeydown=e=>{if(e.key==='Enter')ini.blur()};ini.onblur=()=>leave?.();
   }
-  tap('again',()=>start(mode));if(mode==='daily'&&!WEB)tap('lead',()=>leaderboard(endScreen));
+  tap('again',()=>start(mode));
 }
+// Built-in scores keep every table at ten rows. The two ending in 37 are on purpose.
+const HOUSE_NAMES=['ZQX','JBT','MVR','KDL','PWN','TRZ','HXB','VLM','QJD','RBK','XTN','BZL','WMP','DHV','LNQ','SJR','CKW','GVT','NXP','YDM','FLQ','MZH','RWC','TPJ','BXV','JMK'];
+const HOUSE={daily:[3000,22000],pro:[6000,45000],endless:[5000,60000],survival:[25,190],timed:[3000,22000]};
+function houseScores(m){
+  let n=seedOf('house'+m+(isDaily(m)?dayKey():''))>>>0;
+  const rnd=()=>(n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296;
+  const [lo,hi]=HOUSE[m],names=[...HOUSE_NAMES];
+  const rows=Array.from({length:10},(_,i)=>{
+    let v=lo+(hi-lo)*Math.pow((9-i+rnd()*.8)/9.8,1.6);
+    if(i===3||i===7)v=m==='survival'?(i===3?137:37):Math.floor(v/100)*100+37;
+    else v=m==='survival'?Math.round(v):Math.round(v/10)*10;
+    return {name:names.splice(rnd()*names.length|0,1)[0],score:v};
+  });
+  return rows.sort((a,b)=>b.score-a.score);
+}
+const topTen=(m,rows)=>[...rows,...houseScores(m)].sort((a,b)=>b.score-a.score).slice(0,10);
 // web high scores, shared through the Froobaloo database. Nothing is sent until the player saves initials.
 const SB='https://cssfrrckhsdilapzkaev.supabase.co/rest/v1/rpc/',SB_KEY='sb_publishable_Ik5gOL7FKCwdX_P9dSaADg_xOV5Z-Iy';
 function scoreId(){
@@ -1595,6 +1614,7 @@ function scoreId(){
   return id;
 }
 async function rpc(fn,body){
+  if(!WEB)throw new Error('offline');
   const r=await fetch(SB+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true,signal:AbortSignal.timeout(8000)});
   if(!r.ok)throw new Error(r.status);
   return r.status===204?null:r.json();
@@ -1603,10 +1623,6 @@ async function post(m,score,stage,d){
   if(!(score>0))return false;
   try{await rpc('glint_submit',{p_device:scoreId(),p_mode:m,p_day:d||dayKey(),p_name:myName||'AAA',p_score:score,p_stage:stage||1});return true}catch(e){return false}
 }
-// shared scores: one row per player, holding their latest daily result
-const cap=name=>window.claude?.use?window.claude.use(name).catch(()=>null):Promise.resolve(null);
-const within=(p,ms=10000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
-let sending=null,sendNote='';
 const clean=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);
 let myName='';try{myName=clean(localStorage.glintName)}catch(e){}
 const initials=()=>myName;
@@ -1615,40 +1631,6 @@ function keepBest(d){
   if(!d||!d.over||d.tainted)return;
   const key=dayStore(d.mode)+'Best',b=read(key);
   if(!b||b.day!==d.day||d.score>b.score)try{localStorage[key]=JSON.stringify({day:d.day,score:d.score,level:d.level,cleared:d.cleared,hints:d.hints})}catch(e){}
-}
-function submit(){
-  keepBest(todays());
-  const d=dailyBest();
-  if(!d||sending)return sending;
-  return sending=(async()=>{
-    try{
-      const db=await within(cap('db')),user=await within(cap('user'));
-      const id=user&&await within(user.id());
-      if(!db||!id){sendNote='Sign in to post your score.';return}
-      await within(db.doc('board/'+id).set({day:d.day,score:d.score,stage:d.level,tiles:d.cleared,hints:d.hints,name:myName||'AAA'}));sendNote='';
-    }catch(e){sendNote='Your score could not be posted. You may only have view access.'}
-    finally{sending=null}
-  })();
-}
-async function leaderboard(back){
-  show('<h2>Top scores</h2><p>Today, Daily Challenge</p><p id="lstat">Loading scores...</p><table id="ltable"></table><button class="main" id="lback">Back</button>');
-  tap('lback',back);
-  const note=t=>{const e=$('lstat');if(e)e.textContent=t};
-  try{
-    await submit();
-    const db=await within(cap('db')),user=await within(cap('user'));
-    if(!db){note('Shared scores are not available here. Open the game signed in to Claude.');return}
-    const snap=await within(db.collection('board').where('day','==',dayKey()).get());
-    const rows=snap.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>b.score-a.score);
-    const me=user&&await within(user.id());
-    const table=$('ltable');if(!table)return;
-    rows.forEach((x,i)=>{
-      if(i>=10&&x.id!==me)return;
-      const tr=table.insertRow();if(x.id===me)tr.className='me';
-      [`${i+1}. ${clean(x.name)||'???'}`,`${Number(x.score)||0}`].forEach(t=>tr.insertCell().textContent=t);
-    });
-    note(sendNote||(rows.length?`${rows.length} player${rows.length===1?'':'s'} today`:'No scores yet today.'));
-  }catch(e){note('Could not load scores. Try again in a moment.')}
 }
 const HELP={
   Basics:[['Match 3','All lose hits until the weakest breaks'],['Match 4','Same, plus a blaster'],['Match 5 or an L','Same, plus a random power-up'],['Each hit removed','10 points'],['Second color','The next hit turns it that color'],['Hints','25, 50, 75, 100...']],
@@ -1674,8 +1656,8 @@ const GUIDE={
     [{arrow:'h'},'Two-way arrow',ARROW_LEVEL,'Swipes only along its arrows.'],
     [{arrow:'r'},'One-way arrow',ONEWAY_LEVEL,'Swipes only the way it points.'],
     [{ev:'petrify',fuse:5},'Stone maker',PETRIFY_LEVEL,'Match it in time, or the tiles beside it turn to stone.'],
-    [{ev:'virus',fuse:10},'Virus',VIRUS_LEVEL,'When its countdown ends it spreads to the tiles beside it, then turns normal. One match clears it. Infected tiles cannot be swiped.'],
-    [{ev:'rad',fuse:10},'Radioactive',RAD_LEVEL,'When its countdown ends it sprays '+RAD_SPRAY+' random tiles, then turns normal. One match clears it. Infected tiles cannot be swiped.'],
+    [{ev:'virus',fuse:10},'Virus',VIRUS_LEVEL,'When its countdown ends it infects 2 tiles beside it (3 from level '+SPREAD3_LEVEL+'), then turns normal. One match clears it.'],
+    [{ev:'rad',fuse:10},'Radioactive',RAD_LEVEL,'When its countdown ends it infects 2 random tiles (3 from level '+SPREAD3_LEVEL+'), then turns normal. One match clears it.'],
     [{ev:'virus2',fuse:10},'Hardened virus',VIRUS2_LEVEL,'A virus that takes two matches to clear. So does everything it infects.'],
     [{ev:'rad2',fuse:10},'Hardened radioactive',RAD2_LEVEL,'A radioactive tile that takes two matches to clear. So does everything it sprays.'],
     [{w:2,h:2},'2x2 block',26,'Two tiles in any line, four times the points.']]};
@@ -1740,13 +1722,10 @@ $('restart').onclick=()=>{
 $('new').onclick=()=>{if(!busy){save();menu()}};
 soundIcon();
 $('snd').addEventListener('click',()=>{try{localStorage.glintSound=sound?'1':'0'}catch(e){}});
-const retier=d=>{if(busy||over)return;tier=Math.max(1,Math.min(9,tier+d));tierLevels=0;tainted=true;sel=null;fresh();draw();hud();save();(wipe(),say('Tier '+tier+', fresh board (score will not be saved)'))};
-$('lup').onclick=()=>{if(busy||over)return;tainted=true;wipe();const t=levelUp();hud();save();levelModal(t)};
-$('tdown').onclick=()=>retier(-1);$('tup').onclick=()=>retier(1);
 {const d=read('glint');let ok=false;
   if(d)try{loadState(d);ok=true}catch(e){}
   if(!ok){reset('endless');fresh();draw();hud()}}
-$('dbg').hidden=!debugOn;menu();submit();
+if($('dbg'))$('dbg').hidden=!debugOn;menu();
 // the kit script is deferred, so it exists only once the page has parsed
 if(WEB)window.addEventListener('DOMContentLoaded',()=>{
   if(!window.Froobaloo)return;
