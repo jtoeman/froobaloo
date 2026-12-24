@@ -248,6 +248,9 @@ header .stat,header .stat b,#leftbox,#leftbox b,#barrow,#barrow span,#card butto
 #card .daybox .duo button.live{background:#35d0ff}
 #card button.mode{background:#1b0833;border:3px solid #35d0ff;box-shadow:4px 4px 0 #ff2e9a;padding:16px;margin:14px 0}
 #card button.mode.live{background:#123a5c}
+#card button.mode.first{background:#ffe14d;border-color:#ffe14d;color:#1b0833;padding:24px 16px}
+#card button.mode.locked,#card .daybox .duo button.locked{background:#24123f;color:#8f80a8;border:2px dashed #5b4a7a;box-shadow:none;cursor:default}
+#card button.locked small{display:block;font-size:8px;margin-top:6px;color:#8f80a8}
 #card p.near{color:var(--dim);font-weight:400}
 #card p b{color:#35d0ff}
 /* tabs in the arcade style of the menu */
@@ -267,7 +270,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=71,START=5;
+const BUILD=72,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -309,7 +312,7 @@ const stuckText=(A,B)=>A.s==='stone'||B.s==='stone'?"Stone doesn't move. Match n
 // an arrow tile may only travel the way it points, whichever tile was swiped
 const way=(a,b)=>b[0]<a[0]?'u':b[0]>a[0]?'d':b[1]<a[1]?'l':'r';
 const arrowOk=(a,b)=>{const A=G[a[0]][a[1]],B=G[b[0]][b[1]];return (!A.arrow||allows(A.arrow,way(a,b)))&&(!B.arrow||allows(B.arrow,way(b,a)))};
-const EDGE={u:'M14 10l6-5.5 6 5.5',r:'M30 14l5.5 6-5.5 6',d:'M14 30l6 5.5 6-5.5',l:'M10 14l-5.5 6 5.5 6'};
+const EDGE={u:'M16.800 7l3.200-3 3.200 3',r:'M33 16.800l3 3.200-3 3.200',d:'M16.800 33l3.200 3 3.200-3',l:'M7 16.800l-3 3.200 3 3.200'};
 // 'h' goes either way sideways, 'v' either way up and down
 const HEADS={h:['l','r'],v:['u','d']};
 const allows=(arrow,w)=>arrow===w||!!HEADS[arrow]?.includes(w);
@@ -336,7 +339,7 @@ const arrowMark=g=>{
   if(!g.arrow||g.s)return '';
   const two=HEADS[g.arrow];
   const d=two?two.map(k=>EDGE[k]).join(''):EDGE[g.arrow];
-  return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>`;
 };
 function stoneArt(g){
   const crack=g.hp<2?'<path d="M14 3l6 11-5 8 9 7-3 9M20 14l10 3" fill="none" stroke="#14062a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>':'';
@@ -438,10 +441,8 @@ function bigArt(g){
 }
 function badge(g){
   const t=(x,v)=>`<text x="${x}" y="11.800" font-size="10" font-weight="800" text-anchor="middle" fill="${INK}">${v}</text>`;
-  const icon={rise:`<path d="M6.500 11.800V5.600M3.700 7.700L6.500 4.700l2.800 3" fill="none" stroke="${INK}" stroke-width="2.200"/>`,
-    virus:`<path d="M6.500 4.400c-2.300 0-3.800 1.500-3.800 3.500 0 1.200.6 2 1.400 2.400v1.500h4.800v-1.500c.8-.4 1.4-1.200 1.4-2.4 0-2-1.500-3.5-3.800-3.500z" fill="${INK}"/><circle cx="5.100" cy="7.900" r="1" fill="#fff"/><circle cx="7.900" cy="7.900" r="1" fill="#fff"/>`,
-    rad:`<g transform="translate(6.500 8.300)" fill="${INK}"><circle r="1.100"/>${[0,120,240].map(a=>`<path transform="rotate(${a})" d="M-.9 -1.600L-2.100 -3.600A4.200 4.200 0 0 1 2.100 -3.600L.9 -1.600A1.800 1.800 0 0 0 -.9 -1.600z"/>`).join('')}</g>`}[g.ev];
-  return '<path d="M1.5 8.5q0-7 7-7H22v8q0 5-5 5H1.5z" fill="#fff"/>'+(icon?icon+t(16,g.fuse):t(11.500,(g.ev==='heal'?'+':g.ev==='spin'?'\u21bb':'\u25a0')+g.fuse));
+  const icon=g.ev==='rise'?`<path d="M6.500 11.800V5.600M3.700 7.700L6.500 4.700l2.800 3" fill="none" stroke="${INK}" stroke-width="2.200"/>`:'';
+  return '<path d="M1.5 8.5q0-7 7-7H22v8q0 5-5 5H1.5z" fill="#fff"/>'+(icon?icon+t(16,g.fuse):t(11.500,(germ(g)?'':g.ev==='heal'?'+':g.ev==='spin'?'\u21bb':'\u25a0')+g.fuse));
 }
 function art(g,lost=0){
   if(big(g))return bigArt(g);
@@ -918,7 +919,13 @@ function levelUp(){
   const oldTier=tier;
   starsHeld=G.flat().filter(x=>x&&isPower(x)).length;
   if(starsHeld){score+=starsHeld*STAR_POINTS;say(starsHeld+(starsHeld>1?' unused power-ups':' unused power-up'),'+'+starsHeld*STAR_POINTS,'big')}
-  base=score;level++;if(!tainted)reached(level);track('Stage Cleared',{mode,style,stage:level-1,moves});
+  base=score;level++;
+  const shut=Object.keys(NEED).filter(locked);
+  if(!tainted)reached(level);
+  const open=shut.filter(m=>!locked(m));
+  opened=open.includes('daily')?'Endless, Countdown and Daily Challenge unlocked':open.includes('pro')?'Daily Pro unlocked':'';
+  if(opened)track('Modes Unlocked',{stage:level,mode});
+  track('Stage Cleared',{mode,style,stage:level-1,moves});
   tier=Math.max(tier,tierAt(level));
   if(mode!=='pro'){
   if(level===BONUS_LEVEL)dropBonus();
@@ -1103,6 +1110,7 @@ function levelModal(oldTier){
   if(mode==='pro')add.length=0;
   show(`<h2>Level ${level-1} complete</h2>`+(add.length?(blocks?`<p class="sub unlock">New block unlocked: ${add.slice(0,blocks).map(a=>a[1]).join(', ')}</p>`:`<p class="sub">Harder now</p>`):'')+
     add.map(([,h,t],i)=>`<div class="new"><div>${i<blocks?'':`<b>${h}</b>`}<small>${t}</small></div><div class="demo" aria-hidden="true"></div></div>`).join('')+
+    (opened?`<p class="sub unlock">${opened}</p>`:'')+
     (starsHeld?`<p class="stars" style="visibility:hidden">${starsHeld} unused power-up${starsHeld>1?'s':''}: <b>+${starsHeld*STAR_POINTS}</b></p>`:'')+
     `<button class="main" id="next">Continue</button>`+
     // a block is only explained the first time, up above; the gift just names it
@@ -1373,6 +1381,14 @@ const debug=()=>!WEB&&debugOn;
 function furthest(){
   return Math.max(1,+(localStorage.glintFurthest||0),...['glint','glintDaily','glintDailyBest','glintPro','glintProBest'].map(k=>{const d=read(k);return d&&!d.tainted&&+d.level||0}));
 }
+const NEED={endless:3,timed:3,daily:3,pro:10};
+// a mode with a game already saved in it stays open
+function locked(m){
+  if(furthest()>=(NEED[m]||1))return false;
+  if(isDaily(m))return !todays(m);
+  const r=read('glint');return !(r&&r.mode===m&&r.moves>0);
+}
+let opened='';
 function reached(l){try{if(l>furthest())localStorage.glintFurthest=l}catch(e){}}
 const entries=()=>[...GUIDE.Blocks(),...GUIDE['Power-ups']()].sort((a,b)=>a[2]-b[2]);
 const found=()=>{const f=furthest();return entries().filter(e=>e[2]<=f).length};
@@ -1424,12 +1440,16 @@ async function highScores(m='daily'){
 function menu(){
   quit('menu');
   const r=read('glint'),resume=r&&!r.over&&MODES[r.mode]&&r.mode!=='moves'&&(r.moves>0||r.mode==='endless');
-  const half=(m,label)=>{const d=todays(m),on=d&&!d.over;return `<button class="daily${on?' live':''}" id="go_${m}">${on?'Resume ':''}${label}</button>`};
-  show('<h2>Glint</h2>'+`<div class="daybox"><p class="dhead">Daily Challenge</p><div class="duo">${half('daily','Basic')}${half('pro','Pro')}</div></div>`+
-    // one button per mode: the one with a game in progress turns into its resume button
-    Object.entries(MODES).filter(([k])=>!isDaily(k)&&k!=='moves').map(([k,m])=>resume&&k===r.mode
+  const lock=(m,cls,label)=>`<button class="${cls} locked" disabled>${label}<small>Level ${NEED[m]}</small></button>`;
+  const half=(m,label)=>{if(locked(m))return lock(m,'daily',label);const d=todays(m),on=d&&!d.over;return `<button class="daily${on?' live':''}" id="go_${m}">${on?'Resume ':''}${label}</button>`};
+  const fresher=locked('daily'),order=Object.entries(MODES).filter(([k])=>!isDaily(k)&&k!=='moves');
+  if(fresher)order.sort((a,b)=>(b[0]==='survival')-(a[0]==='survival'));
+  const daybox=`<div class="daybox"><p class="dhead">Daily Challenge</p><div class="duo">${half('daily','Basic')}${half('pro','Pro')}</div></div>`;
+  // one button per mode: the one with a game in progress turns into its resume button
+  const modes=order.map(([k,m])=>locked(k)?lock(k,'mode',m.name):resume&&k===r.mode
       ?`<button class="mode${r.moves?' live':''}" id="resume">${r.moves?'Resume ':''}${m.name}</button>`
-      :`<button class="mode" id="go_${k}">${m.name}</button>`).join('')+
+      :`<button class="mode${fresher?' first':''}" id="go_${k}">${m.name}</button>`).join('');
+  show('<h2>Glint</h2>'+(fresher?modes+daybox:daybox+modes)+
     `<div id="mbar">${WEB?'<a id="hubback" href="/" aria-label="froobaloo.com"><img src="/favicon.svg" alt=""></a>':''}<button id="high">High scores</button><button id="coll">Collection</button><button id="msnd" aria-label="Sound"></button><button id="mgear" aria-label="Settings">${$('gear').innerHTML}</button></div>`);
   soundIcon();tap('msnd',()=>{sound=!sound;try{localStorage.glintSound=sound?'1':'0'}catch(e){}soundIcon();beep(2)});
   tap('mgear',()=>settings(menu));
