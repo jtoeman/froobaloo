@@ -247,13 +247,13 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=67,START=5;
+const BUILD=68,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
 const lv=()=>mode==='pro'?36:level;
-// Pro's shared table waits on a database change
-const PRO_SHARED=false;
+// Pro shares the same high-score table as the other modes
+const PRO_SHARED=true;
 // the daily board draws from a seeded stream so everyone gets the same tiles
 function R(){
   if(!isDaily())return Math.random();
