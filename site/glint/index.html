@@ -288,7 +288,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=82,START=5;
+const BUILD=83,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -1696,19 +1696,20 @@ async function cheerBoard(){
   if($('again')===btn&&!screen.hidden&&v>=(Number(last?.score)||0))burst('TOP<br>TEN!');
 }
 // Built-in scores keep every table at ten rows. The two ending in 37 are on purpose.
-const HOUSE_NAMES=['ZQX','JBT','MVR','KDL','PWN','TRZ','HXB','VLM','QJD','RBK','XTN','BZL','WMP','DHV','LNQ','SJR','CKW','GVT','NXP','YDM','FLQ','MZH','RWC','TPJ','BXV','JMK'];
+const HOUSE_NAMES=Array.from('ABCDEFGHIJ',c=>c.repeat(3));
 const HOUSE={daily:[3000,22000],pro:[6000,45000],endless:[5000,60000],survival:[25,190],timed:[3000,22000]};
 function houseScores(m){
   let n=seedOf('house'+m+(isDaily(m)?dayKey():''))>>>0;
   const rnd=()=>(n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296;
-  const [lo,hi]=HOUSE[m],names=[...HOUSE_NAMES];
+  const [lo,hi]=HOUSE[m];
   const rows=Array.from({length:10},(_,i)=>{
     let v=lo+(hi-lo)*Math.pow((9-i+rnd()*.8)/9.8,1.6);
     if(i===3||i===7)v=m==='survival'?(i===3?137:37):Math.floor(v/100)*100+37;
     else v=m==='survival'?Math.round(v):Math.round(v/10)*10;
-    return {name:names.splice(rnd()*names.length|0,1)[0],score:v};
+    return {score:v};
   });
-  return rows.sort((a,b)=>b.score-a.score);
+  // AAA holds the best of them, then BBB and so on down
+  return rows.sort((a,b)=>b.score-a.score).map((r,i)=>({name:HOUSE_NAMES[i],...r}));
 }
 const topTen=(m,rows)=>[...rows,...houseScores(m)].sort((a,b)=>b.score-a.score).slice(0,10);
 // web high scores, shared through the Froobaloo database. Nothing is sent until the player saves initials.
@@ -1730,8 +1731,8 @@ async function post(m,score,stage,d,id){
   try{await rpc('glint_submit',{p_device:scoreId(),p_mode:m,p_day:d||dayKey(),p_name:myName||'AAA',p_score:score,p_stage:stage||1,...(RUN_ROWS?{p_run:id||NO_RUN}:{})});return true}catch(e){return false}
 }
 var NO_RUN='00000000-0000-0000-0000-000000000000';
-// off until the score table can hold one row per run; turn on together with that database change
-const RUN_ROWS=false;
+// the score table holds one row per run; dailies still keep one per player
+const RUN_ROWS=true;
 const clean=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);
 let myName='';try{myName=clean(localStorage.glintName)}catch(e){}
 const initials=()=>myName;
