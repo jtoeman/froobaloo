@@ -38,7 +38,8 @@ p.build{opacity:.5;font-size:12px}
 #msg #coach{display:block;width:100%;flex:none;text-align:center;padding:10px 8px}#coach p{margin:0 0 10px;color:#ffe14d;font:700 15px 'Chakra Petch',system-ui,sans-serif}
 #msg #coach{position:fixed;left:6px;right:6px;width:auto;bottom:calc(6px + env(safe-area-inset-bottom));z-index:6;box-sizing:border-box;background:#1b0833;border:2px solid #35d0ff;padding:8px 10px 2px}
 main:has(#coach)>#msg{border-color:transparent!important;box-shadow:none!important;background:none!important}
-#coach p{margin-bottom:4px}#coach .legend{margin:2px 0;padding:0;border:0}#coach .legend svg,#coach .legend b{width:22px;height:22px}#msg #coach small{font-size:13px;line-height:1.3}#coach button{min-height:30px}
+#coach p{margin-bottom:4px}#msg #coach p.big,#card p.big{color:#ffe14d;font:700 19px/1.3 'Chakra Petch',system-ui,sans-serif}#msg #coach p:not(.big){color:#fff;font-weight:500;font-size:14px}
+#coach .legend{margin:2px 0;padding:0;border:0}#coach .legend svg,#coach .legend b{flex:none;width:30px;height:30px}#coach .legend b{font-size:22px;line-height:30px}#msg #coach .legend span{flex:none;width:auto;margin:0 2px}#card .legend svg text,#msg #coach .legend svg text{font-size:26px}#msg #coach small{font-size:13px;line-height:1.3}#coach button{min-height:30px}
 #coach button{background:none;border:0;color:#fff;text-decoration:underline;min-height:44px;padding:0 16px;font:400 15px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}
 .legend{display:flex;align-items:center;justify-content:center;gap:4px;margin:0 0 8px}.legend b{width:30px;text-align:center}.legend svg{width:30px;height:30px}.legend span{color:#fff}.legend b{font-size:24px}
 #coach small{display:block;color:#fff;font:400 14px 'Chakra Petch',system-ui,sans-serif;margin-bottom:2px}
@@ -291,7 +292,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=90,START=5;
+const BUILD=91,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -1508,10 +1509,14 @@ function endCoach(learned){
   if(learned){say('Good luck!');taught=true;track('Completed Tutorial',{style});try{localStorage.glintTaught='1'}catch(e){}}
 }
 // the picture and the one line that teach a match, shared with the help tab
-const lesson=(t,brief)=>{
+// the numbers are what people miss, so they are the headline: one tile worn down match by match
+const lesson=t=>{
   const tile=hp=>hp?art({t,s:null,hp,ev:null,shift:false}):'<b>\ud83d\udca5</b>';
-  return `<div class="legend">${[2,3,4].map(tile).join('')}<span>\u2192</span>${[0,1,2].map(tile).join('')}</div>
-<small>${brief?(style==='shapes'?'Shapes':style==='segments'?'Pieces':'Numbers')+' are hits left. A match takes the lowest (2) off all 3.':style==='shapes'?'The shape is the hits left: circle 1, line 2, then count the sides. A match takes the lowest off all 3 (here 2).':style==='segments'?'Some tiles are in pieces. A match breaks as many off all 3 as the weakest has (here 2).':'Some tiles take more than one match. A match takes the lowest number (here 2) off all 3.'} Only tiles with nothing left pop.</small>`;
+  const what=style==='shapes'?'shapes':style==='segments'?'pieces':'numbers';
+  return `<p>Match 3 or more of the same color to break them.</p>
+<p class="big">Tiles with ${what} need multiple breaks.</p>
+<div class="legend">${[3,2,1,0].map(tile).join('<span>\u2192</span>')}</div>
+<small>Only the colors need to match, not the ${what}.</small>`;
 };
 function startCoach(){
   if(over||busy)return;
@@ -1530,9 +1535,11 @@ function startCoach(){
   const f=document.createElement('div');f.id='finger';f.className='g';f.innerHTML='<span>\ud83d\udc46</span>';
   f.style.setProperty('--dx',dx*100+'%');f.style.setProperty('--dy',dy*100+'%');place({el:f},...from);board.appendChild(f);
   coach={a:a.join(),b:b.join()};
-  wipe();$('msg').innerHTML=`<div id="coach" role="status"><p>Swipe to make 3 in a row</p>
-${lesson(A.t,true)}<button id="skip">Skip</button></div>`;
+  wipe();$('msg').innerHTML=`<div id="coach" role="status">${lesson(A.t)}<button id="skip">Skip</button></div>`;
   tap('skip',()=>{clearLog();endCoach(true)});
+  // on a short screen the card moves up rather than cover the move it is showing
+  const box=$('coach'),top=box.getBoundingClientRect().top;
+  if([a,b,...line.cells].some(([r,c])=>G[r][c].el.getBoundingClientRect().bottom>top)){box.style.bottom='auto';box.style.top='6px'}
 }
 function start(m){
   quit('restart');
@@ -1809,7 +1816,7 @@ const HELP_TABS=['Basics','Scoring','Modes','Power-ups','Blocks','Tutorial'];
 function help(tab){
   if(tab==='Tutorial')track('Opened Tutorial',{auto_opened:false});
   const body=tab==='Tutorial'
-    ?`<p>Swipe to make 3 in a row</p>${lesson(1)}<button class="main" id="showme">Show me a move</button>`
+    ?`${lesson(1)}<button class="main" id="showme">Show me a move</button>`
     :GUIDE[tab]?guide(tab):`<table>${HELP[tab].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`;
   show(`<div id="tabs">${HELP_TABS.map(k=>`<button id="tab_${k}" class="${k===tab?'on':''}">${k}</button>`).join('')}</div>
 ${body}<button class="main" id="shut">Got it</button>`);
