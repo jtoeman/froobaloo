@@ -107,6 +107,8 @@ nav button,#dbg button{background:none;border:0;color:var(--dim);font-size:14px}
 #card .new{display:flex;gap:12px;align-items:center;text-align:left;background:var(--panel);border-radius:12px;padding:10px;margin:8px 0}
 #card .ico{flex:none;width:46px}#card .ico svg{display:block;width:100%}
 #card .new small{display:block;color:var(--dim);font-size:13px}
+#card #tabs{flex-wrap:wrap}#card #tabs button{flex:1 0 33%;width:33%;padding:8px 2px}
+#card .entry .ico svg{width:46px;height:46px}#card .entry em{font-style:normal;color:#ffe14d;margin-left:6px}
 #card .stars{color:#ffe14d;margin:10px 0 0}
 #card .gift{margin-top:6px}#card .gift p{color:#ffe14d;margin:6px 0}
 .gift .ico{display:block;width:54px;margin:0 auto 4px;filter:drop-shadow(0 0 10px #ffe14d);animation:glow 1s ease-in-out infinite alternate}
@@ -164,6 +166,8 @@ main>#board{box-sizing:content-box;border:3px solid #ff3fae;border-radius:10px;p
 /* board takes all the width and height it can; the log gives up the room, nothing else grows */
 main>#board{box-sizing:border-box;align-self:center;width:max(100%,min(100vw - 12px,100dvh - 266px - env(safe-area-inset-bottom)))}
 main:has(#coach)>#board{width:100%}
+main>#msg,main>nav{box-sizing:border-box;align-self:center;width:max(100%,min(100vw - 12px,100dvh - 266px - env(safe-area-inset-bottom)))}
+@media (max-width:600px){main>#msg,main>nav{width:calc(100vw - 12px)}}
 main>#board>.g{width:calc((100% - 6px)/8);height:calc((100% - 6px)/8);left:3px;top:3px}
 .g text{font-family:'Chakra Petch',system-ui,sans-serif}
 main>#msg{flex:1 1 0;min-height:60px;overflow-y:auto;margin:10px 0 6px;padding:4px 10px;border:2px solid #35d0ff;border-radius:6px;background:#1b0833e6;box-shadow:0 0 8px #35d0ff80}
@@ -216,7 +220,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=52,START=5;
+const BUILD=53,START=5;
 let mode='endless',day='',rs=0;
 // the daily board draws from a seeded stream so everyone gets the same tiles
 function R(){
@@ -872,7 +876,7 @@ function levelModal(oldTier){
   show(`<h2>Level ${level-1} complete</h2><p>${score} points</p><p class="sub">New in level ${level}</p>`+
     add.map(([,h,t])=>`<div class="new"><div><b>${h}</b><small>${t}</small></div><div class="demo" aria-hidden="true"></div></div>`).join('')+
     (starsHeld?`<p class="stars">${starsHeld} unused star${starsHeld>1?'s':''}: <b>+${starsHeld*STAR_POINTS}</b></p>`:'')+
-    `<button class="main" id="next">Continue</button><div class="gift"><p>Bonus for you</p><span class="ico">${art(spec({s:'prism'}))}</span><b>Free star</b><small>Swap it with any tile to hit that whole color.</small></div>`);
+    `<button class="main" id="next">Continue</button><div class="gift"><p>Bonus for you</p><span class="ico">${art(spec({s:'prism'}))}</span><b>Free star</b><small>Swap it with any tile to hit that whole color. Keep it instead and it pays 100 at the end of each level.</small></div>`);
   card.querySelectorAll('.demo').forEach((box,i)=>play(box,add[i][0]));
   tap('next',flyStar);
 }
@@ -1191,17 +1195,37 @@ async function leaderboard(back){
 }
 const HELP={
   Basics:[['Match 3','All lose hits until the weakest breaks'],['Match 4','Same, plus a blaster'],['Match 5','Same, plus a star'],['Each hit removed','10 points'],['Second color','The next hit turns it that color'],['Hints','25, 50, 75, 100...']],
-  Bonus:[['Spin tile','Clear it or the board turns'],['Unused stars','+100 each level'],['Line of all 1s','50 points or more'],['Big blocks','Count as 2 or 4 tiles'],['Stone blocks','Match beside one twice'],['Arrow tiles','Swipe only that way'],['4+ in a row','50 to 800 extra'],['Bonus tiles','\u00d72 or \u00d73 while they count down'],['Anchor tiles','-250 at the bottom'],['Chain reaction','Points ×2, ×3…'],['Break 5+ at once','Big bonus'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
+  Scoring:[['4+ in a row','50 to 800 extra'],['Line of all 1s','50 points or more'],['Break 5+ at once','Big bonus'],['Chain reaction','Points \u00d72, \u00d73\u2026'],['Unused stars','+100 each level'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
   Modes:[['Daily Challenge','Best try counts'],['Top scores','Enter 3 initials'],['Endless Play','Most points'],['Survival Mode','Most moves before you are stuck'],['Countdown','Most points in 90s']]};
+// [picture, name, the level it arrives, what it does]
+const GUIDE={
+  'Power-ups':()=>[
+    [{s:'row'},'Line blaster',0,'Match 4 to make one. Match it again to clear its row or column.'],
+    [{s:'prism'},'Star',0,'Match 5, or get one free each level. Swap it to hit a whole color. Keep it for +100 a level.'],
+    [{ev:'x2',hp:1,fuse:6},'Bonus tile',BONUS_LEVEL,'Match it in time: double points (6 moves) or triple (4 moves).']],
+  'Blocks':()=>[
+    [{hp:3},'Numbered tile',1,'The number is how many hits it still needs.'],
+    [{hp:2,shift:true,at:1,next:2},'Color shifter',2,'The next hit turns it the second color.'],
+    [{ev:'heal',fuse:6},'Heal tile',3,'Break it in time, or its neighbors get tougher.'],
+    [{ev:'rise',fuse:6},'Rising floor',6,'Break it in time, or a new row pushes up.'],
+    [{w:1,h:2},'1x2 block',7,'Counts as two tiles. It cannot be swiped.'],
+    [{ev:'spin',fuse:6},'Spin tile',TURN_LEVEL,'Break it in time, or the board turns.'],
+    [{sink:true,hp:1},'Anchor',SINK_LEVEL,'Match it before the bottom row, or lose '+SINK_COST+' points.'],
+    [{w:2,h:1},'2x1 block',WIDE_LEVEL,'Counts as two tiles. It cannot be swiped.'],
+    [{s:'stone',t:-1},'Stone',STONE_LEVEL,'Match right next to it twice to break it.'],
+    [{arrow:'r'},'Arrow tile',ARROW_LEVEL,'Only swipes the way it points.'],
+    [{w:2,h:2},'2x2 block',19,'Two tiles in any line, four times the points.']]};
+const guide=tab=>GUIDE[tab]().map(([o,n,l,d])=>`<div class="new entry"><span class="ico">${art(spec(o))}</span><div><b>${n}</b>${l>1?` <em>Level ${l}</em>`:''}<small>${d}</small></div></div>`).join('');
+const HELP_TABS=['Basics','Scoring','Modes','Power-ups','Blocks','Tutorial'];
 function help(tab){
   if(tab==='Tutorial')track('Opened Tutorial',{auto_opened:false});
   const body=tab==='Tutorial'
     ?`<p>Swipe to make 3 in a row</p>${lesson(1)}<button class="main" id="showme">Show me a move</button>`
-    :`<table>${HELP[tab].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`;
-  show(`<div id="tabs">${[...Object.keys(HELP),'Tutorial'].map(k=>`<button id="tab_${k}" class="${k===tab?'on':''}">${k}</button>`).join('')}</div>
+    :GUIDE[tab]?guide(tab):`<table>${HELP[tab].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`;
+  show(`<div id="tabs">${HELP_TABS.map(k=>`<button id="tab_${k}" class="${k===tab?'on':''}">${k}</button>`).join('')}</div>
 ${body}<button class="main" id="shut">Got it</button>`);
   if(tab==='Tutorial')tap('showme',()=>{screen.hidden=true;startCoach()});
-  [...Object.keys(HELP),'Tutorial'].forEach(k=>tap('tab_'+k,()=>help(k)));
+  HELP_TABS.forEach(k=>tap('tab_'+k,()=>help(k)));
   tap('shut',()=>screen.hidden=true);
 }
 // after an update the page reloads onto the menu, so say why
