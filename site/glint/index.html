@@ -1501,11 +1501,6 @@ $('hint').onclick=()=>{
     // say which power-up and what to do with it
     const g=m.map(([r,c])=>G[r][c]).find(isPower);
     if(g)say('No swaps left. '+(isTap(g)?'Tap the ':'Swipe the ')+POWERS[g.s][0],'','big');
-    else{
-      // the swap leans on a wild that stays where it is, so shake that too
-      const w=G.flat().find(x=>x.s==='wild');
-      if(w){w.el.classList.remove('hint');w.el.offsetWidth;w.el.classList.add('hint');say('No swaps left without the Wild. Make this one','','big')}
-    }
   }
 };
 const soundIcon=()=>{
