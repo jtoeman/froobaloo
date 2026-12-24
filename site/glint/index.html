@@ -36,7 +36,7 @@ p.build{opacity:.5;font-size:12px}
 .legend{display:flex;align-items:center;justify-content:center;gap:4px;margin:0 0 8px}.legend b{width:30px;text-align:center}.legend svg{width:30px;height:30px}.legend span{color:#fff}.legend b{font-size:24px}
 #coach small{display:block;color:#fff;font:400 14px 'Chakra Petch',system-ui,sans-serif;margin-bottom:2px}
 nav #gear{flex:0 0 32px;display:grid;place-items:center;padding:0}
-#card button.style{display:flex;align-items:center;justify-content:center;gap:12px}
+#card .styles{display:flex;gap:8px}#card button.style{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 4px}
 #card button.style svg{width:36px;height:36px}#card button.style.on{border-color:#ffe14d;box-shadow:0 0 10px #ffe14d}
 #toast{position:fixed;left:12px;right:12px;top:12px;top:calc(12px + env(safe-area-inset-top));margin:0 auto;max-width:400px;z-index:9;padding:14px 16px;background:#ffe14d;color:#14062a;border:0;border-radius:8px;font:700 15px 'Chakra Petch',system-ui,sans-serif;text-align:center}
 #card .legend{margin:12px 0}#card .legend+small{display:block;text-align:center;margin-bottom:12px}
@@ -226,6 +226,8 @@ header .stat,header .stat b,#leftbox,#leftbox b,#barrow,#barrow span,#card butto
 #card #mbar{position:fixed;left:50%;translate:-50% 0;bottom:calc(8px + env(safe-area-inset-bottom));width:min(100vw - 12px,440px);display:flex;gap:4px}
 #card #mbar button{flex:1 1 auto;width:auto;margin:0;height:46px;padding:0 4px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;white-space:nowrap;text-align:center;border:2px solid #35d0ff;border-radius:4px;background:#1b0833;color:#fff;font:700 15px 'Chakra Petch',system-ui,sans-serif;box-shadow:none}
 #card #mbar #msnd,#card #mbar #mgear{flex:0 0 48px}
+#card #mbar #hubback{flex:0 0 48px;height:46px;margin:0;box-sizing:border-box;display:grid;place-items:center;border:2px solid #35d0ff;border-radius:4px;background:#1b0833}
+#card #mbar #hubback img{width:28px;height:28px}
 </style>
 </main>
 <script>
@@ -237,7 +239,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=64,START=5;
+const BUILD=66,START=5;
 let mode='endless',day='',rs=0;
 // the daily board draws from a seeded stream so everyone gets the same tiles
 function R(){
@@ -409,8 +411,8 @@ function art(g,lost=0){
   const ev=g.ev?`<path d="M1.5 8.5q0-7 7-7H22v8q0 5-5 5H1.5z" fill="#fff"/><text x="11.5" y="11.8" font-size="10" font-weight="800" text-anchor="middle" fill="${INK}">${g.ev==='heal'?'+':g.ev==='spin'?'\u21bb':g.ev==='petrify'?'\u25a0':g.ev==='virus'?'\u2623':'\u2191'}${g.fuse}</text>`:'';
   const mark=style!=='segments'&&warned(g)?`<path d="M22 38.5h9.5q7 0 7-7V22z" fill="${PIECES[g.next]}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`:'';
   const hits=g.s?'':style==='segments'?pieces(g,lost):style==='shapes'?shape(g)+mark:mark+(g.hp>1?num(g.hp,g.ev?31:27.5):'');
-  if(g.inf)return svg(tile+`<rect x="4" y="4" width="32" height="32" rx="5" fill="none" stroke="${INK}" stroke-width="3"/><path d="M20 20c-3-4-5-6-7.5-6a6 6 0 0 0 0 12c2.500 0 4.500-2 7.500-6s5-6 7.500-6a6 6 0 0 1 0 12c-2.500 0-4.500-2-7.500-6z" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linejoin="round"/>`);
-  if(g.sink)return svg(tile+'<rect x="4" y="4" width="32" height="32" rx="5" fill="none" stroke="#fff" stroke-width="2.5"/>'+ANCHOR);
+  if(g.inf)return svg(tile+`<path d="M20 20c-3-4-5-6-7.5-6a6 6 0 0 0 0 12c2.500 0 4.500-2 7.500-6s5-6 7.500-6a6 6 0 0 1 0 12c-2.500 0-4.500-2-7.500-6z" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linejoin="round"/>`);
+  if(g.sink)return svg(tile+ANCHOR);
   if(isBonus(g))return svg(tile+`<text x="21" y="31" font-size="21" font-weight="800" text-anchor="middle" fill="#fff" stroke="${INK}" stroke-width="4" paint-order="stroke">\u00d7${g.ev[1]}</text><path d="M1.5 8.5q0-7 7-7H18v7q0 5-5 5H1.5z" fill="#fff"/><text x="9.5" y="11.8" font-size="10" font-weight="800" text-anchor="middle" fill="${INK}">${g.fuse}</text>`);
   return svg(tile+germ+hits+arrowMark(g)+sym+ev+(bars?`<path d="${bars}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`:''));
 }
@@ -1342,15 +1344,10 @@ function menu(){
     Object.entries(MODES).filter(([k])=>k!=='daily'&&k!=='moves').map(([k,m])=>resume&&k===r.mode
       ?`<button id="resume"${r.moves?' class="live"':''}>${r.moves?'Resume ':''}${m.name}<small>${r.moves?'Your game in progress':m.desc}</small></button>`
       :`<button id="go_${k}">${m.name}<small>${m.desc}${topOf(k)?' Best: '+topOf(k)+unit(k):''}</small></button>`).join('')+
-    `<button id="assist" aria-pressed="${assist}">Color vision assist: ${assist?'On':'Off'}</button>`+
-    (WEB?`<p class="build">build ${BUILD}</p>`:`<button id="dbgt" class="build">debug ${debug()?'on':'off'} · b${BUILD}</button>`)+(WEB?'<button id="choice" class="build">Analytics choice</button><a id="hubback" href="/">&larr; froobaloo.com</a>':'')+
-    `<div id="mbar"><button id="high">High scores</button><button id="coll">Collection</button><button id="msnd" aria-label="Sound"></button><button id="mgear" aria-label="Settings">${$('gear').innerHTML}</button></div>`);
+    `<div id="mbar">${WEB?'<a id="hubback" href="/" aria-label="froobaloo.com"><img src="/favicon.svg" alt=""></a>':''}<button id="high">High scores</button><button id="coll">Collection</button><button id="msnd" aria-label="Sound"></button><button id="mgear" aria-label="Settings">${$('gear').innerHTML}</button></div>`);
   soundIcon();tap('msnd',()=>{sound=!sound;try{localStorage.glintSound=sound?'1':'0'}catch(e){}soundIcon();beep(2)});
   tap('mgear',()=>settings(menu));
   screen.classList.add('menu');
-  if(WEB)tap('choice',()=>window.Froobaloo?.showConsent?.(true));
-  tap('assist',()=>{assist=!assist;try{localStorage.glintColorAssist=assist?'1':'0'}catch(e){}if(G)G.forEach(row=>row.forEach(g=>{if(g&&g.el)g.el.innerHTML=art(g)}));menu()});
-  if(!WEB)tap('dbgt',()=>{debugOn=!debugOn;try{localStorage.glintDebug=debugOn?'1':'0'}catch(e){}$('dbg').hidden=!debugOn;menu()});
   if(resume){tap('resume',()=>{loadState(r);played(true);screen.hidden=true;if(!taught)startCoach()})}
   tap('high',()=>highScores());tap('coll',collection);
   Object.keys(MODES).filter(k=>$('go_'+k)).forEach(k=>tap('go_'+k,()=>{
@@ -1401,7 +1398,7 @@ function endScreen(){
   const v=rank(),short=Math.max(0,goal()-(score-base)),st=streakNow(),daily=mode==='daily';
   show(`<h2>${daily?'Daily Challenge':MODES[mode].name}<br>game over</h2><div class="score">${v}${unit(mode)}</div>
 <p class="near">You were ${short} points from stage ${level+1}</p><p>${lastLine}</p>
-<table><tr><td>Stage reached</td><td>${level}</td></tr><tr><td>Tiles broken</td><td>${cleared}</td></tr><tr><td>Biggest move</td><td>${bigMove} points</td></tr><tr><td>Longest cascade</td><td>${bestChain}</td></tr><tr><td>Countdowns stopped</td><td>${defused}</td></tr><tr><td>Hints</td><td>${hints}${spent?' (-'+spent+')':''}</td></tr>${daily&&st?`<tr><td>Daily streak</td><td>${st}</td></tr>`:''}</table>
+<table><tr><td>Stage reached</td><td>${level}</td></tr><tr><td>Tiles broken</td><td>${cleared}</td></tr><tr><td>Biggest move</td><td>${bigMove} points</td></tr><tr><td>Highest combo</td><td>${bestChain>1?'+'+bestChain:'None'}</td></tr><tr><td>Countdowns stopped</td><td>${defused}</td></tr><tr><td>Hints</td><td>${hints}${spent?' (-'+spent+')':''}</td></tr>${daily&&st?`<tr><td>Daily streak</td><td>${st}</td></tr>`:''}</table>
 ${!tainted?`<p id="inote">${daily?'Your best try goes':'Add your score'} on the high scores</p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"><button id="isave">Save</button></div>`:''}
 <button class="main" id="share">Share result</button><button id="again">Play again</button>${daily&&!WEB?'<button id="lead">Top scores</button>':''}<button id="modes">Menu</button>`);
   tap('share',share);tap('modes',menu);
@@ -1540,7 +1537,11 @@ function announce(){
 }
 function settings(back){
   const icon=k=>{const was=style;style=k;const h=art({t:1,s:null,hp:4,ev:null,shift:false});style=was;return h};
-  show('<h2>Settings</h2><p class="sub">Tile style</p>'+Object.entries(STYLES).map(([k,n])=>`<button class="style${k===style?' on':''}" id="style_${k}" aria-pressed="${k===style}">${icon(k)}<span>${n}</span></button>`).join('')+'<button class="main" id="shut">Done</button>');
+  show('<h2>Settings</h2><p class="sub">Tile style</p><div class="styles">'+Object.entries(STYLES).map(([k,n])=>`<button class="style${k===style?' on':''}" id="style_${k}" aria-pressed="${k===style}">${icon(k)}<span>${n}</span></button>`).join('')+`</div><button id="assist" aria-pressed="${assist}">Color vision assist: ${assist?'On':'Off'}</button>`+(WEB?'<button id="choice" class="build">Analytics choice</button>':'')+'<button class="main" id="shut">Done</button>'+
+    (WEB?`<p class="build">build ${BUILD}</p>`:`<button id="dbgt" class="build">debug ${debug()?'on':'off'} · b${BUILD}</button>`));
+  tap('assist',()=>{assist=!assist;try{localStorage.glintColorAssist=assist?'1':'0'}catch(e){}G.forEach(row=>row.forEach(g=>{if(g&&g.el)g.el.innerHTML=art(g)}));settings(back)});
+  if(WEB)tap('choice',()=>window.Froobaloo?.showConsent?.(true));
+  if(!WEB)tap('dbgt',()=>{debugOn=!debugOn;try{localStorage.glintDebug=debugOn?'1':'0'}catch(e){}$('dbg').hidden=!debugOn;settings(back)});
   Object.keys(STYLES).forEach(k=>tap('style_'+k,()=>{
     if(k!==style)track('Tile Style Set',{style:k});
     style=k;try{localStorage.glintStyle=k}catch(e){}
