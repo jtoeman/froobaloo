@@ -212,6 +212,8 @@ nav #help{flex:0 0 28px}
 #card .near,#card tr.me td,#card button.main,#msg .big,#msg .big b{font-weight:700}
 header .stat,header .stat b,#leftbox,#leftbox b,#barrow,#barrow span,#card button.scores,#card button.build{font:400 10px/1.8 var(--arc)}
 #big,#card h2,#card .score,#card .initials input,#burst span{font:400 24px/1.4 var(--arc)}
+#burst.long{width:340px;height:340px;margin:-170px 0 0 -170px}#burst.long::before{clip-path:polygon(50.0% 0.0%,57.6% 11.7%,69.1% 3.8%,71.7% 17.6%,85.4% 14.6%,82.4% 28.3%,96.2% 30.9%,88.3% 42.4%,100.0% 50.0%,88.3% 57.6%,96.2% 69.1%,82.4% 71.7%,85.4% 85.4%,71.7% 82.4%,69.1% 96.2%,57.6% 88.3%,50.0% 100.0%,42.4% 88.3%,30.9% 96.2%,28.3% 82.4%,14.6% 85.4%,17.6% 71.7%,3.8% 69.1%,11.7% 57.6%,0.0% 50.0%,11.7% 42.4%,3.8% 30.9%,17.6% 28.3%,14.6% 14.6%,28.3% 17.6%,30.9% 3.8%,42.4% 11.7%)}
+#burst.long span{max-width:230px;font-size:15px;line-height:1.7}
 .float{font:700 21px 'Chakra Petch',system-ui,sans-serif}
 #card .sub.unlock{font:400 13px/1.8 var(--arc);color:#fff}
 .combo{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;display:grid;place-items:center;z-index:4;pointer-events:none;animation:combo .9s ease-out forwards}
@@ -279,7 +281,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=88,START=5;
+const BUILD=89,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -701,10 +703,13 @@ function say(text,pts='',cls='',color=''){
 let newTurn=false;
 const wipe=()=>newTurn=true,clearLog=()=>{$('msg').innerHTML='';newTurn=false};
 let cheered=-9,beaten=false,burstTimer;
-function burst(text){
-  $('burst')?.remove();clearTimeout(burstTimer);
-  const d=document.createElement('div');d.id='burst';d.setAttribute('role','status');d.innerHTML='<span>'+text+'</span>';
-  document.body.appendChild(d);burstTimer=setTimeout(()=>d.remove(),1300);sfx('win');
+// one at a time, so a later one waits its turn; "now" takes the screen at once
+let burstQueue=[];
+function burst(text,ms=1300,now){
+  if(now){burstQueue=[];$('burst')?.remove();clearTimeout(burstTimer)}
+  else if($('burst')){burstQueue.push([text,ms]);return}
+  const d=document.createElement('div');d.id='burst';if(text.length>20)d.className='long';d.setAttribute('role','status');d.innerHTML='<span>'+text+'</span>';d.style.animationDuration=ms+'ms';
+  document.body.appendChild(d);burstTimer=setTimeout(()=>{d.remove();if(burstQueue.length)burst(...burstQueue.shift())},ms);sfx('win');
 }
 // occasional praise: a new high score always, big moves at most once every few moves
 function cheer(broken,pts,chain,wasBest){
@@ -812,7 +817,7 @@ async function clear(hits,chain){
   if(flipped)say(flipped>1?flipped+' tiles shifted color':'A tile shifted color');
   hurt.forEach(g=>{g.el.innerHTML=art(g);g.el.classList.remove('hit')});
   const secs=TIME_BONUS*gone.filter(g=>g.ev==='time').length;
-  if(secs){left+=secs;say('Time bonus','+'+secs+' seconds','big')}
+  if(secs){left+=secs;say('Time bonus','+'+secs+' seconds','big');burst('+'+secs+'SEC')}
   gone.forEach(g=>{if(g.ev&&!isBonus(g)&&!g.sick)defused++;g.el.remove();cleared+=size(g);G.forEach(row=>row.forEach((x,c)=>{if(x===g)row[c]=null}))});
   refill();
   hud();await wait(210);
@@ -1382,12 +1387,12 @@ async function after(before,startScore){
   const cost=isDaily()?rose*2:mode==='timed'?rose*10:0;
   const u=mode==='timed'?' seconds':' moves';
   if(gain){left+=gain;say('Countdown bonus','+'+gain+u,'big')}
-  if(cost){left-=cost;say('Penalty','-'+cost+u,'bad')}
+  if(cost){left-=cost;say('Penalty','-'+cost+u,'bad');if(mode==='timed')burst('-'+cost+'SEC')}
   if(n)say('<b>Move total: '+n+' broken</b>','+'+Math.max(0,score-startScore));
   bigMove=Math.max(bigMove,score-startScore);strip.push(n);cheer(n,score-startScore,moveChain,topScore(mode));
   const oldTier=score-base>=goal()?levelUp():null;
   const blocked=!findMove(),done=blocked&&mode==='survival';
-  if(blocked&&!done){say('No moves left. Fresh board');await wait(700);fresh();draw()}
+  if(blocked&&!done){say('No moves left. Fresh board');burst("No moves left, here's a fresh board!",2200,true);await wait(1500);fresh();draw();if(mode==='timed')dropTime()}
   hud();save();
   if(done){say('No moves left','','bad');await wait(900);finish()}
   else if(mode!=='endless'&&mode!=='survival'&&left<=0)finish();
