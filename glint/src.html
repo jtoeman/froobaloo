@@ -278,7 +278,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=85,START=5;
+const BUILD=86,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -1528,7 +1528,9 @@ function locked(m){
 }
 let opened='';
 function reached(l){try{if(l>furthest())localStorage.glintFurthest=l}catch(e){}}
-const entries=()=>[...GUIDE.Blocks(),...GUIDE['Power-ups']()].sort((a,b)=>a[2]-b[2]);
+// level 37 sits in the collection as a mystery: what it does is left for them to find out
+const MYSTERY=[{svg:'<svg viewBox="0 0 40 40"><rect x="1.500" y="1.500" width="37" height="37" rx="7" fill="#ffe14d"/><text x="20" y="27" font-size="19" font-weight="800" text-anchor="middle" font-family="Chakra Petch,system-ui" fill="#14062a">37</text></svg>'},'Mystery bonus level',37,'Level 37. You made it.'];
+const entries=()=>[...GUIDE.Blocks(),...GUIDE['Power-ups'](),MYSTERY].sort((a,b)=>a[2]-b[2]);
 const found=()=>{const f=furthest();return entries().filter(e=>e[2]<=f).length};
 const demoFor=n=>{const d=demos(),power=Object.keys(POWERS).find(k=>POWERS[k][0]===n);
   if(power)return d.power(power);
@@ -1539,8 +1541,8 @@ function collection(){
   track('Screen Viewed',{screen:'collection'});
   const f=furthest(),all=entries();
   show(`<h2>Block collection</h2><p>${found()} of ${all.length} discovered. Tap one to see it work.</p>`+all.map(([o,n,l],i)=>l<=f
-    ?`<button class="new entry found" data-i="${i}"><span class="ico">${art(spec(o))}</span><div><b>${n}</b></div></button>`
-    :`<div class="new entry locked"><span class="ico">?</span><div><b>Not found yet</b><small>Reach level ${l}</small></div></div>`).join('')+
+    ?`<button class="new entry found" data-i="${i}"><span class="ico">${o.svg||art(spec(o))}</span><div><b>${n}</b></div></button>`
+    :`<div class="new entry locked"><span class="ico">?</span><div><b>${l===MYSTERY[2]?n:'Not found yet'}</b><small>Reach level ${l}</small></div></div>`).join('')+
     '<button class="main" id="cback">Back</button>');
   screen.classList.add('help');screen.scrollTop=0;
   tap('cback',menu);
