@@ -209,7 +209,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=50,START=5;
+const BUILD=51,START=5;
 let mode='endless',day='',rs=0;
 // the daily board draws from a seeded stream so everyone gets the same tiles
 function R(){
@@ -230,7 +230,7 @@ const rollHp=()=>1+Math.floor(Math.pow(R(),2)*tier);
 const shiftRate=()=>level<2?0:Math.min(.08+.02*(level-2),.24);
 const shiftOdds=()=>Math.min(.4+.07*Math.max(0,level-2),.85);
 // hardest tile by level: each step up lands on a level with nothing else new
-const tierAt=l=>START+[4,10,16,18].filter(x=>l>=x).length;
+const tierAt=l=>START+[5,11,18,20].filter(x=>l>=x).length;
 const nextColor=t=>(t+1+(R()*5|0))%6;
 function shiftColor(g){
   if(!g.shift||g.s||g.ev||g.hp+g.lost>g.at+1)return false;
@@ -238,7 +238,7 @@ function shiftColor(g){
   g.shift=g.hp>1&&R()<shiftOdds();if(g.shift)g.at=1+(R()*(g.hp-1)|0);
   return true;
 }
-const STONE_LEVEL=12,ARROW_LEVEL=15,DIRS=['u','r','d','l'],MAXSTONE=4;
+const STONE_LEVEL=14,ARROW_LEVEL=16,BONUS_LEVEL=4,SINK_LEVEL=9,DIRS=['u','r','d','l'],MAXSTONE=4;
 const stoneGem=()=>gem(-1,'stone',2);
 const fixed=g=>big(g)||g.s==='stone';
 // an arrow tile may only travel the way it points, whichever tile was swiped
@@ -250,8 +250,18 @@ function stoneArt(g){
   const crack=g.hp<2?'<path d="M14 3l6 11-5 8 9 7-3 9M20 14l10 3" fill="none" stroke="#14062a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>':'';
   return '<svg viewBox="0 0 40 40"><rect x="1.5" y="1.5" width="37" height="37" rx="7" fill="#77718c"/><path d="M5 33h30M5 7h30" stroke="#a9a3bd" stroke-width="2.5" stroke-linecap="round"/>'+crack+'</svg>';
 }
+const isBonus=g=>g.ev==='x2'||g.ev==='x3',SINK_COST=250;
+const ANCHOR=`<g transform="translate(20 21)" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cy="-10" r="3.5"/><path d="M0 -6V12M-7 -2H7M-11 3Q-10 12 0 12Q10 12 11 3"/></g>`;
+function makeBonus(g){const three=R()<.3;g.shift=false;g.arrow=null;g.ev=three?'x3':'x2';g.fuse=three?4:6;g.hp=1}
+function makeSink(g){g.shift=false;g.arrow=null;g.sink=true;g.hp=1}
+function dropBonus(){const open=plain();if(!open.length)return;const g=open[R()*open.length|0][0];makeBonus(g);g.el.innerHTML=art(g)}
+// anchors start high so there is time to deal with them
+function dropSink(show){
+  const open=plain().filter(([,r])=>r<3);if(!open.length)return;
+  const g=open[R()*open.length|0][0];makeSink(g);if(show)g.el.innerHTML=art(g);
+}
 // plain single tiles, safe to turn into something else
-const plain=()=>{const out=[];G.forEach((row,r)=>row.forEach((g,c)=>{if(!big(g)&&!g.s&&!g.ev&&!g.arrow)out.push([g,r,c])}));return out};
+const plain=()=>{const out=[];G.forEach((row,r)=>row.forEach((g,c)=>{if(!big(g)&&!g.s&&!g.ev&&!g.arrow&&!g.sink)out.push([g,r,c])}));return out};
 function dropStones(n,show){
   while(n-->0){const open=plain();if(!open.length)return;const [g,r,c]=open[R()*open.length|0];G[r][c]=stoneGem();if(show){g.el.remove();make(G[r][c],r,c)}}
 }
@@ -341,13 +351,15 @@ function art(g,lost=0){
   const ev=g.ev?`<path d="M1.5 8.5q0-7 7-7H22v8q0 5-5 5H1.5z" fill="#fff"/><text x="11.5" y="11.8" font-size="10" font-weight="800" text-anchor="middle" fill="${INK}">${g.ev==='heal'?'+':'\u2191'}${g.fuse}</text>`:'';
   const mark=style!=='segments'&&warned(g)?`<path d="M22 38.5h9.5q7 0 7-7V22z" fill="${PIECES[g.next]}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`:'';
   const hits=g.s?'':style==='segments'?pieces(g,lost):style==='shapes'?shape(g)+mark:mark+(g.hp>1?num(g.hp,g.ev?31:27.5):'');
+  if(g.sink)return svg(tile+'<rect x="4" y="4" width="32" height="32" rx="5" fill="none" stroke="#fff" stroke-width="2.5"/>'+ANCHOR);
+  if(isBonus(g))return svg(tile+`<text x="21" y="31" font-size="21" font-weight="800" text-anchor="middle" fill="#fff" stroke="${INK}" stroke-width="4" paint-order="stroke">\u00d7${g.ev[1]}</text><path d="M1.5 8.5q0-7 7-7H18v7q0 5-5 5H1.5z" fill="#fff"/><text x="9.5" y="11.8" font-size="10" font-weight="800" text-anchor="middle" fill="${INK}">${g.fuse}</text>`);
   return svg(tile+hits+arrowMark(g)+sym+ev+(bars?`<path d="${bars}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`:''));
 }
 // big blocks: one object sits in every cell it covers, so it counts as that many tiles in a line
 const wide=g=>g.w||1,tall=g=>g.h||1,size=g=>wide(g)*tall(g),big=g=>size(g)>1;
 const SIZES=[[1,2],[2,1],[2,2]],BIGRATE=.14;
-// one new size at levels 6, 9 and 17
-const WIDE_LEVEL=9,sizesAt=l=>(l>=6)+(l>=WIDE_LEVEL)+(l>=17),unlocked=()=>SIZES.slice(0,sizesAt(level));
+// one new size at levels 7, 12 and 19
+const WIDE_LEVEL=12,sizesAt=l=>(l>=7)+(l>=WIDE_LEVEL)+(l>=19),unlocked=()=>SIZES.slice(0,sizesAt(level));
 // every block once, with its top left cell
 function blocks(){
   const seen=new Set(),out=[];
@@ -429,6 +441,7 @@ function fresh(){
       if(free&&putBig(r,c,w,h))break;
     }
     if(level>=STONE_LEVEL)dropStones(2,false);
+    if(level>=SINK_LEVEL)dropSink(false);
   }while(!findMove());
 }
 
@@ -487,7 +500,7 @@ function hud(){
 cleared/move ${(cleared/(moves||1)).toFixed(1)} · goal ${score-base}/${goal()}
 events stopped ${defused} · fired ${fired}`;
 }
-function state(){return {turnIn,mode,day,rs,left,bank,over,tainted,score,level,base,fired,defused,tier,tierLevels,moves,dealt,cleared,hints,spent,hintedAt,bestChain,bigMove,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:[])]))}}
+function state(){return {turnIn,mode,day,rs,left,bank,over,tainted,score,level,base,fired,defused,tier,tierLevels,moves,dealt,cleared,hints,spent,hintedAt,bestChain,bigMove,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:x.sink?[0,1,1,'sink']:[])]))}}
 const slot=()=>mode==='daily'?'glintDaily':'glint';
 function save(){try{localStorage[slot()]=JSON.stringify(state())}catch(e){}}
 const read=k=>{try{return JSON.parse(localStorage[k])||null}catch(e){return null}};
@@ -509,7 +522,9 @@ async function clear(hits,chain){
   const struck=new Map();
   hits.forEach((d,k)=>{const [r,c]=k.split(',').map(Number),g=G[r][c];struck.set(g,Math.max(d,struck.get(g)||0))});
   const gone=[],hurt=[];
-  struck.forEach((d,g)=>{const n=Math.min(d,g.hp);g.hp-=n;dealt+=n;score+=n*10*chain*size(g);
+  const times=Math.max(1,...[...struck.keys()].filter(isBonus).map(g=>+g.ev[1]));
+  if(times>1)say('\u00d7'+times+' bonus tile','','big');
+  struck.forEach((d,g)=>{const n=Math.min(d,g.hp);g.hp-=n;dealt+=n;score+=n*10*chain*size(g)*times;
     if(g.hp>0){hurt.push(g);g.lost=n;if(!g.s)g.el.innerHTML=art(g,n);g.el.classList.add('hit')}else{gone.push(g);g.el.classList.add('pop')}});
   if(hits.size){
     const [r,c]=[...hits.keys()][hits.size>>1].split(',').map(Number),f=document.createElement('div');
@@ -520,7 +535,7 @@ async function clear(hits,chain){
   const flipped=hurt.filter(shiftColor).length;
   if(flipped)say(flipped>1?flipped+' tiles shifted color':'A tile shifted color');
   hurt.forEach(g=>{g.el.innerHTML=art(g);g.el.classList.remove('hit')});
-  gone.forEach(g=>{if(g.ev)defused++;g.el.remove();cleared+=size(g);G.forEach(row=>row.forEach((x,c)=>{if(x===g)row[c]=null}))});
+  gone.forEach(g=>{if(g.ev&&!isBonus(g))defused++;g.el.remove();cleared+=size(g);G.forEach(row=>row.forEach((x,c)=>{if(x===g)row[c]=null}))});
   refill();
   hud();await wait(210);
   if(defused>was.defused)say('Countdown stopped','','big');
@@ -570,7 +585,8 @@ function refill(){
       }
     }
     const rock=level>=STONE_LEVEL&&R()<.04&&G.flat().filter(x=>x&&x.s==='stone').length<MAXSTONE;
-    const g=rock?stoneGem():gem(rnd());g.dirty=true;G[r][c]=g;added.add(g);
+    const g=rock?stoneGem():gem(rnd());g.dirty=true;
+    if(!rock&&level>=SINK_LEVEL&&r<3&&R()<.08&&G.flat().filter(x=>x&&x.sink).length<2)makeSink(g);G[r][c]=g;added.add(g);
   }
   // start new blocks above the board, stacked by how many are coming into that column
   const stack=Array(N).fill(0);
@@ -594,12 +610,16 @@ async function settle(chain,moved=[]){
     let ones=0;
     for(const {cells} of found)if(cells.every(([r,c])=>!G[r][c].s&&G[r][c].hp===1))ones+=(50+25*(cells.length-3))*chain;
     if(ones){score+=ones;say('All ones bonus','+'+ones,'big',color)}
+    for(const {cells} of found)if(cells.length>3){
+      const extra=[50,150,300,500,800][Math.min(cells.length,8)-4]*chain;
+      score+=extra;say(cells.length+' in a row bonus','+'+extra,'big',color);
+    }
     for(const {cells} of found)for(const [r,c] of cells)for(const [y,x] of [[r-1,c],[r+1,c],[r,c-1],[r,c+1]])if(G[y]?.[x]?.s==='stone')add(hits,y,x);
     const made=new Set();
     for(const {cells,h} of found){
       if(cells.length<4)continue;
       const p=cells.find(p=>moved.includes(p.join()))||cells[1],g=G[p[0]][p[1]];
-      if(g.s||g.ev||big(g)||taken.includes(g))continue;
+      if(g.s||g.ev||g.sink||big(g)||taken.includes(g))continue;
       taken.push(g);made.add(p.join());hits.delete(p.join());
       say(cells.length>4?'Made a star':'Made a line blaster','','big',PIECES[g.t]);
       g.shift=false;g.arrow=null;g.hp=1;g.s=cells.length>4?'prism':h?'row':'col';if(g.s==='prism')g.t=-1;g.el.innerHTML=art(g);
@@ -627,7 +647,7 @@ async function settle(chain,moved=[]){
 function heal(g){
   const r=G.findIndex(row=>row.includes(g)),c=G[r].indexOf(g);
   const done=new Set();
-  for(let y=r-1;y<=r+1;y++)for(let x=c-1;x<=c+1;x++){const n=G[y]?.[x];if(n&&!n.s&&!done.has(n)){done.add(n);if(n.shift&&n.hp<9)n.at++;n.hp=Math.min(9,n.hp+1);n.el.innerHTML=art(n)}}
+  for(let y=r-1;y<=r+1;y++)for(let x=c-1;x<=c+1;x++){const n=G[y]?.[x];if(n&&!n.s&&!n.sink&&!isBonus(n)&&!done.has(n)){done.add(n);if(n.shift&&n.hp<9)n.at++;n.hp=Math.min(9,n.hp+1);n.el.innerHTML=art(n)}}
 }
 // rise: a new row pushes up, the top row falls off and costs points
 async function rise(){
@@ -646,10 +666,10 @@ async function rise(){
   await wait(220);return cost;
 }
 // what each level has switched on
-// 2 color shifters, 3 heal, 4 tiles to 6, 5 rising floor, 6 big 1x2, 7 board turns, 8 countdowns 5, 9 big 2x1,
-// 10 tiles to 7, 11 two countdowns, 12 stone, 13 countdowns 4, 14 three countdowns, 15 arrows, 16 tiles to 8, 17 big 2x2, 18 tiles to 9
-const rules=l=>({kinds:l<3?[]:l<5?['heal']:['heal','rise'],max:l<11?1:l<14?2:3,fuse:l<8?6:l<13?5:4});
-const TURN_LEVEL=7,TURN_EVERY=8;
+// 2 color shifters, 3 heal, 4 bonus, 5 tiles to 6, 6 rising floor, 7 big 1x2, 8 board turns, 9 anchors, 10 countdowns 5,
+// 11 tiles to 7, 12 big 2x1, 13 two countdowns, 14 stone, 15 countdowns 4, 16 arrows, 17 three countdowns, 18 tiles to 8, 19 big 2x2, 20 tiles to 9
+const rules=l=>({kinds:l<3?[]:l<6?['heal']:['heal','rise'],max:l<13?1:l<17?2:3,fuse:l<10?6:l<15?5:4});
+const TURN_LEVEL=8,TURN_EVERY=8;
 async function turnBoard(){
   const spin=!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if(spin){board.style.transition='transform .6s ease-in-out';board.style.transform='rotate(90deg)';await wait(640)}
@@ -663,6 +683,11 @@ async function turnBoard(){
     place(g,r,c);
   });
   if(level<WIDE_LEVEL)splitWide();
+  for(let c=0;c<N;c++){
+    if(!G[N-1][c].sink)continue;
+    const r=G.findIndex(row=>!row[c].sink&&!big(row[c]));if(r<0)continue;
+    const a=G[r][c],b=G[N-1][c];G[r][c]=b;G[N-1][c]=a;place(b,r,c);place(a,N-1,c);
+  }
   board.offsetHeight;board.classList.remove('still');board.style.transition='';
 }
 function splitWide(){
@@ -689,10 +714,12 @@ function dropBig(w,h){
 function levelUp(){
   const oldTier=tier;base=score;level++;track('Stage Cleared',{mode,style,stage:level-1,moves});
   tier=Math.max(tier,tierAt(level));
+  if(level===BONUS_LEVEL)dropBonus();
+  if(level===SINK_LEVEL)dropSink(true);
   if(level===STONE_LEVEL)dropStones(2,true);
   if(level===ARROW_LEVEL)dropArrows(4);
   if(sizesAt(level)>sizesAt(level-1))dropBig(...SIZES[sizesAt(level)-1]);
-  const open=G.flat().filter(x=>!x.ev&&!x.s&&!big(x)),g=open[R()*open.length|0];
+  const open=G.flat().filter(x=>!x.ev&&!x.s&&!x.sink&&!big(x)),g=open[R()*open.length|0];
   if(g){g.shift=false;g.arrow=null;g.t=-1;g.s='prism';g.hp=1;g.el.innerHTML=art(g)}
   say('Level '+level+'! You got a free star','','big');
   return oldTier;
@@ -748,7 +775,20 @@ function demos(){
     return {cols:3,rows:2,frames:[a,a,[o('l',0,0),o('m',1,0),ar(0),other(1)],[o('l',0,0,'flash'),o('m',1,0,'flash'),ar(0,'flash'),other(1)],
       [o('l',0,0,'pop'),o('m',1,0,'pop'),ar(0,'pop'),other(1)],[other(1)]]};
   };
-  return {bigDemo,shifter,heal,rise,turn,ticking,tough,stone,arrow};
+  const bonus=()=>{
+    const o=(id,x,y,cls='')=>f(id,x,y,{t:O,hp:1},cls),other=y=>f('x',2,y,{t:B}),bo=(y,fuse,cls='')=>f('c',2,y,{t:O,hp:1,ev:'x2',fuse},cls);
+    const a=n=>[o('l',0,0),o('m',1,0),other(0),bo(1,n)];
+    return {cols:3,rows:2,frames:[a(6),a(5),[o('l',0,0),o('m',1,0),bo(0,4),other(1)],[o('l',0,0,'flash'),o('m',1,0,'flash'),bo(0,4,'flash'),other(1)],
+      [o('l',0,0,'pop'),o('m',1,0,'pop'),bo(0,4,'pop'),other(1)],[other(1)]]};
+  };
+  const sink=()=>{
+    const anchor=(y,cls='')=>{const e=f('k',1,y,{t:P,hp:1},cls);e[3].sink=true;return e};
+    const side=[[0,0,O],[2,0,B],[0,1,B],[2,1,O],[0,2,O],[2,2,B]].map(([x,y,t],i)=>f('s'+i,x,y,{t}));
+    const under=(id,y,t,cls='')=>f(id,1,y,{t},cls);
+    return {cols:3,rows:3,frames:[[...side,anchor(0),under('u',1,G2),under('v',2,O)],[...side,anchor(0),under('u',1,G2),under('v',2,O,'pop')],
+      [...side,anchor(1),under('u',2,G2)],[...side,anchor(1),under('u',2,G2,'pop')],[...side,anchor(2)],[...side,anchor(2,'flash')],[...side,anchor(2,'pop')]]};
+  };
+  return {bigDemo,shifter,heal,rise,turn,ticking,tough,stone,arrow,bonus,sink};
 }
 function play(box,{cols,rows,frames}){
   box.style.width=cols*40+'px';box.style.height=rows*40+'px';
@@ -770,14 +810,16 @@ function levelModal(oldTier){
   const rise={endless:'you lose the points',moves:'it costs 2 moves and the points',daily:'it costs 2 moves and the points',survival:'you lose the points',timed:'it costs 10 seconds and the points'}[mode];
   const add=[],r=rules(level),was=rules(level-1),d=demos();
   if(level===2)add.push([d.shifter(),'Color shifters','A second color means the next hit turns it that color.']);
+  if(level===BONUS_LEVEL)add.push([d.bonus(),'Bonus tiles','Match one before its countdown ends for double or triple points.']);
+  if(level===SINK_LEVEL)add.push([d.sink(),'Anchor tiles','Match it before it sinks to the bottom row, or lose '+SINK_COST+' points.']);
   if(level===3)add.push([d.heal(),'Heal tiles','Break one before its countdown ends, or it toughens its neighbors.']);
-  if(level===5)add.push([d.rise(),'Rising floor tiles','Break one in time, or a new row pushes up and '+rise+'.']);
-  if(level===6)add.push([d.bigDemo(1,2),'1x2 blocks','One block, two tiles in a line. It stays put, so swipe a neighbor to match it.']);
+  if(level===6)add.push([d.rise(),'Rising floor tiles','Break one in time, or a new row pushes up and '+rise+'.']);
+  if(level===7)add.push([d.bigDemo(1,2),'1x2 blocks','One block, two tiles in a line. It stays put, so swipe a neighbor to match it.']);
   if(level===WIDE_LEVEL)add.push([d.bigDemo(2,1),'2x1 blocks','The same idea, lying down.']);
   if(level===STONE_LEVEL)add.push([d.stone(),'Stone blocks','No color and no swiping. Match right next to one twice to break it.']);
   if(level===ARROW_LEVEL)add.push([d.arrow(),'Arrow tiles','They only swipe the way the arrow points.']);
   if(level===TURN_LEVEL)add.push([d.turn(),'The board turns','Every '+TURN_EVERY+' moves it rotates a quarter turn. Watch the count by the progress bar.']);
-  if(level===17)add.push([d.bigDemo(2,2),'2x2 blocks','Two tiles in any row or column it sits in, and four times the points.']);
+  if(level===19)add.push([d.bigDemo(2,2),'2x2 blocks','Two tiles in any row or column it sits in, and four times the points.']);
   if(r.max>was.max)add.push([d.ticking(r.max,r.fuse),r.max+' countdowns at once','More to keep an eye on.']);
   if(r.fuse<was.fuse)add.push([d.ticking(1,r.fuse),'Shorter countdowns','You now get '+r.fuse+' moves.']);
   if(tier>oldTier)add.push([d.tough(),'Tougher tiles','New tiles can take up to '+tier+' hits.']);
@@ -791,23 +833,37 @@ async function tickEvents(notes){
   let rises=0;
   for(const g of new Set(G.flat())){
     if(!g.ev||--g.fuse>0){if(g.ev)g.el.innerHTML=art(g);continue}
-    const kind=g.ev;g.ev=null;fired++;g.el.innerHTML=art(g);
+    const kind=g.ev;g.ev=null;g.el.innerHTML=art(g);
+    if(kind==='x2'||kind==='x3'){notes.push(['Bonus tile expired','']);continue}
+    fired++;
     if(kind==='heal'){heal(g);notes.push(['Heal went off: nearby tiles +1',''])}else rises++;
   }
   while(rises--)notes.push(['Floor rose: top row lost','-'+await rise()]);
   // arm a new event tile: one at a time, two from level 3
-  const live=G.flat().filter(g=>g.ev).length,open=G.flat().filter(g=>!g.s&&!g.ev&&!big(g)&&!g.arrow);
+  const live=G.flat().filter(g=>g.ev&&!isBonus(g)).length,open=G.flat().filter(g=>!g.s&&!g.ev&&!big(g)&&!g.arrow&&!g.sink);
   const rule=rules(level);
   if(rule.kinds.length&&moves>=2&&live<rule.max&&R()<.35&&open.length){
     const g=open[R()*open.length|0];
     g.shift=false;g.ev=rule.kinds[R()*rule.kinds.length|0];g.fuse=rule.fuse;g.hp=2;g.el.innerHTML=art(g);
   }
 }
+// an anchor on the bottom row costs points and leaves
+async function sinkCheck(){
+  let found;
+  while((found=[...new Set(G[N-1])].filter(g=>g.sink)).length){
+    const cost=SINK_COST*found.length;
+    found.forEach(g=>{g.el.classList.add('pop');G[N-1][G[N-1].indexOf(g)]=null});
+    score=Math.max(Math.min(base,score),score-cost);say('Anchor hit the bottom','-'+cost,'bad');
+    await wait(190);found.forEach(g=>g.el.remove());refill();await wait(210);await settle(2);
+  }
+}
 async function after(before,startScore){
   const notes=[],n=cleared-before,was={defused,fired};
   if(byMoves())left--;
   if(n>=5){const bonus=n*n*5;score+=bonus;say('Multi-break bonus: '+n+' tiles','+'+bonus,'big')}
+  await sinkCheck();
   await tickEvents(notes);
+  if(level>=BONUS_LEVEL&&moves>=2&&!G.flat().some(isBonus)&&R()<.25)dropBonus();
   notes.forEach(([t,p])=>say(t,p,'bad'));
   if(level>=TURN_LEVEL){
     if(--turnIn<=0){say('The board turned','','big');await turnBoard();turnIn=TURN_EVERY}
@@ -953,7 +1009,7 @@ function loadState(s){
   G=s.g.map(r=>r.map(([t,k,h,ev,f,sh,at,id,w,hh,arrow])=>{
     if(id&&joined[id])return joined[id];
     const g=Object.assign(gem(t,k,h),{ev:ev||null,fuse:f||0,shift:!!sh,at:at??1,next:sh&&sh-1!==t?sh-1:(t+1)%6});
-    g.arrow=arrow||null;
+    g.arrow=arrow&&arrow!=='sink'?arrow:null;g.sink=arrow==='sink';
     if(id){g.w=w;g.h=hh;g.shift=false;joined[id]=g}
     return g;
   }));
@@ -1091,7 +1147,7 @@ async function leaderboard(back){
 }
 const HELP={
   Basics:[['Match 3','All lose hits until the weakest breaks'],['Match 4','Same, plus a blaster'],['Match 5','Same, plus a star'],['Each hit removed','10 points'],['Second color','The next hit turns it that color'],['Hints','25, 50, 75, 100...']],
-  Bonus:[['Board turns','From level 7, every 8 moves'],['Line of all 1s','50 points or more'],['Big blocks','Count as 2 or 4 tiles'],['Stone blocks','Match beside one twice'],['Arrow tiles','Swipe only that way'],['Chain reaction','Points ×2, ×3…'],['Break 5+ at once','Big bonus'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
+  Bonus:[['Board turns','From level 8, every 8 moves'],['Line of all 1s','50 points or more'],['Big blocks','Count as 2 or 4 tiles'],['Stone blocks','Match beside one twice'],['Arrow tiles','Swipe only that way'],['4+ in a row','50 to 800 extra'],['Bonus tiles','\u00d72 or \u00d73 while they count down'],['Anchor tiles','-250 at the bottom'],['Chain reaction','Points ×2, ×3…'],['Break 5+ at once','Big bonus'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
   Modes:[['Daily Challenge','Best try counts'],['Top scores','Enter 3 initials'],['Endless Play','Most points'],['Survival Mode','Most moves before you are stuck'],['Countdown','Most points in 90s']]};
 function help(tab){
   if(tab==='Tutorial')track('Opened Tutorial',{auto_opened:false});
