@@ -251,7 +251,7 @@ header .stat,header .stat b,#leftbox,#leftbox b,#barrow,#barrow span,#card butto
 #card button.mode{background:#1b0833;border:3px solid #35d0ff;box-shadow:4px 4px 0 #ff2e9a;padding:16px;margin:14px 0}
 #card button.mode.live{background:#123a5c}
 #card .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#card .pair button{width:auto;min-width:0}
+#card .pair button{width:auto;min-width:0}#card .pair[hidden]{display:none}#sure p{margin:10px 0 0;text-align:center}
 #card p#inote:empty{display:none}
 #card button.mode.first{background:#ffe14d;border-color:#ffe14d;color:#1b0833;padding:24px 16px}
 #card button.mode.locked,#card .daybox .duo button.locked{background:#24123f;color:#8f80a8;border:2px dashed #5b4a7a;box-shadow:none;cursor:default}
@@ -283,7 +283,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=93,START=5;
+const BUILD=94,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -1746,7 +1746,20 @@ ${back?`<p id="gap">${topScore(mode)===null?'':nums(gapText(topScore(mode)))}</p
 ${!tainted&&!back?`<p id="inote"></p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"></div>`:''}
 <button${back?'':' class="main"'} id="share">Share result</button><div class="pair"><button${back?' class="main"':''} id="again">${back?'Try again':'Play again'}</button><button id="modes">Menu</button></div>`);
   if(back&&WEB){const m=mode;readTable(m).then(()=>{const e=$('gap');if(e&&mode===m)e.innerHTML=nums(gapText(topScore(m)))}).catch(()=>{})}
-  leave=null;tap('share',()=>{leave?.();share()});tap('modes',menu);
+  leave=null;tap('share',()=>{leave?.();share()});
+  // leaving with the initials still AAA gets one check first
+  const leaving=go=>()=>{
+    const f=$('ini');
+    if(!f||!rank()||(clean(f.value)||'AAA')!=='AAA'){go();return}
+    $('sure')?.remove();
+    const box=document.createElement('div');box.id='sure';box.setAttribute('role','alertdialog');
+    box.innerHTML='<p>Save your score as <b>AAA</b>?</p><div class="pair"><button class="main" id="mine">Add initials</button><button id="useaaa">Keep AAA</button></div>';
+    const row=$('again').parentNode;row.hidden=true;row.after(box);
+    tap('mine',()=>{box.remove();row.hidden=false;f.value='';f.focus()});
+    tap('useaaa',go);
+    box.scrollIntoView({block:'nearest'});
+  };
+  tap('modes',leaving(menu));
   const ini=$('ini');
   if(ini){
     ini.value=initials();
@@ -1761,7 +1774,7 @@ ${!tainted&&!back?`<p id="inote"></p><div class="initials"><input id="ini" maxle
     ini.onkeydown=e=>{if(e.key==='Enter')ini.blur()};ini.onblur=()=>leave?.();
   }
   if(!back&&!tainted)cheerBoard();
-  tap('again',()=>start(mode));
+  tap('again',leaving(()=>start(mode)));
 }
 // a starburst when the run just finished makes the top ten
 async function cheerBoard(){
