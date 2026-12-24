@@ -236,6 +236,20 @@ header .stat,header .stat b,#leftbox,#leftbox b,#barrow,#barrow span,#card butto
 #card .duo button{text-align:center}
 #card button.entry .about .demo{margin:8px auto 0}
 #card #tabs button{min-width:0;padding-left:2px;padding-right:2px;font-size:12px}
+#card h2{text-align:center}
+#screen.menu #card h2{font-size:34px;text-shadow:3px 3px 0 #ff2e9a;margin-bottom:10px}
+#card button,#card button.main,#card button.daily{text-align:center;font:400 11px/1.6 var(--arc);border-radius:4px}
+#card button.entry,#card button.entry .about,#card #tabs button,#card button#assist,#card button#choice{font-family:inherit}
+#card button#assist,#card button#choice{font-size:15px}
+#card button.entry{text-align:left;font-size:15px;border-radius:12px}
+#card .daybox{border:4px double #ffe14d;border-radius:4px;padding:14px 12px;margin:14px 0;background:#2a0f45}
+#card .daybox p.dhead{color:#ffe14d;font:400 11px var(--arc);text-align:center;margin:0 0 10px}
+#card .daybox .duo button{margin:0;background:#ffe14d;color:#1b0833;border:0;box-shadow:4px 4px 0 #ff2e9a;padding:18px 4px}
+#card .daybox .duo button.live{background:#35d0ff}
+#card button.mode{background:#1b0833;border:3px solid #35d0ff;box-shadow:4px 4px 0 #ff2e9a;padding:16px;margin:14px 0}
+#card button.mode.live{background:#123a5c}
+#card p.near{color:var(--dim);font-weight:400}
+#card p b{color:#35d0ff}
 </style>
 </main>
 <script>
@@ -247,7 +261,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=68,START=5;
+const BUILD=69,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -1243,7 +1257,8 @@ const soundIcon=()=>{
 };
 $('snd').onclick=()=>{sound=!sound;soundIcon();beep(2)};
 const screen=$('screen'),card=$('card');
-function show(html){screen.classList.remove('menu','help');card.innerHTML=html;screen.hidden=false}
+let leave=null;
+function show(html){if(leave){const f=leave;leave=null;f()}screen.classList.remove('menu','help');card.innerHTML=html;screen.hidden=false}
 const tap=(id,fn)=>$(id).onclick=fn;
 let turnIn=8,freeze=0,combo=0,extra=null;
 function reset(m){
@@ -1294,7 +1309,7 @@ function start(m){
   const k=old&&old.mode,v=k==='survival'?old.moves:old&&old.score;
   if(!isDaily(m)&&(k==='endless'||k==='survival')&&!old.over&&!old.tainted&&v){bests[k]=[...(bests[k]||[]),v].sort((a,b)=>b-a).slice(0,5);try{localStorage.glintBests=JSON.stringify(bests)}catch(e){}post(k,v,old.level)}
   reset(m);day=isDaily(m)?dayKey():'';rs=seedOf(m==='pro'?day+'pro':day);
-  endCoach();fresh();draw();clearLog();screen.hidden=true;hud();save();played(false);
+  leave?.();leave=null;endCoach();fresh();draw();clearLog();screen.hidden=true;hud();save();played(false);
   if(!taught)startCoach();else say('Good luck!');
 }
 function loadState(s){
@@ -1372,12 +1387,12 @@ async function highScores(m='daily'){
 }
 function menu(){
   const r=read('glint'),resume=r&&!r.over&&MODES[r.mode]&&r.mode!=='moves'&&(r.moves>0||r.mode==='endless');
-  const st=streakNow(),half=(m,label,desc)=>{const d=todays(m);return `<button class="daily${d&&!d.over?' live':''}" id="go_${m}">${d&&!d.over?'Resume ':''}${label}<small>${d?(d.over?'Best today: '+(dailyBest(m)?.score??d.score):'In progress'):desc}</small></button>`};
-  show('<h2>Glint</h2>'+`<p class="dhead">Daily Challenge · 30 moves${st?' · '+st+' day streak':''}</p><div class="duo">${half('daily','Basic','Learn as you go')}${half('pro','Pro','Every block from the start')}</div>`+
+  const half=(m,label)=>{const d=todays(m),on=d&&!d.over;return `<button class="daily${on?' live':''}" id="go_${m}">${on?'Resume ':''}${label}</button>`};
+  show('<h2>Glint</h2>'+`<div class="daybox"><p class="dhead">Daily Challenge</p><div class="duo">${half('daily','Basic')}${half('pro','Pro')}</div></div>`+
     // one button per mode: the one with a game in progress turns into its resume button
     Object.entries(MODES).filter(([k])=>!isDaily(k)&&k!=='moves').map(([k,m])=>resume&&k===r.mode
-      ?`<button id="resume"${r.moves?' class="live"':''}>${r.moves?'Resume ':''}${m.name}<small>${r.moves?'Your game in progress':m.desc}</small></button>`
-      :`<button id="go_${k}">${m.name}<small>${m.desc}${topOf(k)?' Best: '+topOf(k)+unit(k):''}</small></button>`).join('')+
+      ?`<button class="mode${r.moves?' live':''}" id="resume">${r.moves?'Resume ':''}${m.name}</button>`
+      :`<button class="mode" id="go_${k}">${m.name}</button>`).join('')+
     `<div id="mbar">${WEB?'<a id="hubback" href="/" aria-label="froobaloo.com"><img src="/favicon.svg" alt=""></a>':''}<button id="high">High scores</button><button id="coll">Collection</button><button id="msnd" aria-label="Sound"></button><button id="mgear" aria-label="Settings">${$('gear').innerHTML}</button></div>`);
   soundIcon();tap('msnd',()=>{sound=!sound;try{localStorage.glintSound=sound?'1':'0'}catch(e){}soundIcon();beep(2)});
   tap('mgear',()=>settings(menu));
@@ -1428,28 +1443,30 @@ async function share(){
   try{await navigator.clipboard.writeText(text);b.textContent='Copied';return}catch(e){}
   if(!$('manual')){const t=document.createElement('textarea');t.id='manual';t.value=text;t.readOnly=true;b.after(t);t.select();b.textContent='Copy the text below'}
 }
+// color just the figures in a line of text
+const nums=t=>String(t).replace(/\d[\d,]*/g,'<b>$&</b>');
+addEventListener('pagehide',()=>leave?.());
+document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='hidden')leave?.()});
 function endScreen(){
   const v=rank(),short=Math.max(0,goal()-(score-base)),st=streakNow(),daily=isDaily();
   show(`<h2>${MODES[mode].name}<br>game over</h2><div class="score">${v}${unit(mode)}</div>
-<p class="near">You were ${short} points from stage ${level+1}</p><p>${lastLine}</p>
+<p>${nums(lastLine)}</p><p class="near">You were <b>${short}</b> points from stage <b>${level+1}</b></p>
 <table><tr><td>Stage reached</td><td>${level}</td></tr><tr><td>Tiles broken</td><td>${cleared}</td></tr><tr><td>Biggest move</td><td>${bigMove} points</td></tr><tr><td>Highest combo</td><td>${bestChain>1?'+'+bestChain:'None'}</td></tr><tr><td>Countdowns stopped</td><td>${defused}</td></tr><tr><td>Hints</td><td>${hints}${spent?' (-'+spent+')':''}</td></tr>${daily&&st?`<tr><td>Daily streak</td><td>${st}</td></tr>`:''}</table>
-${!tainted&&(mode!=='pro'||PRO_SHARED)?`<p id="inote">${daily?'Your best try goes':'Add your score'} on the high scores</p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"><button id="isave">Save</button></div>`:''}
+${!tainted&&(mode!=='pro'||PRO_SHARED)?`<p id="inote">${daily?'Your best try':'Your score'} saves to the high scores when you leave</p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"></div>`:''}
 <button class="main" id="share">Share result</button><button id="again">Play again</button>${mode==='daily'&&!WEB?'<button id="lead">Top scores</button>':''}<button id="modes">Menu</button>`);
-  tap('share',share);tap('modes',menu);
+  leave=null;tap('share',()=>{leave?.();share()});tap('modes',menu);
   const ini=$('ini');
   if(ini){
     ini.value=initials();
     ini.oninput=()=>ini.value=clean(ini.value);
-    const keep=async()=>{
-      const v=clean(ini.value),note=$('inote');
-      if(!v){note.textContent='Type at least one letter';return}
-      try{localStorage.glintName=v}catch(e){}myName=v;ini.blur();
-      note.textContent='Saving...';
-      const b=daily?dailyBest(mode):null;
-      const ok=await post(mode,b?b.score:rank(),b?b.level:level,b?b.day:dayKey());
-      note.textContent=ok?'Saved as '+v:'Could not save. Try again in a moment.';
+    const m=mode,b=daily?dailyBest(mode):null,score=b?b.score:rank(),stage=b?b.level:level,date=b?b.day:dayKey();
+    let sent='';
+    leave=()=>{
+      const v=clean(ini.value);if(!v||v===sent)return;
+      sent=v;try{localStorage.glintName=v}catch(e){}myName=v;
+      post(m,score,stage,date).then(ok=>{if(!ok)sent=''});
     };
-    tap('isave',keep);ini.onkeydown=e=>{if(e.key==='Enter')keep()};
+    ini.onkeydown=e=>{if(e.key==='Enter')ini.blur()};ini.onblur=()=>leave?.();
   }
   tap('again',()=>start(mode));if(mode==='daily'&&!WEB)tap('lead',()=>leaderboard(endScreen));
 }
