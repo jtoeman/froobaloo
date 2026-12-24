@@ -289,7 +289,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=98,START=5;
+const BUILD=99,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -725,13 +725,24 @@ function say(text,pts='',cls='',color=''){
 let newTurn=false;
 const wipe=()=>newTurn=true,clearLog=()=>{$('msg').innerHTML='';newTurn=false};
 let cheered=-9,beaten=false,burstTimer;
+// over a level card with something to read, the burst sits below the words, smaller if need be
+function placeBurst(){
+  const d=$('burst');if(!d)return;
+  d.style.top=d.style.scale=d.style.visibility='';
+  const read=!screen.hidden&&card.querySelector('.new,.unlock')?[...card.querySelectorAll('h2,.sub,.new')].pop():null;
+  if(!read)return;
+  const from=read.getBoundingClientRect().bottom,free=innerHeight-from;
+  // no room at all: stay out of the way, the sound still plays
+  if(free<90){d.style.visibility='hidden';return}
+  d.style.top=(from+free/2)+'px';d.style.scale=Math.min(1,free/(d.offsetWidth*1.08));
+}
 // one at a time, so a later one waits its turn; "now" takes the screen at once
 let burstQueue=[];
 function burst(text,ms=1300,now){
   if(now){burstQueue=[];$('burst')?.remove();clearTimeout(burstTimer)}
   else if($('burst')){burstQueue.push([text,ms]);return}
   const d=document.createElement('div');d.id='burst';if(text.length>20)d.className='long';else if(text.length>5&&!text.includes('<'))d.className='word';d.setAttribute('role','status');d.innerHTML='<span>'+text+'</span>';d.style.animationDuration=ms+'ms';
-  document.body.appendChild(d);burstTimer=setTimeout(()=>{d.remove();if(burstQueue.length)burst(...burstQueue.shift())},ms);sfx('win');
+  document.body.appendChild(d);placeBurst();burstTimer=setTimeout(()=>{d.remove();if(burstQueue.length)burst(...burstQueue.shift())},ms);sfx('win');
 }
 // bigger moves draw from the louder list; each word comes round once before any repeats
 const PRAISE=[['NICE!','SWEET!','RAD!','BOOM!','HUGE!','SLICK!','YES!'],['WOW!','AWESOME!','EPIC!','OMG!','UNREAL!','INSANE!','LEGENDARY!']];
@@ -1316,6 +1327,7 @@ function levelModal(oldTier){
     (gift?`<div class="gift"><p style="visibility:hidden">Bonus for you</p><span class="ico">${art(spec({s:gift.s}))}</span><b>${POWERS[gift.s][0]}</b>${extra?`<small>Plus a ${POWERS[extra.s][0]}</small>`:''}</div>`:''));
   const shows=add.map(a=>a[0]);
   card.querySelectorAll('.demo').forEach((box,i)=>play(box,shows[i]));
+  placeBurst();
   tap('next',flyStar);
 }
 async function tickEvents(notes){
