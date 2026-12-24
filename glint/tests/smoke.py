@@ -1,5 +1,5 @@
 # Run from the repo root: python3 glint/tests/smoke.py   (needs playwright with chromium)
-import subprocess,sys,time,pathlib,importlib.util
+import json,subprocess,sys,time,pathlib,importlib.util
 from playwright.sync_api import sync_playwright
 root=pathlib.Path(__file__).resolve().parents[2]
 spec=importlib.util.spec_from_file_location('build',root/'glint/build.py');build=importlib.util.module_from_spec(spec);spec.loader.exec_module(build)
@@ -16,7 +16,7 @@ try:
         print('--',kind);errs=[]
         pg=b.new_page(viewport={'width':390,'height':700});pg.on('pageerror',lambda e:errs.append(str(e)))
         pg.add_init_script("localStorage.setItem('froobaloo.consent','no');localStorage.glintTaught='1';localStorage.glintFurthest='50'")
-        pg.route('**/kit/**',lambda r:r.fulfill(status=200,body=''));pg.route('**/*supabase*/**',lambda r:r.abort());pg.route('**/fonts.g*/**',lambda r:r.abort())
+        pg.route('**/kit/**',lambda r:r.fulfill(status=200,body=''));pg.route('**/*supabase*/**',lambda r:r.fulfill(status=200,content_type='application/json',body=json.dumps([{'name':chr(65+i)*3,'score':2000-i*100,'me':False} for i in range(10)])) if r.request.url.endswith('glint_top') else r.fulfill(status=204,body=''));pg.route('**/fonts.g*/**',lambda r:r.abort())
         if kind=='artifact':
             pg.route('**/glint/',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body='<!DOCTYPE html>'+build.build('artifact')))
         pg.goto('http://localhost:8932/glint/');pg.wait_for_timeout(1200)
@@ -28,7 +28,9 @@ try:
         for m in ('daily','pro','endless','survival','timed'):
             pg.evaluate("m=>highScores(m)",m);pg.wait_for_timeout(300)
             rows=pg.eval_on_selector_all('#ltable tr','r=>r.map(x=>x.cells[1].textContent.split(" ")[0])')
-            check(len(rows)==10 and sum(r.endswith('37') for r in rows)>=2,f'{m} top ten {rows}')
+            note=pg.inner_text('#lstat')
+            if kind=='web': check(len(rows)==10 and note in ('Today','All time'),f'{m} table comes from the database {rows}')
+            else: check(not rows and 'froobaloo.com' in note,f'{m}: no local table in the artifact')
         for level,want in ((30,2),(46,3)):
             for ev in ('virus','rad','virus2','rad2'):
                 n=pg.evaluate("""([lvl,ev])=>{start('endless');level=lvl;const g=plain()[20][0];g.ev=ev;g.fuse=1;g.hp=hard(g)?2:1;return infect(g)}""",[level,ev])
@@ -39,7 +41,7 @@ try:
         pg.evaluate("menu()");pg.click('#go_daily');pg.wait_for_timeout(300)
         t=pg.inner_text('#card').lower()
         check('try again' in t and 'game over' not in t,'coming back: summary with Try again')
-        check('top score' in t and pg.locator('#ini').count()==0,'summary: distance to the top, no initials')
+        check(('top score' in t)==(kind=='web') and pg.locator('#ini').count()==0,'summary: distance to the top only when the table is known, no initials')
         cls=lambda:pg.evaluate("[$('again').classList.contains('main'),$('share').classList.contains('main')]")
         check(cls()==[True,False],'summary: Try again is the highlighted button')
         pg.evaluate("endScreen()");check(cls()==[False,True],'right after a game: Share is highlighted')
@@ -58,6 +60,11 @@ try:
         with pg.expect_navigation(): pg.click('#wipeyes')
         pg.wait_for_timeout(800)
         check(pg.evaluate("!window.__old&&!window.__left.length"),'reset: wipes and reloads '+str(pg.evaluate("window.__left")))
+        if kind=='web':
+            pg.route('**/*supabase*/**',lambda r:r.abort());pg.reload();pg.wait_for_timeout(1200);pg.evaluate("highScores('endless')");pg.wait_for_timeout(500)
+            check(pg.locator('#ltable tr').count()==0 and 'connection' in pg.inner_text('#lstat'),'offline: no table, asks for a connection')
+            check(pg.evaluate("(()=>{start('endless');return $('best').textContent})()")=='-','offline: no high score in the header')
+            check(pg.evaluate("localStorage.glintBests===undefined"),'no high scores kept on the device')
         check(not errs,f'no page errors {errs}')
         if kind=='web': pg.evaluate("highScores('daily')");pg.wait_for_timeout(300);pg.screenshot(path='/tmp/glint-hs.png')
         pg.close()

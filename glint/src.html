@@ -278,7 +278,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=83,START=5;
+const BUILD=84,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -293,8 +293,7 @@ function R(){
 const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const seedOf=k=>[...'glint'+k].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261)|0;
 let hints=0,spent=0,hintedAt=-1,bestChain=1,bigMove=0,strip=[],moveChain=1;
-let fired=0,defused=0,tier=START,moves=0,cleared=0,G=[],score=0,level=1,base=0,best=0,busy=false,sel=null,sound=false,ac,nextId=1;
-try{best=+localStorage.glintBest||0}catch(e){}
+let fired=0,defused=0,tier=START,moves=0,cleared=0,G=[],score=0,level=1,base=0,busy=false,sel=null,sound=false,ac,nextId=1;
 const goal=()=>550+level*275;
 const rnd=()=>R()*6|0;
 // hits needed: 1..tier, weighted toward the low end
@@ -714,28 +713,33 @@ const MODES={
   timed:{name:'Countdown',desc:'Top score in 90 seconds',limit:90,label:'seconds'}};
 // each hint in a run costs one base price more than the last
 const hintCost=()=>25*(hints+1);
-let left=0,over=false,tainted=false,bests={};
-try{bests=JSON.parse(localStorage.glintBests)||{}}catch(e){}
-if(!bests.endless&&best)bests.endless=[best];
+let left=0,over=false,tainted=false;
+// older builds kept their own high scores on the device; the database is the only record now
+try{localStorage.removeItem('glintBests');localStorage.removeItem('glintBest')}catch(e){}
 try{sound=localStorage.glintSound==='1'}catch(e){}
 const rank=()=>mode==='survival'?moves:score;
 const unit=m=>m==='survival'?' moves':'';
-const topOf=m=>bests[m]?.[0]||0;
-// today's best from everyone who saved a score, refreshed at most once a minute
-const tops={};
-function todayTop(){
-  const m=mode,key=m+dayKey(),t=tops[key]||(tops[key]={score:0,at:0});
-  if(WEB&&Date.now()-t.at>60000){
-    t.at=Date.now();
-    rpc('glint_top',{p_mode:m,p_day:dayKey(),p_device:scoreId()}).then(rows=>{t.score=Math.max(0,...rows.map(x=>Number(x.score)||0));if(mode===m)hud()}).catch(()=>{});
-  }
-  return Math.max(t.score,houseScores(m)[0].score);
+// the tables live in the database. Nothing here is made up or kept between visits;
+// a table is null until it has been read, and stays that way offline
+const tables={};
+const tableKey=m=>isDaily(m)?m+dayKey():m;
+const table=m=>tables[tableKey(m)]||(tables[tableKey(m)]={rows:null,at:0});
+async function readTable(m){
+  const t=table(m);t.at=Date.now();
+  t.rows=await rpc('glint_top',{p_mode:m,p_day:dayKey(),p_device:scoreId()});
+  return t.rows;
+}
+// the score to beat, or null if not known; refreshed at most once a minute
+function topScore(m){
+  const t=table(m);
+  if(WEB&&Date.now()-t.at>60000)readTable(m).then(()=>{if(mode===m)hud()}).catch(()=>{});
+  return t.rows?Math.max(0,...t.rows.map(x=>Number(x.score)||0)):null;
 }
 function hud(){
   stuckGlow();board.classList.toggle('frozen',freeze>0);
-  best=Math.max(topOf(mode),tainted?0:rank());
+  const top=topScore(mode);
   $('big').textContent=score;$('restart').hidden=mode!=='endless'&&mode!=='survival'&&mode!=='timed';$('hint').textContent=hintedAt===moves?'Hint':'Hint (-'+hintCost()+')';
-  $('score').textContent=score;$('best').textContent=isDaily()?Math.max(todayTop(),best):best;$('bestname').textContent=isDaily()&&WEB?'TOP TODAY':'HI-SCORE';$('lvl').textContent=level;
+  $('score').textContent=score;$('best').textContent=top===null?'-':Math.max(top,tainted?0:rank());$('bestname').textContent=isDaily()?'TOP TODAY':'HI-SCORE';$('lvl').textContent=level;
   $('leftbox').style.display=mode==='endless'||mode==='survival'||isDaily()?'none':'';
   $('leftname').textContent=MODES[mode].label;$('left').textContent=Math.max(0,Math.ceil(left));
   // the daily bar is its moves, one block each; elsewhere it fills toward the next level
@@ -1345,7 +1349,7 @@ async function after(before,startScore){
   if(gain){left+=gain;say('Countdown bonus','+'+gain+u,'big')}
   if(cost){left-=cost;say('Penalty','-'+cost+u,'bad')}
   if(n)say('<b>Move total: '+n+' broken</b>','+'+Math.max(0,score-startScore));
-  bigMove=Math.max(bigMove,score-startScore);strip.push(n);cheer(n,score-startScore,moveChain,topOf(mode));
+  bigMove=Math.max(bigMove,score-startScore);strip.push(n);cheer(n,score-startScore,moveChain,topScore(mode));
   const oldTier=score-base>=goal()?levelUp():null;
   const blocked=!findMove(),done=blocked&&mode==='survival';
   if(blocked&&!done){say('No moves left. Fresh board');await wait(700);fresh();draw()}
@@ -1485,7 +1489,7 @@ function start(m){
   // an unfinished endless run still counts when you start something else
   const old=read('glint');
   const k=old&&old.mode,v=k==='survival'?old.moves:old&&old.score;
-  if(!isDaily(m)&&(k==='endless'||k==='survival')&&!old.over&&!old.tainted&&v){const id=old.run;bests[k]=[...(bests[k]||[]),v].sort((a,b)=>b-a).slice(0,5);try{localStorage.glintBests=JSON.stringify(bests)}catch(e){}post(k,v,old.level,undefined,id)}
+  if(!isDaily(m)&&(k==='endless'||k==='survival')&&!old.over&&!old.tainted&&v){const id=old.run;post(k,v,old.level,undefined,id)}
   reset(m);day=isDaily(m)?dayKey():'';rs=seedOf(m==='pro'?day+'pro':day);
   leave?.();leave=null;endCoach();fresh();draw();clearLog();screen.hidden=true;hud();save();played(false);
   if(!taught)startCoach();else say('Good luck!');
@@ -1504,7 +1508,7 @@ function loadState(s){
     return g;
   }));
   rs=s.rs||0; // set after building tiles, which draws from the stream
-  beaten=score>topOf(mode);
+  beaten=topScore(mode)!==null&&score>topScore(mode);
   draw();clearLog();hud();
 }
 const todays=(m='daily')=>{const d=read(dayStore(m));return d&&d.day===dayKey()?d:null};
@@ -1550,33 +1554,28 @@ function collection(){
     b.scrollIntoView({block:'nearest',behavior:'smooth'});
   });
 }
-// everyone's top ten, with this device's best underneath
+// everyone's top ten, straight from the database
 let asked=0;
 async function highScores(m='daily'){
   track('Screen Viewed',{screen:'high_scores',mode:m});
-  const mine=m==='pro'?dailyBest('pro')?.score:(bests[m]||[])[0],live=read('glint'),me=++asked;
+  const live=read('glint'),me=++asked;
   show('<h2>High scores</h2><div id="tabs">'+Object.entries(MODES).map(([k])=>`<button data-m="${k}"${k===m?' class="on"':''} style="flex:1;width:auto">${{daily:'Basic',pro:'Pro',endless:'Endless',survival:'Survive',timed:'Timed'}[k]}</button>`).join('')+'</div>'+
-    `<p id="lstat"></p><table id="ltable" style="min-height:0"></table>`+(mine?`<p>Your best on this device: ${mine}${unit(m)}</p>`:'')+'<button class="main" id="hback">Back</button>');
+    `<p id="lstat"></p><table id="ltable" style="min-height:330px"></table>`+'<button class="main" id="hback">Back</button>');
   screen.classList.add('help');
   card.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>highScores(b.dataset.m));
   tap('hback',menu);
-  const fill=(real,note)=>{
-    const table=$('ltable');if(me!==asked||!table)return;
-    table.innerHTML='';
-    topTen(m,real).forEach((x,i)=>{const tr=table.insertRow();if(x.me)tr.className='me';[`${i+1}. ${clean(x.name)||'???'}`,`${Number(x.score)||0}${unit(m)}`].forEach(t=>tr.insertCell().textContent=t)});
-    $('lstat').textContent=note;
-  };
-  const when=isDaily(m)?'Today':'All time';
-  fill([],when);
+  const note=text=>{if(me===asked&&$('ltable'))$('lstat').textContent=text};
+  if(!WEB){note('High scores are on froobaloo.com/glint');return}
+  note('Loading...');
   try{
-    // post what this device already has, so a run in progress counts
+    // send what this device is still holding, so a run in progress counts
     if(isDaily(m)){const b=dailyBest(m);if(b)await post(m,b.score,b.level,b.day)}
     else if(live&&live.mode===m&&!live.tainted)await post(m,m==='survival'?live.moves:live.score,live.level,undefined,live.run);
-    fill(await rpc('glint_top',{p_mode:m,p_day:dayKey(),p_device:scoreId()}),when);
-  }catch(e){
-    // offline, or the artifact: show this device's best among the built-in scores
-    fill((isDaily(m)?(mine?[mine]:[]):bests[m]||[]).map(score=>({name:myName||'AAA',score,me:true})),when);
-  }
+    const rows=await readTable(m),list=$('ltable');
+    if(me!==asked||!list)return;
+    rows.forEach((x,i)=>{const tr=list.insertRow();if(x.me)tr.className='me';[`${i+1}. ${clean(x.name)||'???'}`,`${Number(x.score)||0}${unit(m)}`].forEach(t=>tr.insertCell().textContent=t)});
+    note(isDaily(m)?'Today':'All time');
+  }catch(e){note('High scores need a connection')}
 }
 
 function menu(){
@@ -1604,13 +1603,6 @@ function menu(){
     loadState(t);if(t.over){endScreen(true)}else{screen.hidden=true;played(true)}
   }));
 }
-// add this run to the top five for its mode
-function record(){
-  const v=rank();
-  if(tainted||!v)return;
-  bests[mode]=[...(bests[mode]||[]),v].sort((a,b)=>b-a).slice(0,5);
-  try{localStorage.glintBests=JSON.stringify(bests)}catch(e){}
-}
 let lastLine='';
 function gameOver(){
   clearLog();
@@ -1619,9 +1611,9 @@ function gameOver(){
 }
 function finish(){
   if(over)return;
-  const old=topOf(mode),v=rank(),prior=isDaily()?dailyBest(mode)?.score||0:0;over=true;record();save();
+  const top=topScore(mode),v=rank(),prior=isDaily()?dailyBest(mode)?.score||0:0;over=true;save();
   if(isDaily())window.Froobaloo?.markPlayed('glint');
-  lastLine=tainted?'Test run (debug buttons used), not saved':v>old?'New best!':v===old?'Tied your best':`${old-v}${unit(mode)||' points'} short of your best`;
+  lastLine=tainted?'Test run (debug buttons used), not saved':top===null?'':v>top?'New top score!':v===top?'Tied the top score':`${top-v}${unit(mode)||' points'} behind the top score`;
   if(isDaily()){
     if(tainted){try{localStorage.removeItem(slot())}catch(e){}}
     else{const k=read('glintStreak'),y=new Date();y.setDate(y.getDate()-1);
@@ -1654,11 +1646,11 @@ function endScreen(back){
     return d?you+(best>rank()?' is ':' are ')+d+' points behind today\'s top score':(best>rank()?'Your best today, '+best+', is':'You have')+' today\'s top score'};
   const v=rank(),short=Math.max(0,goal()-(score-base)),st=streakNow(),daily=isDaily();
   show(`<h2>${MODES[mode].name}<br>${back?'today':'game over'}</h2><div class="score">${v}${unit(mode)}</div>
-${back?`<p id="gap">${nums(gapText(todayTop()))}</p>`:`<p>${nums(lastLine)}</p><p class="near">You were <b>${short}</b> points from stage <b>${level+1}</b></p>`}
+${back?`<p id="gap">${topScore(mode)===null?'':nums(gapText(topScore(mode)))}</p>`:`<p>${nums(lastLine)}</p><p class="near">You were <b>${short}</b> points from stage <b>${level+1}</b></p>`}
 <table><tr><td>Stage reached</td><td>${level}</td></tr><tr><td>Tiles broken</td><td>${cleared}</td></tr><tr><td>Biggest move</td><td>${bigMove} points</td></tr><tr><td>Highest combo</td><td>${bestChain>1?'+'+bestChain:'None'}</td></tr><tr><td>Countdowns stopped</td><td>${defused}</td></tr><tr><td>Hints</td><td>${hints}${spent?' (-'+spent+')':''}</td></tr>${daily&&st?`<tr><td>Daily streak</td><td>${st}</td></tr>`:''}</table>
 ${!tainted&&!back?`<p id="inote"></p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"></div>`:''}
 <button${back?'':' class="main"'} id="share">Share result</button><div class="pair"><button${back?' class="main"':''} id="again">${back?'Try again':'Play again'}</button><button id="modes">Menu</button></div>`);
-  if(back&&WEB){const m=mode;rpc('glint_top',{p_mode:m,p_day:dayKey(),p_device:scoreId()}).then(rows=>{const e=$('gap');if(e&&mode===m)e.innerHTML=nums(gapText(Math.max(todayTop(),...rows.map(x=>Number(x.score)||0))))}).catch(()=>{})}
+  if(back&&WEB){const m=mode;readTable(m).then(()=>{const e=$('gap');if(e&&mode===m)e.innerHTML=nums(gapText(topScore(m)))}).catch(()=>{})}
   leave=null;tap('share',()=>{leave?.();share()});tap('modes',menu);
   const ini=$('ini');
   if(ini){
@@ -1680,29 +1672,11 @@ ${!tainted&&!back?`<p id="inote"></p><div class="initials"><input id="ini" maxle
 async function cheerBoard(){
   const m=mode,v=rank(),btn=$('again');
   if(!v||(isDaily(m)&&v<(dailyBest(m)?.score||0)))return;
-  let real=[];
-  try{real=await rpc('glint_top',{p_mode:m,p_day:dayKey(),p_device:scoreId()})}catch(e){}
-  const last=topTen(m,real)[9];
-  if($('again')===btn&&!screen.hidden&&v>=(Number(last?.score)||0))burst('TOP<br>TEN!');
+  let rows;
+  try{rows=await readTable(m)}catch(e){return}
+  if($('again')===btn&&!screen.hidden&&(rows.length<10||v>=Number(rows[9].score)))burst('TOP<br>TEN!');
 }
-// Built-in scores keep every table at ten rows. The two ending in 37 are on purpose.
-const HOUSE_NAMES=Array.from('ABCDEFGHIJ',c=>c.repeat(3));
-const HOUSE={daily:[3000,22000],pro:[6000,45000],endless:[5000,60000],survival:[25,190],timed:[3000,22000]};
-function houseScores(m){
-  let n=seedOf('house'+m+(isDaily(m)?dayKey():''))>>>0;
-  const rnd=()=>(n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296;
-  const [lo,hi]=HOUSE[m];
-  const rows=Array.from({length:10},(_,i)=>{
-    let v=lo+(hi-lo)*Math.pow((9-i+rnd()*.8)/9.8,1.6);
-    if(i===3||i===7)v=m==='survival'?(i===3?137:37):Math.floor(v/100)*100+37;
-    else v=m==='survival'?Math.round(v):Math.round(v/10)*10;
-    return {score:v};
-  });
-  // AAA holds the best of them, then BBB and so on down
-  return rows.sort((a,b)=>b.score-a.score).map((r,i)=>({name:HOUSE_NAMES[i],...r}));
-}
-const topTen=(m,rows)=>[...rows,...houseScores(m)].sort((a,b)=>b.score-a.score).slice(0,10);
-// web high scores, shared through the Froobaloo database. Nothing is sent until the player saves initials.
+// high scores, shared through the Froobaloo database
 const SB='https://cssfrrckhsdilapzkaev.supabase.co/rest/v1/rpc/',SB_KEY='sb_publishable_Ik5gOL7FKCwdX_P9dSaADg_xOV5Z-Iy';
 function newId(){return window.crypto?.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16))}
 function scoreId(){
@@ -1718,7 +1692,7 @@ async function rpc(fn,body){
 }
 async function post(m,score,stage,d,id){
   if(!(score>0))return false;
-  try{await rpc('glint_submit',{p_device:scoreId(),p_mode:m,p_day:d||dayKey(),p_name:myName||'AAA',p_score:score,p_stage:stage||1,...(RUN_ROWS?{p_run:id||NO_RUN}:{})});return true}catch(e){return false}
+  try{await rpc('glint_submit',{p_device:scoreId(),p_mode:m,p_day:d||dayKey(),p_name:myName||'AAA',p_score:score,p_stage:stage||1,...(RUN_ROWS?{p_run:id||NO_RUN}:{})});table(m).at=0;return true}catch(e){return false}
 }
 var NO_RUN='00000000-0000-0000-0000-000000000000';
 // the score table holds one row per run; dailies still keep one per player
