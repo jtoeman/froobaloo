@@ -68,6 +68,7 @@ h1{margin:0 0 6px;font-size:22px;letter-spacing:6px;text-align:center}
 .g.hint svg{animation:wob .5s ease-in-out 4 alternate}
 .g.stuck{z-index:3}.g.stuck svg{animation:stuck .7s ease-in-out infinite alternate;overflow:visible}
 @keyframes stuck{from{scale:1;filter:drop-shadow(0 0 2px #fff)}to{scale:1.1;filter:drop-shadow(0 0 10px #ffe14d) drop-shadow(0 0 5px #fff)}}
+.g.stuck.hint svg{animation:wob .5s ease-in-out 4 alternate}
 .g.pop{opacity:0;scale:1.5}
 .g.firing{z-index:4}.g.firing>svg{animation:firing .38s ease-in-out infinite alternate;overflow:visible}
 @keyframes firing{from{scale:1.05;filter:brightness(1.2) drop-shadow(0 0 3px #fff)}to{scale:1.45;filter:brightness(1.5) drop-shadow(0 0 9px #fff) drop-shadow(0 0 4px #fff)}}
@@ -292,7 +293,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=91,START=5;
+const BUILD=92,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -591,6 +592,20 @@ function stuckGlow(){
   G.forEach(row=>row.forEach(g=>g.el.classList.toggle('stuck',!over&&!plain&&usable.has(g))));
 }
 function findMove(){
+  return plainMove()||powerMove();
+}
+function plainMove(){
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++)for(const [dr,dc] of [[0,1],[1,0]]){
+    const a=[r,c],b=[r+dr,c+dc];
+    if(b[0]>=N||b[1]>=N)continue;
+    const A=G[r][c],B=G[b[0]][b[1]];
+    if(isPower(A)||isPower(B)||fixed(A)||fixed(B)||!arrowOk(a,b)||inLine(a,b))continue;
+    A.dirty=B.dirty=true;swapData(a,b);const ok=runs().length;swapData(a,b);A.dirty=B.dirty=false;
+    if(ok)return [a,b];
+  }
+  return null;
+}
+function powerMove(){
   for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(isTap(G[r][c]))return [[r,c],[r,c]];
   for(let r=0;r<N;r++)for(let c=0;c<N;c++)for(const [dr,dc] of [[0,1],[1,0]]){
     const a=[r,c],b=[r+dr,c+dc];
@@ -1482,6 +1497,16 @@ $('hint').onclick=()=>{
     hints++;hintedAt=moves;wipe();say('Hint','-'+cost,'bad');hud();save();
   }
   m.forEach(([r,c])=>{const e=G[r][c].el;e.classList.remove('hint');e.offsetWidth;e.classList.add('hint')});
+  if(!plainMove()){
+    // say which power-up and what to do with it
+    const g=m.map(([r,c])=>G[r][c]).find(isPower);
+    if(g)say('No swaps left. '+(isTap(g)?'Tap the ':'Swipe the ')+POWERS[g.s][0],'','big');
+    else{
+      // the swap leans on a wild that stays where it is, so shake that too
+      const w=G.flat().find(x=>x.s==='wild');
+      if(w){w.el.classList.remove('hint');w.el.offsetWidth;w.el.classList.add('hint');say('No swaps left without the Wild. Make this one','','big')}
+    }
+  }
 };
 const soundIcon=()=>{
   const icon='<svg width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 6h3l5-4v14l-5-4H2z" fill="currentColor"/><path d="'+((sound||music)?'M13 6q2 3 0 6M15.5 3.5q4 5.5 0 11':'M13 6.5l5 5M18 6.5l-5 5')+'"/></svg>';
