@@ -187,7 +187,7 @@ nav button[hidden]{display:none}
 nav button{flex:1;min-width:0}
 nav #help{border-color:#ff3fae;box-shadow:0 0 10px #ff3fae}
 #screen{background:#1b0833f7;overflow-y:auto}
-#card{margin:auto}
+#card{margin:auto}#screen.help #card{margin-top:0}
 #card h2{font:400 15px/1.6 var(--arc);color:#ffe14d}
 #card .score{font:400 34px/1.4 var(--arc);color:#ffe14d;text-shadow:3px 3px 0 #ff2e9a}
 #card button.main{background:#ff3fae;color:#1b0833;box-shadow:0 0 12px #ff3fae}
@@ -228,7 +228,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=56,START=5;
+const BUILD=58,START=5;
 let mode='endless',day='',rs=0;
 // the daily board draws from a seeded stream so everyone gets the same tiles
 function R(){
@@ -241,7 +241,7 @@ const seedOf=k=>[...'glint'+k].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),1677761
 let hints=0,spent=0,hintedAt=-1,bestChain=1,bigMove=0,strip=[],moveChain=1;
 let fired=0,defused=0,tier=START,tierLevels=0,moves=0,dealt=0,cleared=0,G=[],score=0,level=1,base=0,best=0,busy=false,sel=null,sound=false,ac,nextId=1;
 try{best=+localStorage.glintBest||0}catch(e){}
-const goal=()=>500+level*250;
+const goal=()=>550+level*275;
 const rnd=()=>R()*6|0;
 // hits needed: 1..tier, weighted toward the low end
 const rollHp=()=>1+Math.floor(Math.pow(R(),2)*tier);
@@ -1142,7 +1142,7 @@ const soundIcon=()=>{
 };
 $('snd').onclick=()=>{sound=!sound;soundIcon();beep(2)};
 const screen=$('screen'),card=$('card');
-function show(html){screen.classList.remove('menu');card.innerHTML=html;screen.hidden=false}
+function show(html){screen.classList.remove('menu','help');card.innerHTML=html;screen.hidden=false}
 const tap=(id,fn)=>$(id).onclick=fn;
 let turnIn=8,freeze=0,combo=0,extra=null;
 function reset(m){
@@ -1157,7 +1157,7 @@ function endCoach(learned){
   if(coach)$('coach')?.remove();
   coach=null;$('finger')?.remove();
   if(G)G.forEach(r=>r.forEach(g=>g&&g.el&&g.el.classList.remove?.('dim','demo')));
-  if(learned){taught=true;track('Completed Tutorial',{style});try{localStorage.glintTaught='1'}catch(e){}}
+  if(learned){say('Good luck!');taught=true;track('Completed Tutorial',{style});try{localStorage.glintTaught='1'}catch(e){}}
 }
 // the picture and the one line that teach a match, shared with the help tab
 const lesson=t=>{
@@ -1184,7 +1184,7 @@ function startCoach(){
   coach={a:a.join(),b:b.join()};
   wipe();$('msg').innerHTML=`<div id="coach" role="status"><p>Swipe to make 3 in a row</p>
 ${lesson(A.t)}<button id="skip">Skip</button></div>`;
-  tap('skip',()=>{endCoach(true);clearLog()});
+  tap('skip',()=>{clearLog();endCoach(true)});
 }
 function start(m){
   keepBest(todays());
@@ -1194,7 +1194,7 @@ function start(m){
   if(m!=='daily'&&(k==='endless'||k==='survival')&&!old.over&&!old.tainted&&v){bests[k]=[...(bests[k]||[]),v].sort((a,b)=>b-a).slice(0,5);try{localStorage.glintBests=JSON.stringify(bests)}catch(e){}}
   reset(m);day=m==='daily'?dayKey():'';rs=seedOf(day);
   endCoach();fresh();draw();clearLog();screen.hidden=true;hud();save();played(false);
-  if(!taught)startCoach();
+  if(!taught)startCoach();else say('Good luck!');
 }
 function loadState(s){
   reset(MODES[s.mode]?s.mode:'endless');
@@ -1382,6 +1382,7 @@ function help(tab){
 ${body}<button class="main" id="shut">Got it</button>`);
   if(tab==='Tutorial')tap('showme',()=>{screen.hidden=true;startCoach()});
   HELP_TABS.forEach(k=>tap('tab_'+k,()=>help(k)));
+  screen.classList.add('help');screen.scrollTop=0;
   tap('shut',()=>screen.hidden=true);
 }
 // after an update the page reloads onto the menu, so say why
