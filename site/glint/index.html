@@ -228,7 +228,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=58,START=5;
+const BUILD=59,START=5;
 let mode='endless',day='',rs=0;
 // the daily board draws from a seeded stream so everyone gets the same tiles
 function R(){
@@ -972,7 +972,7 @@ function levelModal(oldTier){
   const arrives=Object.keys(POWER_AT).find(k=>POWER_AT[k]===level);
   const rise={endless:'you lose the points',moves:'it costs 2 moves and the points',daily:'it costs 2 moves and the points',survival:'you lose the points',timed:'it costs 10 seconds and the points'}[mode];
   const add=[],r=rules(level),was=rules(level-1),d=demos();
-  if(arrives)add.push([d.power(arrives),'New power-up: '+POWERS[arrives][0],POWERS[arrives][1]]);
+  if(arrives)add.push([d.power(arrives),POWERS[arrives][0],POWERS[arrives][1]]);
   if(level===2)add.push([d.shifter(),'Color shifters','A second color means the next hit turns it that color.']);
   if(level===BONUS_LEVEL)add.push([d.bonus(),'Bonus tiles','Match one before its countdown ends for double or triple points.']);
   if(level===SINK_LEVEL)add.push([d.sink(),'Anchor tiles','Match it before it sinks to the bottom row, or lose '+SINK_COST+' points.']);
@@ -986,15 +986,17 @@ function levelModal(oldTier){
   if(level===INF_LEVEL)add.push([d.inf(),'Infinity tiles','Matching never breaks one. Clear the tiles under it until it reaches the bottom: +'+INF_POINTS+'.']);
   if(level===TURN_LEVEL)add.push([d.turn(),'Spin tiles','Break one before its countdown ends, or the whole board turns.']);
   if(level===26)add.push([d.bigDemo(2,2),'2x2 blocks','Two tiles in any row or column it sits in, and four times the points.']);
+  const blocks=add.length; // anything after this is a tougher rule, not a new block
   if(r.max>was.max)add.push([d.ticking(r.max,r.fuse),r.max+' countdowns at once','More to keep an eye on.']);
   if(r.fuse<was.fuse)add.push([d.ticking(1,r.fuse),'Shorter countdowns','You now get '+r.fuse+' moves.']);
   if(tier>oldTier)add.push([d.tough(),'Tougher tiles','New tiles can take up to '+tier+' hits.']);
-  show(`<h2>Level ${level-1} complete</h2><p>${score} points</p><p class="sub">New in level ${level}</p>`+
+  show(`<h2>Level ${level-1} complete</h2>`+(add.length?`<p class="sub">${blocks?'New block unlocked!':'Harder now'}</p>`:'')+
     add.map(([,h,t])=>`<div class="new"><div><b>${h}</b><small>${t}</small></div><div class="demo" aria-hidden="true"></div></div>`).join('')+
     (starsHeld?`<p class="stars">${starsHeld} unused power-up${starsHeld>1?'s':''}: <b>+${starsHeld*STAR_POINTS}</b></p>`:'')+
     `<button class="main" id="next">Continue</button>`+
-    (gift?`<div class="gift"><p>Bonus for you</p><span class="ico">${art(spec({s:gift.s}))}</span><b>${POWERS[gift.s][0]}</b><small>${POWERS[gift.s][1]} Unused, it pays ${STAR_POINTS} at the end of each level.</small>${arrives?'':'<div class="demo" aria-hidden="true"></div>'}${extra?`<small>Plus a ${POWERS[extra.s][0]}</small>`:''}</div>`:''));
-  const shows=add.map(a=>a[0]);if(gift&&!arrives)shows.push(d.power(gift.s));
+    // a block is only explained the first time, up above; the gift just names it
+    (gift?`<div class="gift"><p>Bonus for you</p><span class="ico">${art(spec({s:gift.s}))}</span><b>${POWERS[gift.s][0]}</b>${extra?`<small>Plus a ${POWERS[extra.s][0]}</small>`:''}</div>`:''));
+  const shows=add.map(a=>a[0]);
   card.querySelectorAll('.demo').forEach((box,i)=>play(box,shows[i]));
   tap('next',flyStar);
 }
