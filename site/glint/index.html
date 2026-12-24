@@ -59,7 +59,13 @@ h1{margin:0 0 6px;font-size:22px;letter-spacing:6px;text-align:center}
 .g.sel svg{scale:.82;outline:3px solid #fff;border-radius:8px}
 .g.hit{scale:.8}
 .g.hint svg{animation:wob .5s ease-in-out 4 alternate}
-.g.pop{opacity:0;scale:1.5}.g.bigblock{z-index:1}
+.g.pop{opacity:0;scale:1.5}
+.g.firing{z-index:4}.g.firing>svg{animation:firing .38s ease-in-out infinite alternate;overflow:visible}
+@keyframes firing{from{scale:1.05;filter:brightness(1.2) drop-shadow(0 0 3px #fff)}to{scale:1.45;filter:brightness(1.5) drop-shadow(0 0 9px #fff) drop-shadow(0 0 4px #fff)}}
+#board.frozen{box-shadow:inset 0 0 0 3px #9fe3ff,0 0 14px #9fe3ff}
+.arr{animation:nudge-u 1.2s ease-in-out infinite}.arr.r{animation-name:nudge-r}.arr.d{animation-name:nudge-d}.arr.l{animation-name:nudge-l}
+@keyframes nudge-u{50%{translate:0 -1.5px}}@keyframes nudge-r{50%{translate:1.5px 0}}@keyframes nudge-d{50%{translate:0 1.5px}}@keyframes nudge-l{50%{translate:-1.5px 0}}
+@media(prefers-reduced-motion:reduce){.arr{animation:none}}.g.bigblock{z-index:1}
 @keyframes wob{to{transform:scale(1.18) rotate(8deg)}}
 #msg{min-height:22px;text-align:center;color:var(--gold);font-weight:700;margin:8px 0}
 nav{display:flex;gap:8px}
@@ -110,6 +116,7 @@ nav button,#dbg button{background:none;border:0;color:var(--dim);font-size:14px}
 #card #tabs{flex-wrap:wrap}#card #tabs button{flex:1 0 33%;width:33%;padding:8px 2px}
 #card .entry .ico svg{width:46px;height:46px}#card .entry em{font-style:normal;color:#ffe14d;margin-left:6px}
 #card .stars{color:#ffe14d;margin:10px 0 0}
+#msg{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#msg>.turn{border-top:1px solid #35d0ff55;margin-top:5px;padding-top:5px}
 #card .gift{margin-top:6px}#card .gift p{color:#ffe14d;margin:6px 0}
 .gift .ico{display:block;width:54px;margin:0 auto 4px;filter:drop-shadow(0 0 10px #ffe14d);animation:glow 1s ease-in-out infinite alternate}
 .gift .ico svg{display:block;width:100%}.gift small{display:block;color:var(--dim)}
@@ -220,7 +227,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=53,START=5;
+const BUILD=54,START=5;
 let mode='endless',day='',rs=0;
 // the daily board draws from a seeded stream so everyone gets the same tiles
 function R(){
@@ -241,7 +248,7 @@ const rollHp=()=>1+Math.floor(Math.pow(R(),2)*tier);
 const shiftRate=()=>level<2?0:Math.min(.08+.02*(level-2),.24);
 const shiftOdds=()=>Math.min(.4+.07*Math.max(0,level-2),.85);
 // hardest tile by level: each step up lands on a level with nothing else new
-const tierAt=l=>START+[5,11,18,20].filter(x=>l>=x).length;
+const tierAt=l=>START+[5,12,19,21].filter(x=>l>=x).length;
 const nextColor=t=>(t+1+(R()*5|0))%6;
 function shiftColor(g){
   if(!g.shift||g.s||g.ev||g.hp+g.lost>g.at+1)return false;
@@ -249,14 +256,37 @@ function shiftColor(g){
   g.shift=g.hp>1&&R()<shiftOdds();if(g.shift)g.at=1+(R()*(g.hp-1)|0);
   return true;
 }
-const STONE_LEVEL=14,ARROW_LEVEL=16,BONUS_LEVEL=4,SINK_LEVEL=9,DIRS=['u','r','d','l'],MAXSTONE=4;
+const STONE_LEVEL=15,ARROW_LEVEL=17,INF_LEVEL=10,INF_POINTS=200,BONUS_LEVEL=4,SINK_LEVEL=9,DIRS=['u','r','d','l'],MAXSTONE=4;
 const stoneGem=()=>gem(-1,'stone',2);
 const fixed=g=>big(g)||g.s==='stone';
 // an arrow tile may only travel the way it points, whichever tile was swiped
 const way=(a,b)=>b[0]<a[0]?'u':b[0]>a[0]?'d':b[1]<a[1]?'l':'r';
 const arrowOk=(a,b)=>{const A=G[a[0]][a[1]],B=G[b[0]][b[1]];return (!A.arrow||A.arrow===way(a,b))&&(!B.arrow||B.arrow===way(b,a))};
-const ARROWS={u:'M11 12l9-9.5 9 9.5z',r:'M28 11l9.5 9-9.5 9z',d:'M11 28l9 9.5 9-9.5z',l:'M12 11l-9.5 9 9.5 9z'};
-const arrowMark=g=>g.arrow&&!g.s?`<path d="${ARROWS[g.arrow]}" fill="${INK}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`:'';
+const ARROWS={u:'M14 10l6-5.5 6 5.5',r:'M30 14l5.5 6-5.5 6',d:'M14 30l6 5.5 6-5.5',l:'M10 14l-5.5 6 5.5 6'};
+const BIGARROWS={u:'M12 20l8-8 8 8M12 29l8-8 8 8',r:'M20 12l8 8-8 8M11 12l8 8-8 8',d:'M12 20l8 8 8-8M12 11l8 8 8-8',l:'M20 12l-8 8 8 8M29 12l-8 8 8 8'};
+// power-ups are tiles on the board; these three fire with a tap
+const POWERS={
+  prism:['Star','Swipe it into a tile to hit every tile of that color.'],
+  bomb:['Bomb','Tap it to blast the 3x3 around it.'],
+  bolt:['Lightning','Tap it to strike 8 random tiles.'],
+  wild:['Wild','Matches any color. Swipe it into a line.'],
+  freeze:['Freeze','Tap it to stop every countdown for 3 moves.']};
+const isPower=g=>!!POWERS[g.s],isTap=g=>g.s==='bomb'||g.s==='bolt'||g.s==='freeze';
+function powerIcon(k){
+  const line=(d,c,w=3)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if(k==='prism')return `<text x="20" y="29" font-size="24" font-weight="800" text-anchor="middle" fill="${INK}">\u2605</text>`;
+  if(k==='bomb')return `<circle cx="18" cy="23" r="10.5" fill="${INK}"/><circle cx="14.5" cy="19.5" r="2.5" fill="#fff"/>`+line('M24 15l4-4',INK,4)+line('M31 8l2-3M33 12h3M28 6V4','#ff5a1f',2.5);
+  if(k==='bolt')return `<path d="M23 3L9 23h9l-3 14 17-22h-10z" fill="#ffd21f" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  if(k==='freeze')return line('M20 6v28M8 13l24 14M32 13L8 27M16 8l4 4 4-4M16 32l4-4 4 4M8 19l5-2-1-6M32 21l-5 2 1 6M32 19l-5-2 1-6M8 21l5 2-1 6','#0a78d6',2.6);
+  const at=i=>[20+14*Math.cos((i*60-90)*Math.PI/180),20+14*Math.sin((i*60-90)*Math.PI/180)].map(n=>n.toFixed(1)).join(' ');
+  return PIECES.map((c,i)=>`<path d="M20 20L${at(i)}A14 14 0 0 1 ${at(i+1)}z" fill="${c}"/>`).join('')+`<circle cx="20" cy="20" r="14" fill="none" stroke="${INK}" stroke-width="2"/>`;
+}
+const arrowMark=g=>{
+  if(!g.arrow||g.s)return '';
+  // a double chevron when the middle is free, a small one on the edge when there is a number there
+  const bare=style==='numbers'&&g.hp<2&&!g.ev;
+  return `<path class="arr ${g.arrow}" d="${(bare?BIGARROWS:ARROWS)[g.arrow]}" fill="none" stroke="${INK}" stroke-width="${bare?4.5:3.5}" stroke-linecap="round" stroke-linejoin="round"/>`;
+};
 function stoneArt(g){
   const crack=g.hp<2?'<path d="M14 3l6 11-5 8 9 7-3 9M20 14l10 3" fill="none" stroke="#14062a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>':'';
   return '<svg viewBox="0 0 40 40"><rect x="1.5" y="1.5" width="37" height="37" rx="7" fill="#77718c"/><path d="M5 33h30M5 7h30" stroke="#a9a3bd" stroke-width="2.5" stroke-linecap="round"/>'+crack+'</svg>';
@@ -272,7 +302,7 @@ function dropSink(show){
   const g=open[R()*open.length|0][0];makeSink(g);if(show)g.el.innerHTML=art(g);
 }
 // plain single tiles, safe to turn into something else
-const plain=()=>{const out=[];G.forEach((row,r)=>row.forEach((g,c)=>{if(!big(g)&&!g.s&&!g.ev&&!g.arrow&&!g.sink)out.push([g,r,c])}));return out};
+const plain=()=>{const out=[];G.forEach((row,r)=>row.forEach((g,c)=>{if(!big(g)&&!g.s&&!g.ev&&!g.arrow&&!g.sink&&!g.inf)out.push([g,r,c])}));return out};
 function dropStones(n,show){
   while(n-->0){const open=plain();if(!open.length)return;const [g,r,c]=open[R()*open.length|0];G[r][c]=stoneGem();if(show){g.el.remove();make(G[r][c],r,c)}}
 }
@@ -352,7 +382,7 @@ function art(g,lost=0){
   if(g.s==='stone')return stoneArt(g);
   const box=f=>'<rect x="1.5" y="1.5" width="37" height="37" rx="7" fill="'+f+'"/>';
   const num=(t,y)=>`<text x="20" y="${y}" font-size="21" font-weight="800" text-anchor="middle" fill="${INK}">${t}</text>`;
-  if(g.s==='prism')return svg(box('#fff')+num('\u2605',28));
+  if(isPower(g))return svg(box('#fff')+powerIcon(g.s));
   // line blasters get two bars showing which way they fire
   const bars=g.s==='row'?'M11 6.5h18M11 33.5h18':g.s==='col'?'M6.5 11v18M33.5 11v18':'';
   const tile=box(PIECES[g.t]);
@@ -362,6 +392,7 @@ function art(g,lost=0){
   const ev=g.ev?`<path d="M1.5 8.5q0-7 7-7H22v8q0 5-5 5H1.5z" fill="#fff"/><text x="11.5" y="11.8" font-size="10" font-weight="800" text-anchor="middle" fill="${INK}">${g.ev==='heal'?'+':g.ev==='spin'?'\u21bb':'\u2191'}${g.fuse}</text>`:'';
   const mark=style!=='segments'&&warned(g)?`<path d="M22 38.5h9.5q7 0 7-7V22z" fill="${PIECES[g.next]}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`:'';
   const hits=g.s?'':style==='segments'?pieces(g,lost):style==='shapes'?shape(g)+mark:mark+(g.hp>1?num(g.hp,g.ev?31:27.5):'');
+  if(g.inf)return svg(tile+`<rect x="4" y="4" width="32" height="32" rx="5" fill="none" stroke="${INK}" stroke-width="3"/><path d="M20 20c-3-4-5-6-7.5-6a6 6 0 0 0 0 12c2.500 0 4.500-2 7.500-6s5-6 7.500-6a6 6 0 0 1 0 12c-2.500 0-4.500-2-7.500-6z" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linejoin="round"/>`);
   if(g.sink)return svg(tile+'<rect x="4" y="4" width="32" height="32" rx="5" fill="none" stroke="#fff" stroke-width="2.5"/>'+ANCHOR);
   if(isBonus(g))return svg(tile+`<text x="21" y="31" font-size="21" font-weight="800" text-anchor="middle" fill="#fff" stroke="${INK}" stroke-width="4" paint-order="stroke">\u00d7${g.ev[1]}</text><path d="M1.5 8.5q0-7 7-7H18v7q0 5-5 5H1.5z" fill="#fff"/><text x="9.5" y="11.8" font-size="10" font-weight="800" text-anchor="middle" fill="${INK}">${g.fuse}</text>`);
   return svg(tile+hits+arrowMark(g)+sym+ev+(bars?`<path d="${bars}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`:''));
@@ -370,7 +401,7 @@ function art(g,lost=0){
 const wide=g=>g.w||1,tall=g=>g.h||1,size=g=>wide(g)*tall(g),big=g=>size(g)>1;
 const SIZES=[[1,2],[2,1],[2,2]],BIGRATE=.14;
 // one new size at levels 7, 12 and 19
-const WIDE_LEVEL=12,sizesAt=l=>(l>=7)+(l>=WIDE_LEVEL)+(l>=19),unlocked=()=>SIZES.slice(0,sizesAt(level));
+const WIDE_LEVEL=13,sizesAt=l=>(l>=7)+(l>=WIDE_LEVEL)+(l>=20),unlocked=()=>SIZES.slice(0,sizesAt(level));
 // every block once, with its top left cell
 function blocks(){
   const seen=new Set(),out=[];
@@ -403,13 +434,15 @@ function putBig(r,c,w,h){
 function runs(all){
   const out=[];
   for(const h of [true,false])for(let a=0;a<N;a++){
-    let run=[];
-    for(let b=0;b<=N;b++){
-      const p=h?[a,b]:[b,a],g=b<N?G[p[0]][p[1]]:null;
-      const first=run.length?G[run[0][0]][run[0][1]]:null;
-      if(g&&first&&g.t===first.t&&g.t>=0){run.push(p);continue}
-      if(run.length>2&&(all||run.some(([y,x])=>G[y][x].dirty)))out.push({cells:run,h});
-      run=g?[p]:[];
+    const pos=b=>h?[a,b]:[b,a],at=b=>G[pos(b)[0]][pos(b)[1]];
+    for(let b=0;b<N;){
+      // a wild takes the color of whatever it sits in a line with
+      let t=-1,e=b;
+      for(;e<N;e++){const g=at(e);if(!g)break;if(g.s==='wild')continue;if(g.t<0||(t>=0&&g.t!==t))break;t=g.t}
+      const cells=[];for(let i=b;i<e;i++)cells.push(pos(i));
+      if(cells.length>2&&t>=0&&cells.some(([y,x])=>!G[y][x].inf)&&(all||cells.some(([y,x])=>G[y][x].dirty)))out.push({cells,h});
+      let next=e;while(next-1>b&&at(next-1).s==='wild')next--;
+      b=Math.max(b+1,next);
     }
   }
   return out;
@@ -420,13 +453,14 @@ function inLine(a,b){
   const t=G[a[0]][a[1]].t;
   if(t<0||G[b[0]][b[1]].t!==t)return false;
   const dr=b[0]-a[0],dc=b[1]-a[1];
-  const same=(r,c)=>r>=0&&r<N&&c>=0&&c<N&&G[r][c].t===t;
+  const same=(r,c)=>r>=0&&r<N&&c>=0&&c<N&&(G[r][c].t===t||G[r][c].s==='wild');
   let len=2;
   for(let r=a[0]-dr,c=a[1]-dc;same(r,c);r-=dr,c-=dc)len++;
   for(let r=b[0]+dr,c=b[1]+dc;same(r,c);r+=dr,c+=dc)len++;
   return len>2;
 }
 function findMove(){
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(isTap(G[r][c]))return [[r,c],[r,c]];
   for(let r=0;r<N;r++)for(let c=0;c<N;c++)for(const [dr,dc] of [[0,1],[1,0]]){
     const a=[r,c],b=[r+dr,c+dc];
     if(b[0]>=N||b[1]>=N)continue;
@@ -454,6 +488,7 @@ function fresh(){
     }
     if(level>=STONE_LEVEL)dropStones(2,false);
     if(level>=SINK_LEVEL)dropSink(false);
+    if(level>=INF_LEVEL)dropInf(2,false);
   }while(!findMove());
 }
 
@@ -467,9 +502,15 @@ function beep(n){
 function say(text,pts='',cls='',color=''){
   const d=document.createElement('div');d.className=cls;
   d.innerHTML=`<i style="${color?'background:'+color:''}"></i><span>${text}</span><b>${pts}</b>`;
-  $('msg').appendChild(d);
+  const m=$('msg');
+  if(newTurn&&m.children?.length)d.className+=' turn';
+  newTurn=false;m.appendChild(d);
+  while(m.children?.length>150)m.children[0].remove();
+  m.scrollTop=m.scrollHeight;
 }
-const wipe=()=>$('msg').innerHTML='';
+// each move starts a new group in the log; older ones stay to scroll back to
+let newTurn=false;
+const wipe=()=>newTurn=true,clearLog=()=>{$('msg').innerHTML='';newTurn=false};
 let cheered=-9,beaten=false,burstTimer;
 function burst(text){
   $('burst')?.remove();clearTimeout(burstTimer);
@@ -500,7 +541,7 @@ const rank=()=>mode==='survival'?moves:score;
 const unit=m=>m==='survival'?' moves':'';
 const topOf=m=>bests[m]?.[0]||0;
 function hud(){
-  turnChip();
+  turnChip();board.classList.toggle('frozen',freeze>0);
   best=Math.max(topOf(mode),tainted?0:rank());
   $('big').textContent=score;$('restart').hidden=mode!=='endless'&&mode!=='survival'&&mode!=='timed';$('hint').textContent=hintedAt===moves?'Hint':'Hint (-'+hintCost()+')';
   $('score').textContent=score;$('best').textContent=best;$('lvl').textContent=level;
@@ -512,7 +553,7 @@ function hud(){
 cleared/move ${(cleared/(moves||1)).toFixed(1)} · goal ${score-base}/${goal()}
 events stopped ${defused} · fired ${fired}`;
 }
-function state(){return {turnIn,mode,day,rs,left,bank,over,tainted,score,level,base,fired,defused,tier,tierLevels,moves,dealt,cleared,hints,spent,hintedAt,bestChain,bigMove,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:x.sink?[0,1,1,'sink']:[])]))}}
+function state(){return {freeze,combo,turnIn,mode,day,rs,left,bank,over,tainted,score,level,base,fired,defused,tier,tierLevels,moves,dealt,cleared,hints,spent,hintedAt,bestChain,bigMove,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:x.sink?[0,1,1,'sink']:x.inf?[0,1,1,'inf']:[])]))}}
 const slot=()=>mode==='daily'?'glintDaily':'glint';
 function save(){try{localStorage[slot()]=JSON.stringify(state())}catch(e){}}
 const read=k=>{try{return JSON.parse(localStorage[k])||null}catch(e){return null}};
@@ -527,13 +568,20 @@ async function clear(hits,chain){
     if(g.s==='col')say('Column blaster fired','','big');
     if(g.s==='row'){sweep([[r,0],[r,N-1]]);for(let i=0;i<N;i++)add(hits,r,i)}
     if(g.s==='col'){sweep([[0,c],[N-1,c]]);for(let i=0;i<N;i++)add(hits,i,c)}
+    if(g.s==='bomb'&&!g.used){g.used=true;say('Bomb!','','big');for(let y=r-1;y<=r+1;y++)for(let x=c-1;x<=c+1;x++)if(G[y]?.[x])add(hits,y,x,3)}
+    if(g.s==='bolt'&&!g.used){g.used=true;say('Lightning!','','big');const all=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if((y!==r||x!==c)&&!G[y][x].inf)all.push([y,x]);for(let i=0;i<8&&all.length;i++){const [y,x]=all.splice(R()*all.length|0,1)[0];add(hits,y,x,3)}}
+    if(g.s==='freeze'&&!g.used){g.used=true;freeze=4;say('Countdowns frozen for 3 moves','','big')}
     if(g.s==='prism'&&!g.used){g.used=true;const t=rnd();say('Star caught: 3 hits to one color','','big',PIECES[t]);G.forEach((row,y)=>row.forEach((x,X)=>{if(x.t===t)add(hits,y,X,3)}))}
   }
+  // whatever set this off swells first so you can see it
+  const firing=[...hits.keys()].map(k=>{const [r,c]=k.split(',').map(Number);return G[r][c]}).filter(g=>g.s&&g.s!=='stone'&&g.s!=='wild');
+  if(firing.length){firing.forEach(g=>g.el.classList.add('firing'));await wait(450)}
   beep(chain);
   // a block is hit once however many of its cells are caught
   const struck=new Map();
   hits.forEach((d,k)=>{const [r,c]=k.split(',').map(Number),g=G[r][c];struck.set(g,Math.max(d,struck.get(g)||0))});
   const gone=[],hurt=[];
+  struck.forEach((d,g)=>{if(g.inf)struck.delete(g)});
   const times=Math.max(1,...[...struck.keys()].filter(isBonus).map(g=>+g.ev[1]));
   if(times>1)say('\u00d7'+times+' bonus tile','','big');
   struck.forEach((d,g)=>{const n=Math.min(d,g.hp);g.hp-=n;dealt+=n;score+=n*10*chain*size(g)*times;
@@ -607,7 +655,7 @@ function refill(){
     }
     const rock=level>=STONE_LEVEL&&R()<.04&&G.flat().filter(x=>x&&x.s==='stone').length<MAXSTONE;
     const g=rock?stoneGem():gem(rnd());g.dirty=true;
-    if(!rock&&level>=SINK_LEVEL&&r<3&&R()<.08&&G.flat().filter(x=>x&&x.sink).length<2)makeSink(g);G[r][c]=g;added.add(g);
+    if(!rock&&level>=SINK_LEVEL&&r<3&&R()<.08&&G.flat().filter(x=>x&&x.sink).length<2)makeSink(g);if(!rock&&!g.sink&&level>=INF_LEVEL&&r<3&&R()<.05&&G.flat().filter(x=>x&&x.inf).length<3)makeInf(g);G[r][c]=g;added.add(g);
   }
   // start new blocks above the board, stacked by how many are coming into that column
   const stack=Array(N).fill(0);
@@ -624,12 +672,12 @@ function refill(){
 async function settle(chain,moved=[]){
   let found;
   while((found=runs(true)).length){
-    const hits=new Map(),taken=[],[fy,fx]=found[0].cells[0],color=PIECES[G[fy][fx].t];
+    const hits=new Map(),taken=[],color=PIECES[found[0].cells.map(([y,x])=>G[y][x].t).find(t=>t>=0)];
     G.forEach(row=>row.forEach(g=>g.dirty=false));
     for(const {cells} of found){sweep(cells);cells.forEach(([r,c])=>add(hits,r,c))}
     // every tile in the line on its last hit
     let ones=0;
-    for(const {cells} of found)if(cells.every(([r,c])=>!G[r][c].s&&G[r][c].hp===1))ones+=(50+25*(cells.length-3))*chain;
+    for(const {cells} of found)if(cells.every(([r,c])=>!G[r][c].s&&!G[r][c].inf&&G[r][c].hp===1))ones+=(50+25*(cells.length-3))*chain;
     if(ones){score+=ones;say('All ones bonus','+'+ones,'big',color)}
     for(const {cells} of found)if(cells.length>3){
       const extra=[50,150,300,500,800][Math.min(cells.length,8)-4]*chain;
@@ -637,13 +685,29 @@ async function settle(chain,moved=[]){
     }
     for(const {cells} of found)for(const [r,c] of cells)for(const [y,x] of [[r-1,c],[r+1,c],[r,c-1],[r,c+1]])if(G[y]?.[x]?.s==='stone')add(hits,y,x);
     const made=new Set();
-    for(const {cells,h} of found){
-      if(cells.length<4)continue;
-      const p=cells.find(p=>moved.includes(p.join()))||cells[1],g=G[p[0]][p[1]];
-      if(g.s||g.ev||g.sink||big(g)||taken.includes(g))continue;
+    const free=([r,c])=>{const g=G[r][c];return !(g.s||g.ev||g.sink||g.inf||big(g)||taken.includes(g))};
+    const award=(p,why)=>{
+      const g=G[p[0]][p[1]],k=randomPower();
       taken.push(g);made.add(p.join());hits.delete(p.join());
-      say(cells.length>4?'Made a star':'Made a line blaster','','big',PIECES[g.t]);
-      g.shift=false;g.arrow=null;g.hp=1;g.s=cells.length>4?'prism':h?'row':'col';if(g.s==='prism')g.t=-1;g.el.innerHTML=art(g);
+      makePower(g,k);say(why+': you got '+POWERS[k][0],'','big');
+    };
+    const spot=cells=>[cells.find(p=>moved.includes(p.join())),cells[1],...cells].find(p=>p&&free(p));
+    // five or more in a row
+    for(const {cells} of found)if(cells.length>4){const p=spot(cells);if(p)award(p,cells.length+' in a row')}
+    // an L: two lines that meet end to end
+    const ends=c=>[c[0].join(),c[c.length-1].join()];
+    for(const a of found.filter(f=>f.h))for(const b of found.filter(f=>!f.h)){
+      const k=ends(a.cells).find(k=>ends(b.cells).includes(k));
+      if(!k||[...a.cells,...b.cells].some(p=>made.has(p.join())))continue;
+      const p=k.split(',').map(Number);if(free(p))award(p,'L shape');
+    }
+    for(const {cells,h} of found){
+      if(cells.length!==4)continue;
+      const p=spot(cells);if(!p)continue;
+      const g=G[p[0]][p[1]];
+      taken.push(g);made.add(p.join());hits.delete(p.join());
+      say('Made a line blaster','','big',PIECES[g.t]);
+      g.shift=false;g.arrow=null;g.hp=1;g.s=h?'row':'col';g.el.innerHTML=art(g);
     }
     // lines that cross (L, T and plus shapes) count as one shape with one lowest number
     let shapes=[];
@@ -654,8 +718,8 @@ async function settle(chain,moved=[]){
     }
     for(const shape of shapes){
       const live=[...shape].filter(k=>!made.has(k)).map(k=>k.split(',').map(Number));
-      const low=Math.min(...live.map(([r,c])=>G[r][c].hp));
-      live.forEach(([r,c])=>add(hits,r,c,low));
+      const low=Math.min(...live.filter(([r,c])=>G[r][c].s!=='wild'&&!G[r][c].inf).map(([r,c])=>G[r][c].hp));
+      live.forEach(([r,c])=>add(hits,r,c,G[r][c].s==='wild'?1:low));
     }
     const len=Math.max(...found.map(f=>f.cells.length));
     const label=(chain>1?'Cascade '+chain+': ':'')+(found.length>1?found.length+' lines':'Match '+len);
@@ -668,10 +732,12 @@ async function settle(chain,moved=[]){
 function heal(g){
   const r=G.findIndex(row=>row.includes(g)),c=G[r].indexOf(g);
   const done=new Set();
-  for(let y=r-1;y<=r+1;y++)for(let x=c-1;x<=c+1;x++){const n=G[y]?.[x];if(n&&!n.s&&!n.sink&&!isBonus(n)&&!done.has(n)){done.add(n);if(n.shift&&n.hp<9)n.at++;n.hp=Math.min(9,n.hp+1);n.el.innerHTML=art(n)}}
+  for(let y=r-1;y<=r+1;y++)for(let x=c-1;x<=c+1;x++){const n=G[y]?.[x];if(n&&!n.s&&!n.sink&&!n.inf&&!isBonus(n)&&!done.has(n)){done.add(n);if(n.shift&&n.hp<9)n.at++;n.hp=Math.min(9,n.hp+1);n.el.innerHTML=art(n)}}
 }
 // rise: a new row pushes up, the top row falls off and costs points
 async function rise(){
+  // an infinity tile can only leave by the bottom, so it ducks under the row that is pushed off
+  G[0].forEach((g,c)=>{const o=G[1][c];if(g.inf&&!big(o)){G[0][c]=o;G[1][c]=g}});
   const lost=G.shift(),cost=lost.reduce((n,g)=>n+g.hp*10,0);
   score=Math.max(Math.min(base,score),score-cost);
   new Set(lost).forEach(g=>{
@@ -689,7 +755,7 @@ async function rise(){
 // what each level has switched on
 // 2 color shifters, 3 heal, 4 bonus, 5 tiles to 6, 6 rising floor, 7 big 1x2, 8 board turns, 9 anchors, 10 countdowns 5,
 // 11 tiles to 7, 12 big 2x1, 13 two countdowns, 14 stone, 15 countdowns 4, 16 arrows, 17 three countdowns, 18 tiles to 8, 19 big 2x2, 20 tiles to 9
-const rules=l=>({kinds:l<3?[]:l<6?['heal']:l<TURN_LEVEL?['heal','rise']:['heal','rise','spin'],max:l<13?1:l<17?2:3,fuse:l<10?6:l<15?5:4});
+const rules=l=>({kinds:l<3?[]:l<6?['heal']:l<TURN_LEVEL?['heal','rise']:['heal','rise','spin'],max:l<14?1:l<18?2:3,fuse:l<11?6:l<16?5:4});
 const TURN_LEVEL=8,TURN_EVERY=8;
 async function turnBoard(){
   const spin=!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -726,24 +792,30 @@ function dropBig(w,h){
   for(let n=0;n<60;n++){
     const r=R()*(N-h+1)|0,c=R()*(N-w+1)|0,old=[];
     for(let y=r;y<r+h;y++)for(let x=c;x<c+w;x++)old.push(G[y][x]);
-    if(old.some(g=>big(g)||g.s||g.ev))continue;
+    if(old.some(g=>big(g)||g.s||g.ev||g.inf))continue;
     const g=putBig(r,c,w,h);
     if(g){old.forEach(o=>o.el.remove());make(g,r,c);return}
   }
 }
 let gift=null,starsHeld=0;
 const STAR_POINTS=100;
-function grantStar(){
-  const open=G.flat().filter(x=>!x.ev&&!x.s&&!x.sink&&!big(x)),g=open[R()*open.length|0];
-  if(g){g.shift=false;g.arrow=null;g.t=-1;g.s='prism';g.hp=1;g.el.innerHTML=art(g)}
+const powerKinds=()=>['prism','bomb','bolt','wild',...(level>=3?['freeze']:[])];
+const randomPower=()=>{const k=powerKinds();return k[R()*k.length|0]};
+function makePower(g,k){g.shift=false;g.arrow=null;g.t=-1;g.s=k;g.hp=1;g.el.innerHTML=art(g)}
+function grantPower(k=randomPower()){
+  const open=G.flat().filter(x=>!x.ev&&!x.s&&!x.sink&&!x.inf&&!big(x)),g=open[R()*open.length|0];
+  if(g)makePower(g,k);
   return g||null;
 }
-// the star leaves the level screen and lands on its tile
+function dropInf(n,show){
+  while(n-->0){const open=plain().filter(([,r])=>r<3);if(!open.length)return;const g=open[R()*open.length|0][0];makeInf(g);if(show)g.el.innerHTML=art(g)}
+}
+const makeInf=g=>{g.inf=true;g.hp=1;g.shift=false;g.arrow=null};
 async function flyStar(){
   const from=card.querySelector('.gift svg')?.getBoundingClientRect();
   screen.hidden=true;
   // a reshuffle can take the board it was on
-  if(!gift||!G.flat().includes(gift))gift=grantStar();
+  if(!gift||!G.flat().includes(gift))gift=grantPower();
   if(!gift||!from?.width||!gift.el.animate||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
   const g=gift;busy=true;g.el.style.visibility='hidden';
   const to=g.el.getBoundingClientRect(),d=document.createElement('div');
@@ -759,8 +831,8 @@ async function flyStar(){
 }
 function levelUp(){
   const oldTier=tier;
-  starsHeld=G.flat().filter(x=>x&&x.s==='prism').length;
-  if(starsHeld){score+=starsHeld*STAR_POINTS;say(starsHeld+(starsHeld>1?' unused stars':' unused star'),'+'+starsHeld*STAR_POINTS,'big')}
+  starsHeld=G.flat().filter(x=>x&&isPower(x)).length;
+  if(starsHeld){score+=starsHeld*STAR_POINTS;say(starsHeld+(starsHeld>1?' unused power-ups':' unused power-up'),'+'+starsHeld*STAR_POINTS,'big')}
   base=score;level++;track('Stage Cleared',{mode,style,stage:level-1,moves});
   tier=Math.max(tier,tierAt(level));
   if(level===BONUS_LEVEL)dropBonus();
@@ -769,8 +841,9 @@ function levelUp(){
   if(level===ARROW_LEVEL)dropArrows(4);
   if(sizesAt(level)>sizesAt(level-1))dropBig(...SIZES[sizesAt(level)-1]);
   if(level===TURN_LEVEL)dropSpin();
-  gift=grantStar();
-  say('Level '+level+'! You got a free star','','big');
+  if(level===INF_LEVEL)dropInf(2,true);
+  gift=grantPower();
+  say('Level '+level+'!'+(gift?' Free '+POWERS[gift.s][0]:''),'','big');
   return oldTier;
 }
 // small looping pictures of each new thing: a frame is a list of [id, column, row, tile, class]
@@ -838,7 +911,33 @@ function demos(){
     return {cols:3,rows:3,frames:[[...side,anchor(0),under('u',1,G2),under('v',2,O)],[...side,anchor(0),under('u',1,G2),under('v',2,O,'pop')],
       [...side,anchor(1),under('u',2,G2)],[...side,anchor(1),under('u',2,G2,'pop')],[...side,anchor(2)],[...side,anchor(2,'flash')],[...side,anchor(2,'pop')]]};
   };
-  return {bigDemo,shifter,heal,rise,turn,ticking,tough,stone,arrow,bonus,sink};
+  const inf=()=>{
+    const it=(y,cls='')=>{const e=f('k',1,y,{t:P,hp:1},cls);e[3].inf=true;return e};
+    const side=[[0,0,O],[2,0,B],[0,1,B],[2,1,O],[0,2,O],[2,2,B]].map(([x,y,t],i)=>f('s'+i,x,y,{t}));
+    const under=(id,y,t,cls='')=>f(id,1,y,{t},cls);
+    return {cols:3,rows:3,frames:[[...side,it(0),under('u',1,G2),under('v',2,O)],[...side,it(0),under('u',1,G2),under('v',2,O,'pop')],
+      [...side,it(1),under('u',2,G2)],[...side,it(1),under('u',2,G2,'pop')],[...side,it(2)],[...side,it(2,'flash')],[...side,it(2,'pop')]]};
+  };
+  const power=k=>{
+    const cells=[...Array(9)].map((_,i)=>[i%3,i/3|0]),mix=[O,B,G2,P,O,B,G2,P,O];
+    if(k==='wild'){
+      const o=(id,x,y,cls='')=>f(id,x,y,{t:O,hp:1},cls),w=(y,cls='')=>f('w',2,y,{s:'wild',t:-1,hp:1},cls),x=y=>f('x',2,y,{t:B});
+      const a=[o('l',0,0),o('m',1,0),x(0),w(1)];
+      return {cols:3,rows:2,frames:[a,a,[o('l',0,0),o('m',1,0),w(0),x(1)],[o('l',0,0,'flash'),o('m',1,0,'flash'),w(0,'flash'),x(1)],
+        [o('l',0,0,'pop'),o('m',1,0,'pop'),w(0,'pop'),x(1)],[x(1)]]};
+    }
+    if(k==='freeze'){
+      const fr=cls=>f('z',0,0,{s:'freeze',t:-1,hp:1},cls),cd=n=>f('c',2,0,{t:P,hp:2,ev:'heal',fuse:n}),m=t=>f('m',1,0,{t});
+      return {cols:3,rows:1,frames:[[fr(),m(O),cd(3)],[fr(),m(O),cd(2)],[fr('flash'),m(O),cd(2)],[m(B),cd(2)],[m(G2),cd(2)],[m(O),cd(2)]]};
+    }
+    const at=k==='bomb'?4:k==='bolt'?0:3,target=k==='bomb'?cells.map((_,i)=>i):k==='bolt'?[0,2,4,5,7]:[1,3,5,8];
+    const grid=state=>cells.map(([x,y],i)=>{
+      const hit=target.includes(i)||i===at;
+      return f('g'+i,x,y,i===at?{s:k,t:-1,hp:1}:{t:k==='prism'?(hit?O:[B,G2,P][i%3]):mix[i],hp:1},hit&&state||'');
+    }).filter((_,i)=>state!=='gone'||!(target.includes(i)||i===at));
+    return {cols:3,rows:3,frames:[grid(),grid(),grid('flash'),grid('pop'),grid('gone'),grid('gone')]};
+  };
+  return {inf,power,bigDemo,shifter,heal,rise,turn,ticking,tough,stone,arrow,bonus,sink};
 }
 function play(box,{cols,rows,frames}){
   box.style.width=cols*40+'px';box.style.height=rows*40+'px';
@@ -868,22 +967,34 @@ function levelModal(oldTier){
   if(level===WIDE_LEVEL)add.push([d.bigDemo(2,1),'2x1 blocks','The same idea, lying down.']);
   if(level===STONE_LEVEL)add.push([d.stone(),'Stone blocks','No color and no swiping. Match right next to one twice to break it.']);
   if(level===ARROW_LEVEL)add.push([d.arrow(),'Arrow tiles','They only swipe the way the arrow points.']);
+  if(level===INF_LEVEL)add.push([d.inf(),'Infinity tiles','Matching never breaks one. Clear the tiles under it until it reaches the bottom: +'+INF_POINTS+'.']);
   if(level===TURN_LEVEL)add.push([d.turn(),'Spin tiles','Break one before its countdown ends, or the whole board turns.']);
-  if(level===19)add.push([d.bigDemo(2,2),'2x2 blocks','Two tiles in any row or column it sits in, and four times the points.']);
+  if(level===20)add.push([d.bigDemo(2,2),'2x2 blocks','Two tiles in any row or column it sits in, and four times the points.']);
   if(r.max>was.max)add.push([d.ticking(r.max,r.fuse),r.max+' countdowns at once','More to keep an eye on.']);
   if(r.fuse<was.fuse)add.push([d.ticking(1,r.fuse),'Shorter countdowns','You now get '+r.fuse+' moves.']);
   if(tier>oldTier)add.push([d.tough(),'Tougher tiles','New tiles can take up to '+tier+' hits.']);
   show(`<h2>Level ${level-1} complete</h2><p>${score} points</p><p class="sub">New in level ${level}</p>`+
     add.map(([,h,t])=>`<div class="new"><div><b>${h}</b><small>${t}</small></div><div class="demo" aria-hidden="true"></div></div>`).join('')+
-    (starsHeld?`<p class="stars">${starsHeld} unused star${starsHeld>1?'s':''}: <b>+${starsHeld*STAR_POINTS}</b></p>`:'')+
-    `<button class="main" id="next">Continue</button><div class="gift"><p>Bonus for you</p><span class="ico">${art(spec({s:'prism'}))}</span><b>Free star</b><small>Swap it with any tile to hit that whole color. Keep it instead and it pays 100 at the end of each level.</small></div>`);
-  card.querySelectorAll('.demo').forEach((box,i)=>play(box,add[i][0]));
+    (starsHeld?`<p class="stars">${starsHeld} unused power-up${starsHeld>1?'s':''}: <b>+${starsHeld*STAR_POINTS}</b></p>`:'')+
+    `<button class="main" id="next">Continue</button>`+
+    (gift?`<div class="gift"><p>Bonus for you</p><span class="ico">${art(spec({s:gift.s}))}</span><b>${POWERS[gift.s][0]}</b><small>${POWERS[gift.s][1]} Unused, it pays ${STAR_POINTS} at the end of each level.</small><div class="demo" aria-hidden="true"></div></div>`:''));
+  const shows=add.map(a=>a[0]);if(gift)shows.push(d.power(gift.s));
+  card.querySelectorAll('.demo').forEach((box,i)=>play(box,shows[i]));
   tap('next',flyStar);
 }
 async function tickEvents(notes){
-  let rises=0,spins=0;
+  if(freeze>0){freeze--;return}
+  let rises=0,spins=0;const due=[];
   for(const g of new Set(G.flat())){
-    if(!g.ev||--g.fuse>0){if(g.ev)g.el.innerHTML=art(g);continue}
+    if(!g.ev)continue;
+    if(--g.fuse<=0){g.fuse=0;due.push(g)}
+    g.el.innerHTML=art(g);
+  }
+  if(due.length){
+    due.forEach(g=>g.el.classList.add('firing'));beep(1);await wait(750);
+    due.forEach(g=>g.el.classList.remove('firing'));
+  }
+  for(const g of due){
     const kind=g.ev;g.ev=null;g.el.innerHTML=art(g);
     if(kind==='x2'||kind==='x3'){notes.push(['Bonus tile expired','']);continue}
     fired++;
@@ -892,7 +1003,7 @@ async function tickEvents(notes){
   while(rises--)notes.push(['Floor rose: top row lost','-'+await rise()]);
   if(spins){notes.push(['The board turned','']);await turnBoard()}
   // arm a new event tile: one at a time, two from level 3
-  const live=G.flat().filter(g=>g.ev&&!isBonus(g)).length,open=G.flat().filter(g=>!g.s&&!g.ev&&!big(g)&&!g.arrow&&!g.sink);
+  const live=G.flat().filter(g=>g.ev&&!isBonus(g)).length,open=G.flat().filter(g=>!g.s&&!g.ev&&!big(g)&&!g.arrow&&!g.sink&&!g.inf);
   const rule=rules(level);
   if(rule.kinds.length&&moves>=2&&live<rule.max&&R()<.35&&open.length){
     const g=open[R()*open.length|0];
@@ -902,10 +1013,12 @@ async function tickEvents(notes){
 // an anchor on the bottom row costs points and leaves
 async function sinkCheck(){
   let found;
-  while((found=[...new Set(G[N-1])].filter(g=>g.sink)).length){
-    const cost=SINK_COST*found.length;
+  while((found=[...new Set(G[N-1])].filter(g=>g.sink||g.inf)).length){
+    const sunk=found.filter(g=>g.sink).length,freed=found.length-sunk;
+    found.forEach(g=>g.el.classList.add('firing'));await wait(600);
     found.forEach(g=>{g.el.classList.add('pop');G[N-1][G[N-1].indexOf(g)]=null});
-    score=Math.max(Math.min(base,score),score-cost);say('Anchor hit the bottom','-'+cost,'bad');
+    if(sunk){score=Math.max(Math.min(base,score),score-SINK_COST*sunk);say('Anchor hit the bottom','-'+SINK_COST*sunk,'bad')}
+    if(freed){score+=INF_POINTS*freed;cleared+=freed;say('Infinity tile cleared','+'+INF_POINTS*freed,'big')}
     await wait(190);found.forEach(g=>g.el.remove());refill();await wait(210);await settle(2);
   }
 }
@@ -915,6 +1028,13 @@ async function after(before,startScore){
   if(n>=5){const bonus=n*n*5;score+=bonus;say('Multi-break bonus: '+n+' tiles','+'+bonus,'big')}
   await sinkCheck();
   await tickEvents(notes);
+  await sinkCheck();
+  // moves that cascade back to back build a combo
+  combo=moveChain>1?combo+1:0;
+  if(combo>1){
+    const mult=1+.5*Math.min(combo-1,4),bonus=Math.round(Math.max(0,score-startScore)*(mult-1)/10)*10;
+    score+=bonus;say('Combo \u00d7'+mult,'+'+bonus,'big');
+  }
   if(level>=BONUS_LEVEL&&moves>=2&&!G.flat().some(isBonus)&&R()<.25)dropBonus();
   notes.forEach(([t,p])=>say(t,p,'bad'));
   const stopped=defused-was.defused,rose=notes.filter(x=>x[0].startsWith('Floor')).length,healed=notes.filter(x=>x[0].startsWith('Heal')).length;
@@ -937,6 +1057,13 @@ async function move(a,b){
   if(busy||over||b[0]<0||b[0]>=N||b[1]<0||b[1]>=N)return;
   const A=G[a[0]][a[1]],B=G[b[0]][b[1]];
   unselect();
+  const zap=coach||A.s==='prism'||B.s==='prism'?null:isTap(A)?a:isTap(B)?b:null;
+  if(zap){
+    busy=true;wipe();moves++;moveChain=1;
+    const before=cleared,startScore=score;
+    await clear(new Map([[zap.join(),1]]),1);await settle(2);await after(before,startScore);
+    busy=false;return;
+  }
   if(!coach&&(fixed(A)||fixed(B))){wipe();say(A.s==='stone'||B.s==='stone'?"Stone doesn't move. Match next to it":"Big blocks don't move. Swipe tiles next to them");return}
   if(!coach&&!arrowOk(a,b)){wipe();say('Arrow tiles only swipe the way they point');return}
   if(coach){
@@ -952,10 +1079,11 @@ async function move(a,b){
   if(A.s==='prism'||B.s==='prism'){
     moves++;
     const hits=new Map(),other=A.s==='prism'?B:A,both=A.s===B.s;
-    A.used=B.used=true;A.dirty=B.dirty=false;
+    [A,B].forEach(g=>{if(g.s==='prism')g.used=true});A.dirty=B.dirty=false;
     const wave=both?'Double star: 3 hits to everything':'Star: 3 hits to every tile of one color';
-    G.forEach((row,r)=>row.forEach((g,c)=>{if(g===A||g===B)add(hits,r,c,g.s==='prism'?9:3);else if(both||g.t===other.t)add(hits,r,c,3)}));
-    const res=await clear(hits,1);say(wave+(res.broken?', '+res.broken+' broke':''),'+'+res.pts,'big',PIECES[other.t]||'');await settle(2);await after(before,startScore);
+    const tone=other.t<0?rnd():other.t;
+    G.forEach((row,r)=>row.forEach((g,c)=>{if(g===A||g===B)add(hits,r,c,g.s==='prism'?9:3);else if(both||g.t===tone)add(hits,r,c,3)}));
+    const res=await clear(hits,1);say(wave+(res.broken?', '+res.broken+' broke':''),'+'+res.pts,'big',PIECES[tone]);await settle(2);await after(before,startScore);
   }else if(runs().length){moves++;await settle(1,[a.join(),b.join()]);await after(before,startScore)}
   else{A.dirty=B.dirty=false;swapData(a,b);place(A,...a);place(B,...b);await wait(190)}
   busy=false;
@@ -967,6 +1095,7 @@ const cell=e=>{const b=board.getBoundingClientRect();return [Math.floor((e.clien
 board.onpointerdown=e=>{
   if(busy)return;
   const p=cell(e);if(!G[p[0]]?.[p[1]])return;
+  if(!coach&&isTap(G[p[0]][p[1]])){unselect();move(p,p);return}
   board.setPointerCapture(e.pointerId);
   if(sel&&Math.abs(sel[0]-p[0])+Math.abs(sel[1]-p[1])===1){move(sel,p);return}
   unselect();if(fixed(G[p[0]][p[1]])){wipe();say(G[p[0]][p[1]].s==='stone'?"Stone doesn't move. Match next to it":"Big blocks don't move. Swipe tiles next to them");return}sel=p;G[p[0]][p[1]].el.classList.add('sel');down={p,x:e.clientX,y:e.clientY};
@@ -997,9 +1126,9 @@ $('snd').onclick=()=>{sound=!sound;soundIcon();beep(2)};
 const screen=$('screen'),card=$('card');
 function show(html){screen.classList.remove('menu');card.innerHTML=html;screen.hidden=false}
 const tap=(id,fn)=>$(id).onclick=fn;
-let turnIn=8;
+let turnIn=8,freeze=0,combo=0;
 function reset(m){
-  mode=m;left=MODES[m].limit;bank=0;over=false;tainted=false;sel=null;
+  freeze=combo=0;mode=m;left=MODES[m].limit;bank=0;over=false;tainted=false;sel=null;
   score=0;level=1;base=0;tier=START;tierLevels=0;moves=dealt=cleared=fired=defused=0;turnIn=TURN_EVERY;
   hints=spent=bigMove=0;beaten=false;cheered=-9;hintedAt=-1;bestChain=1;strip=[];
 }
@@ -1007,6 +1136,7 @@ function reset(m){
 let coach=null,taught=false;
 try{taught=localStorage.glintTaught==='1'}catch(e){}
 function endCoach(learned){
+  if(coach)$('coach')?.remove();
   coach=null;$('finger')?.remove();
   if(G)G.forEach(r=>r.forEach(g=>g&&g.el&&g.el.classList.remove?.('dim','demo')));
   if(learned){taught=true;track('Completed Tutorial',{style});try{localStorage.glintTaught='1'}catch(e){}}
@@ -1036,7 +1166,7 @@ function startCoach(){
   coach={a:a.join(),b:b.join()};
   wipe();$('msg').innerHTML=`<div id="coach" role="status"><p>Swipe to make 3 in a row</p>
 ${lesson(A.t)}<button id="skip">Skip</button></div>`;
-  tap('skip',()=>{endCoach(true);wipe()});
+  tap('skip',()=>{endCoach(true);clearLog()});
 }
 function start(m){
   keepBest(todays());
@@ -1045,25 +1175,25 @@ function start(m){
   const k=old&&old.mode,v=k==='survival'?old.moves:old&&old.score;
   if(m!=='daily'&&(k==='endless'||k==='survival')&&!old.over&&!old.tainted&&v){bests[k]=[...(bests[k]||[]),v].sort((a,b)=>b-a).slice(0,5);try{localStorage.glintBests=JSON.stringify(bests)}catch(e){}}
   reset(m);day=m==='daily'?dayKey():'';rs=seedOf(day);
-  endCoach();fresh();draw();wipe();screen.hidden=true;hud();save();played(false);
+  endCoach();fresh();draw();clearLog();screen.hidden=true;hud();save();played(false);
   if(!taught)startCoach();
 }
 function loadState(s){
   reset(MODES[s.mode]?s.mode:'endless');
   left=s.left||0;bank=s.bank||0;over=!!s.over;tainted=!!s.tainted;day=s.day||'';
   fired=s.fired||0;defused=s.defused||0;score=s.score;level=s.level;base=s.base;tier=s.tier||START;tierLevels=s.tierLevels||0;moves=s.moves||0;dealt=s.dealt||0;cleared=s.cleared||0;
-  hints=s.hints||0;spent=s.spent||0;hintedAt=s.hintedAt??-1;bestChain=s.bestChain||1;bigMove=s.bigMove||0;strip=s.strip||[];turnIn=s.turnIn||TURN_EVERY;
+  hints=s.hints||0;spent=s.spent||0;hintedAt=s.hintedAt??-1;bestChain=s.bestChain||1;bigMove=s.bigMove||0;strip=s.strip||[];turnIn=s.turnIn||TURN_EVERY;freeze=s.freeze||0;combo=s.combo||0;
   const joined={};
   G=s.g.map(r=>r.map(([t,k,h,ev,f,sh,at,id,w,hh,arrow])=>{
     if(id&&joined[id])return joined[id];
     const g=Object.assign(gem(t,k,h),{ev:ev||null,fuse:f||0,shift:!!sh,at:at??1,next:sh&&sh-1!==t?sh-1:(t+1)%6});
-    g.arrow=arrow&&arrow!=='sink'?arrow:null;g.sink=arrow==='sink';
+    g.arrow=DIRS.includes(arrow)?arrow:null;g.sink=arrow==='sink';if(arrow==='inf')makeInf(g);
     if(id){g.w=w;g.h=hh;g.shift=false;joined[id]=g}
     return g;
   }));
   rs=s.rs||0; // set after building tiles, which draws from the stream
   beaten=score>topOf(mode);
-  draw();wipe();hud();
+  draw();clearLog();hud();
 }
 const todays=()=>{const d=read('glintDaily');return d&&d.day===dayKey()?d:null};
 const streakNow=()=>{const k=read('glintStreak');const y=new Date();y.setDate(y.getDate()-1);return k&&(k.last===dayKey()||k.last===dayKey(y))?k.n:0};
@@ -1194,14 +1324,14 @@ async function leaderboard(back){
   }catch(e){note('Could not load scores. Try again in a moment.')}
 }
 const HELP={
-  Basics:[['Match 3','All lose hits until the weakest breaks'],['Match 4','Same, plus a blaster'],['Match 5','Same, plus a star'],['Each hit removed','10 points'],['Second color','The next hit turns it that color'],['Hints','25, 50, 75, 100...']],
-  Scoring:[['4+ in a row','50 to 800 extra'],['Line of all 1s','50 points or more'],['Break 5+ at once','Big bonus'],['Chain reaction','Points \u00d72, \u00d73\u2026'],['Unused stars','+100 each level'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
+  Basics:[['Match 3','All lose hits until the weakest breaks'],['Match 4','Same, plus a blaster'],['Match 5 or an L','Same, plus a random power-up'],['Each hit removed','10 points'],['Second color','The next hit turns it that color'],['Hints','25, 50, 75, 100...']],
+  Scoring:[['4+ in a row','50 to 800 extra'],['Line of all 1s','50 points or more'],['Break 5+ at once','Big bonus'],['Chain reaction','Points \u00d72, \u00d73\u2026'],['Unused power-ups','+100 each level'],['Infinity to bottom','200 points'],['Combos','Cascades on back to back moves, up to \u00d73'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
   Modes:[['Daily Challenge','Best try counts'],['Top scores','Enter 3 initials'],['Endless Play','Most points'],['Survival Mode','Most moves before you are stuck'],['Countdown','Most points in 90s']]};
 // [picture, name, the level it arrives, what it does]
 const GUIDE={
   'Power-ups':()=>[
     [{s:'row'},'Line blaster',0,'Match 4 to make one. Match it again to clear its row or column.'],
-    [{s:'prism'},'Star',0,'Match 5, or get one free each level. Swap it to hit a whole color. Keep it for +100 a level.'],
+    ...Object.entries(POWERS).map(([k,[n,d]])=>[{s:k,t:-1,hp:1},n,k==='freeze'?3:0,d]),
     [{ev:'x2',hp:1,fuse:6},'Bonus tile',BONUS_LEVEL,'Match it in time: double points (6 moves) or triple (4 moves).']],
   'Blocks':()=>[
     [{hp:3},'Numbered tile',1,'The number is how many hits it still needs.'],
@@ -1209,13 +1339,14 @@ const GUIDE={
     [{ev:'heal',fuse:6},'Heal tile',3,'Break it in time, or its neighbors get tougher.'],
     [{ev:'rise',fuse:6},'Rising floor',6,'Break it in time, or a new row pushes up.'],
     [{w:1,h:2},'1x2 block',7,'Counts as two tiles. It cannot be swiped.'],
+    [{inf:true,hp:1},'Infinity tile',INF_LEVEL,'Matching never breaks it. Get it to the bottom row for '+INF_POINTS+' points.'],
     [{ev:'spin',fuse:6},'Spin tile',TURN_LEVEL,'Break it in time, or the board turns.'],
     [{sink:true,hp:1},'Anchor',SINK_LEVEL,'Match it before the bottom row, or lose '+SINK_COST+' points.'],
     [{w:2,h:1},'2x1 block',WIDE_LEVEL,'Counts as two tiles. It cannot be swiped.'],
     [{s:'stone',t:-1},'Stone',STONE_LEVEL,'Match right next to it twice to break it.'],
     [{arrow:'r'},'Arrow tile',ARROW_LEVEL,'Only swipes the way it points.'],
-    [{w:2,h:2},'2x2 block',19,'Two tiles in any line, four times the points.']]};
-const guide=tab=>GUIDE[tab]().map(([o,n,l,d])=>`<div class="new entry"><span class="ico">${art(spec(o))}</span><div><b>${n}</b>${l>1?` <em>Level ${l}</em>`:''}<small>${d}</small></div></div>`).join('');
+    [{w:2,h:2},'2x2 block',20,'Two tiles in any line, four times the points.']]};
+const guide=tab=>GUIDE[tab]().map(([o,n,l,d])=>`<div class="new entry"><span class="ico">${art(spec(o))}</span><div><b>${n}</b>${l>1?` <em>Level ${l}</em>`:''}<small>${d}</small></div></div>`).join('')+(tab==='Power-ups'?'<p class="sub">You get a random one each level, for 5 or more in a row, or for an L shape.</p>':'');
 const HELP_TABS=['Basics','Scoring','Modes','Power-ups','Blocks','Tutorial'];
 function help(tab){
   if(tab==='Tutorial')track('Opened Tutorial',{auto_opened:false});
