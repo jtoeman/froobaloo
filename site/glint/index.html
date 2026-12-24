@@ -115,6 +115,10 @@ nav button,#dbg button{background:none;border:0;color:var(--dim);font-size:14px}
 #card #tabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
 #card td:last-child{text-align:right}
 #card table{min-height:148px;margin-bottom:8px}
+.sweep{position:absolute;z-index:2;pointer-events:none;box-sizing:border-box;border:2px solid #fff;border-radius:9px;background:#ffffff59;box-shadow:0 0 12px #fff;transform-origin:left;animation:sweepx .4s ease-out forwards}
+.sweep.down{transform-origin:top;animation-name:sweepy}
+@keyframes sweepx{0%{transform:scaleX(.15)}45%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
+@keyframes sweepy{0%{transform:scaleY(.15)}45%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
 .float{position:absolute;z-index:2;pointer-events:none;font-weight:800;font-size:20px;text-shadow:0 1px 4px #000,0 0 2px #000;animation:up .8s ease-out forwards}
 @keyframes up{to{transform:translateY(-30px);opacity:0}}
 #burst{position:fixed;left:50%;top:45%;width:250px;height:250px;margin:-125px 0 0 -125px;z-index:3;pointer-events:none;display:grid;place-items:center;text-align:center;animation:burst 1.3s ease-out forwards}
@@ -200,7 +204,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=44,START=5;
+const BUILD=45,START=5;
 let mode='endless',day='',rs=0;
 // the daily board draws from a seeded stream so everyone gets the same tiles
 function R(){
@@ -218,8 +222,10 @@ const rnd=()=>R()*6|0;
 // hits needed: 1..tier, weighted toward the low end
 const rollHp=()=>1+Math.floor(Math.pow(R(),2)*tier);
 // color shifters: how often new tiles are one, and how often a surviving one flips when hit
-const shiftRate=()=>Math.min(.08+.02*(level-1),.24);
-const shiftOdds=()=>Math.min(.4+.07*(level-1),.85);
+const shiftRate=()=>level<2?0:Math.min(.08+.02*(level-2),.24);
+const shiftOdds=()=>Math.min(.4+.07*Math.max(0,level-2),.85);
+// hardest tile by level: each step up lands on a level with nothing else new
+const tierAt=l=>START+[7,9,11,13].filter(x=>l>=x).length;
 const nextColor=t=>(t+1+(R()*5|0))%6;
 function shiftColor(g){
   if(!g.shift||g.s||g.ev||g.hp+g.lost>g.at+1)return false;
@@ -424,8 +430,8 @@ async function clear(hits,chain){
     const [r,c]=k.split(',').map(Number),g=G[r][c];
     if(g.s==='row')say('Row blaster fired','','big');
     if(g.s==='col')say('Column blaster fired','','big');
-    if(g.s==='row')for(let i=0;i<N;i++)add(hits,r,i);
-    if(g.s==='col')for(let i=0;i<N;i++)add(hits,i,c);
+    if(g.s==='row'){sweep([[r,0],[r,N-1]]);for(let i=0;i<N;i++)add(hits,r,i)}
+    if(g.s==='col'){sweep([[0,c],[N-1,c]]);for(let i=0;i<N;i++)add(hits,i,c)}
     if(g.s==='prism'&&!g.used){g.used=true;const t=rnd();say('Star caught: 3 hits to one color','','big',PIECES[t]);G.forEach((row,y)=>row.forEach((x,X)=>{if(x.t===t)add(hits,y,X,3)}))}
   }
   beep(chain);
@@ -454,6 +460,15 @@ async function clear(hits,chain){
   if(defused>was.defused)say('Countdown stopped','','big');
   return {pts:score-was.score,broken:cleared-was.cleared};
 }
+// a quick bar across the whole line, so you see the row go even when tiles survive it
+function sweep(cells){
+  if(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+  const rs=cells.map(p=>p[0]),cs=cells.map(p=>p[1]),r=Math.min(...rs),c=Math.min(...cs),h=Math.max(...rs)-r+1,w=Math.max(...cs)-c+1;
+  const d=document.createElement('div'),at=n=>`calc(3px + (100% - 6px) * ${n/N})`,size=n=>`calc((100% - 6px) * ${n/N})`;
+  d.className='sweep'+(h>w?' down':'');
+  Object.assign(d.style,{left:at(c),top:at(r),width:size(w),height:size(h)});
+  board.appendChild(d);setTimeout(()=>d.remove(),420);
+}
 // A match takes the line's smallest number off every tile in it, so at least one always breaks.
 // No line of three is ever left standing.
 async function settle(chain,moved=[]){
@@ -461,7 +476,7 @@ async function settle(chain,moved=[]){
   while((found=runs(true)).length){
     const hits=new Map(),taken=[],[fy,fx]=found[0].cells[0],color=PIECES[G[fy][fx].t];
     G.forEach(row=>row.forEach(g=>g.dirty=false));
-    for(const {cells} of found){cells.forEach(([r,c])=>add(hits,r,c))}
+    for(const {cells} of found){sweep(cells);cells.forEach(([r,c])=>add(hits,r,c))}
     const made=new Set();
     for(const {cells,h} of found){
       if(cells.length<4)continue;
@@ -508,7 +523,8 @@ async function rise(){
   await wait(220);return cost;
 }
 // what each level has switched on
-const rules=l=>({kinds:l<2?[]:l<3?['heal']:['heal','rise'],max:l<4?1:l<10?2:3,fuse:l<6?6:l<8?5:4});
+// 2 color shifters, 3 heal, 4 rising floor, 5 board turns, 6 two countdowns, then one step every level
+const rules=l=>({kinds:l<3?[]:l<4?['heal']:['heal','rise'],max:l<6?1:l<10?2:3,fuse:l<8?6:l<12?5:4});
 const TURN_LEVEL=5,TURN_EVERY=8;
 async function turnBoard(){
   const spin=!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -529,7 +545,7 @@ function turnChip(){
 }
 function levelUp(){
   const oldTier=tier;base=score;level++;track('Stage Cleared',{mode,style,stage:level-1,moves});
-  if(++tierLevels>=2){tierLevels=0;tier=Math.min(9,tier+1)}
+  tier=Math.max(tier,tierAt(level));
   const open=G.flat().filter(x=>!x.ev&&!x.s),g=open[R()*open.length|0];
   if(g){g.shift=false;g.t=-1;g.s='prism';g.hp=1;g.el.innerHTML=art(g)}
   say('Level '+level+'! You got a free star','','big');
@@ -539,13 +555,13 @@ function levelModal(oldTier){
   const icon=o=>'<span class="ico">'+art(Object.assign({t:3,s:null,hp:2,ev:null,fuse:0,at:1},o))+'</span>';
   const rise={endless:'you lose the points',moves:'it costs 2 moves and the points',daily:'it costs 2 moves and the points',survival:'you lose the points',timed:'it costs 10 seconds and the points'}[mode];
   const add=[],r=rules(level),was=rules(level-1);
-  if(level===2)add.push([icon({ev:'heal',fuse:6}),'Heal tiles','Break one before its countdown ends, or it toughens its neighbors.']);
-  if(level===3)add.push([icon({t:1,ev:'rise',fuse:6}),'Rising floor tiles','Break one in time, or a new row pushes up and '+rise+'.']);
+  if(level===3)add.push([icon({ev:'heal',fuse:6}),'Heal tiles','Break one before its countdown ends, or it toughens its neighbors.']);
+  if(level===4)add.push([icon({t:1,ev:'rise',fuse:6}),'Rising floor tiles','Break one in time, or a new row pushes up and '+rise+'.']);
   if(level===TURN_LEVEL)add.push(['<span class="ico spin">\u21bb</span>','The board turns','Every '+TURN_EVERY+' moves it rotates a quarter turn. Watch the count by the progress bar.']);
   if(r.max>was.max)add.push([icon({t:2,ev:'heal',fuse:r.fuse}),r.max+' countdowns at once','More to keep an eye on.']);
   if(r.fuse<was.fuse)add.push([icon({t:0,ev:'rise',fuse:r.fuse}),'Shorter countdowns','You now get '+r.fuse+' moves.']);
   if(tier>oldTier)add.push([icon({t:4,hp:tier}),'Tougher tiles','New tiles can take up to '+tier+' hits.']);
-  if(shiftRate()<.24||shiftOdds()<.85)add.push([icon({t:1,shift:true,at:2,next:2,hp:3}),'More color shifters','A second color means the next hit turns it. These now show up more often.']);
+  if(level===2)add.push([icon({t:1,shift:true,at:2,next:2,hp:3}),'Color shifters','A second color means the next hit turns it that color.']);
   add.push([icon({s:'prism'}),'Free star','Swap it with any tile to hit that whole color.']);
   show(`<h2>Level ${level-1} complete</h2><p>${score} points</p><p class="sub">New in level ${level}</p>`+
     add.map(([i,h,d])=>`<div class="new">${i}<div><b>${h}</b><small>${d}</small></div></div>`).join('')+
