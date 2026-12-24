@@ -80,7 +80,7 @@ nav{display:flex;gap:8px}
 p{color:var(--dim);font-size:12px;text-align:center}
 </style>
 <header>
-<div class="stat">1UP<b id="score">0</b></div>
+<div class="stat"><span id="upname">1UP</span><b id="score">0</b></div>
 <div class="stat"><span id="bestname">HI-SCORE</span><b id="best">0</b></div>
 <div class="stat">STAGE<b id="lvl">1</b></div>
 </header>
@@ -297,7 +297,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=96,START=5;
+const BUILD=97,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -795,7 +795,7 @@ function hud(){
   stuckGlow();board.classList.toggle('frozen',freeze>0);
   const top=topScore(mode);
   $('big').textContent=score;$('restart').hidden=mode!=='endless'&&mode!=='survival'&&mode!=='timed';$('hint').textContent=hintedAt===moves?'Hint':'Hint (-'+hintCost()+')';
-  $('score').textContent=score;$('best').textContent=top===null?'-':Math.max(top,tainted?0:rank());$('bestname').textContent=isDaily()?'TOP TODAY':'HI-SCORE';$('lvl').textContent=level;
+  const sv=mode==='survival';$('upname').textContent=sv?'MOVES':'1UP';$('score').textContent=sv?moves:score;$('best').textContent=top===null?'-':Math.max(top,tainted?0:rank());$('bestname').textContent=isDaily()?'TOP TODAY':sv?'MOST MOVES':'HI-SCORE';$('lvl').textContent=level;
   $('leftbox').style.display=mode==='endless'||mode==='survival'||mode==='timed'||isDaily()?'none':'';
   $('leftname').textContent=MODES[mode].label;$('left').textContent=Math.max(0,Math.ceil(left));
   // the daily bar is its moves, one block each; elsewhere it fills toward the next level
