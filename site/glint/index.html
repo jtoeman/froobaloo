@@ -236,6 +236,9 @@ header .stat,header .stat b,#leftbox,#leftbox b,#barrow,#barrow span,#card butto
 #card #mbar{position:fixed;left:50%;translate:-50% 0;bottom:calc(8px + env(safe-area-inset-bottom));width:min(100vw - 12px,440px);display:flex;gap:4px}
 #card #mbar button{flex:1 1 auto;width:auto;margin:0;height:46px;padding:0 4px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;white-space:nowrap;text-align:center;border:2px solid #35d0ff;border-radius:4px;background:#1b0833;color:#fff;font:700 15px 'Chakra Petch',system-ui,sans-serif;box-shadow:none}
 #card #mbar #msnd,#card #mbar #mgear{flex:0 0 48px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+nav button,#card #mbar button,#card .styles button{min-width:0;overflow:hidden}
+#card .styles button{padding-left:3px;padding-right:3px}
 #card #mbar #hubback{flex:0 0 48px;height:46px;margin:0;box-sizing:border-box;display:grid;place-items:center;border:2px solid #35d0ff;border-radius:4px;background:#1b0833}
 #card #mbar #hubback img{width:28px;height:28px}
 #card .dhead{margin:6px 0 0;font-size:13px}
@@ -293,7 +296,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=94,START=5;
+const BUILD=95,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -780,6 +783,7 @@ function clockBar(){
   f.style.background=left<=10?'repeating-linear-gradient(90deg,#ff4d5e 0 8px,transparent 8px 11px)':'';
 }
 function hud(){
+  refit();
   stuckGlow();board.classList.toggle('frozen',freeze>0);
   const top=topScore(mode);
   $('big').textContent=score;$('restart').hidden=mode!=='endless'&&mode!=='survival'&&mode!=='timed';$('hint').textContent=hintedAt===moves?'Hint':'Hint (-'+hintCost()+')';
@@ -1521,7 +1525,28 @@ const toggleAll=()=>{
 $('snd').onclick=toggleAll;
 const screen=$('screen'),card=$('card');
 let leave=null;
-function show(html){if(leave){const f=leave;leave=null;f()}screen.classList.remove('menu','help','settings');card.innerHTML=html;screen.hidden=false}
+// larger text settings must never push a button off the screen: shrink labels, then the board
+let fitting=0;
+function fit(){
+  fitting=0;
+  const room=document.createRange();
+  for(const row of document.querySelectorAll('nav,#mbar,#card .styles,#card .pair,#card .duo')){
+    const all=[...row.querySelectorAll('button')].filter(b=>b.offsetWidth&&b.textContent.trim());
+    const label=b=>b.querySelector('span')||b;
+    all.forEach(b=>label(b).style.fontSize='');
+    if(!all.length)continue;
+    const wide=b=>{room.selectNodeContents(b);return room.getBoundingClientRect().width>b.clientWidth-2};
+    let px=parseFloat(getComputedStyle(label(all[0])).fontSize);
+    while(px>7&&all.some(wide)){px-=.5;all.forEach(b=>label(b).style.fontSize=px+'px')}
+  }
+  const nav=document.querySelector('nav');
+  board.style.width='';
+  let w=board.offsetWidth;
+  while(w>220&&nav.getBoundingClientRect().bottom>innerHeight+.5){w-=4;board.style.width=w+'px'}
+}
+const refit=()=>{fitting=fitting||requestAnimationFrame(fit)};
+addEventListener('resize',refit);
+function show(html){refit();if(leave){const f=leave;leave=null;f()}screen.classList.remove('menu','help','settings');card.innerHTML=html;screen.hidden=false}
 const tap=(id,fn)=>$(id).onclick=fn;
 let freeze=0,combo=0,extra=null,run;
 function reset(m){
