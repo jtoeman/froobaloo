@@ -293,7 +293,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=92,START=5;
+const BUILD=93,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -1503,11 +1503,21 @@ $('hint').onclick=()=>{
     if(g)say('No swaps left. '+(isTap(g)?'Tap the ':'Swipe the ')+POWERS[g.s][0],'','big');
   }
 };
+// the icon tells the four states apart: two waves all on, one wave effects only, a note music only, a cross all off
+const soundState=()=>sound&&music?'all':sound?'fx':music?'music':'off';
+const SOUND_NAME={all:'All sound on',fx:'Effects only, music off',music:'Music only',off:'Sound off'};
 const soundIcon=()=>{
-  const icon='<svg width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 6h3l5-4v14l-5-4H2z" fill="currentColor"/><path d="'+((sound||music)?'M13 6q2 3 0 6M15.5 3.5q4 5.5 0 11':'M13 6.5l5 5M18 6.5l-5 5')+'"/></svg>';
-  for(const b of [$('snd'),$('msnd')])if(b){b.innerHTML=icon;b.setAttribute('aria-pressed',sound||music)}
+  const state=soundState();
+  const mark={all:'M13 6q2 3 0 6M15.5 3.5q4 5.5 0 11',fx:'M13 6q2 3 0 6',music:'M15 12.5V4.500l3.500 2',off:'M13 6.5l5 5M18 6.5l-5 5'}[state];
+  const icon='<svg width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 6h3l5-4v14l-5-4H2z" fill="currentColor"/><path d="'+mark+'"/>'+(state==='music'?'<circle cx="13.500" cy="12.800" r="1.800" fill="currentColor"/>':'')+'</svg>';
+  for(const b of [$('snd'),$('msnd')])if(b){b.innerHTML=icon;b.setAttribute('aria-label',SOUND_NAME[state]);b.setAttribute('aria-pressed',sound||music)}
 };
-const toggleAll=()=>{const on=!(sound||music);setAudio(on,on);beep(2)};
+// all on, then effects only, then off; music only is chosen in settings and goes to off from here
+const toggleAll=()=>{
+  const [fx,tunes]={all:[true,false],fx:[false,false],music:[false,false],off:[true,true]}[soundState()];
+  setAudio(fx,tunes);beep(2);
+  if(screen.hidden)say(SOUND_NAME[soundState()]);
+};
 $('snd').onclick=toggleAll;
 const screen=$('screen'),card=$('card');
 let leave=null;
