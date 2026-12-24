@@ -25,13 +25,16 @@ p.build{opacity:.5;font-size:12px}
 #screen.menu #card{position:relative}
 @keyframes drift{to{transform:translate(288px,288px)}}
 .g.dim{opacity:.25}
-.g.demo{z-index:2}
-.g.demo svg{animation:demo 1.8s ease-in-out infinite}
+.g.teach{z-index:2}
+.g.teach svg{animation:demo 1.8s ease-in-out infinite}
 .g#finger{pointer-events:none;z-index:4}
 #finger span{display:flex;align-items:flex-end;justify-content:center;width:100%;height:100%;font-size:34px;animation:finger 1.8s ease-in-out infinite;transform:translateY(40%)}
 @keyframes demo{0%,25%{transform:translate(0,0)}55%,80%{transform:translate(var(--dx),var(--dy))}100%{transform:translate(0,0)}}
 @keyframes finger{0%{opacity:0;transform:translate(0,55%) scale(1.15)}15%,25%{opacity:1;transform:translate(0,40%) scale(1)}55%,80%{opacity:1;transform:translate(var(--dx),calc(var(--dy) + 40%))}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 40%))}}
 #msg #coach{display:block;width:100%;flex:none;text-align:center;padding:10px 8px}#coach p{margin:0 0 10px;color:#ffe14d;font:700 15px 'Chakra Petch',system-ui,sans-serif}
+#msg #coach{position:fixed;left:6px;right:6px;width:auto;bottom:calc(6px + env(safe-area-inset-bottom));z-index:6;box-sizing:border-box;background:#1b0833;border:2px solid #35d0ff;padding:8px 10px 2px}
+main:has(#coach)>#msg{border-color:transparent!important;box-shadow:none!important;background:none!important}
+#coach p{margin-bottom:4px}#coach .legend{margin:2px 0;padding:0;border:0}#coach .legend svg,#coach .legend b{width:22px;height:22px}#msg #coach small{font-size:13px;line-height:1.3}#coach button{min-height:30px}
 #coach button{background:none;border:0;color:#fff;text-decoration:underline;min-height:44px;padding:0 16px;font:400 15px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}
 .legend{display:flex;align-items:center;justify-content:center;gap:4px;margin:0 0 8px}.legend b{width:30px;text-align:center}.legend svg{width:30px;height:30px}.legend span{color:#fff}.legend b{font-size:24px}
 #coach small{display:block;color:#fff;font:400 14px 'Chakra Petch',system-ui,sans-serif;margin-bottom:2px}
@@ -173,7 +176,6 @@ header .stat b{display:block;font:400 9px/1.8 var(--arc);color:#fff}
 main>#board{box-sizing:content-box;border:3px solid #ff3fae;border-radius:10px;padding:3px;box-shadow:0 0 14px #ff3fae;width:auto;margin:0}
 /* board takes all the width and height it can; the log gives up the room, nothing else grows */
 main>#board{box-sizing:border-box;align-self:center;width:max(100%,min(100vw - 12px,100dvh - 266px - env(safe-area-inset-bottom)))}
-main:has(#coach)>#board{width:100%}
 main>#msg,main>nav{box-sizing:border-box;align-self:center;width:max(100%,min(100vw - 12px,100dvh - 266px - env(safe-area-inset-bottom)))}
 @media (max-width:600px){main>#msg,main>nav{width:calc(100vw - 12px)}}
 main>#board>.g{width:calc((100% - 6px)/8);height:calc((100% - 6px)/8);left:3px;top:3px}
@@ -273,7 +275,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=73,START=5;
+const BUILD=74,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -641,7 +643,7 @@ function hud(){
   best=Math.max(topOf(mode),tainted?0:rank());
   $('big').textContent=score;$('restart').hidden=mode!=='endless'&&mode!=='survival'&&mode!=='timed';$('hint').textContent=hintedAt===moves?'Hint':'Hint (-'+hintCost()+')';
   $('score').textContent=score;$('best').textContent=isDaily()?Math.max(todayTop(),best):best;$('bestname').textContent=isDaily()&&WEB?'TOP TODAY':'HI-SCORE';$('lvl').textContent=level;
-  $('leftbox').style.display=mode==='endless'||mode==='survival'?'none':'';
+  $('leftbox').style.display=mode==='endless'||mode==='survival'||isDaily()?'none':'';
   $('leftname').textContent=MODES[mode].label;$('left').textContent=Math.max(0,Math.ceil(left));
   // the daily bar is the 30 moves, one block each; elsewhere it fills toward the next level
   const daily=isDaily(),cell=($('bar').clientWidth||0)/30;
@@ -1081,7 +1083,7 @@ function demos(){
     const mix=[O,B,G2,B,P,O,G2,O,B];
     const grid=(n,cls,done)=>mix.map((t,i)=>{
       const x=i%3,y=i/3|0;
-      if(i===4)return f('g4',x,y,{t,ev:kind==='virus'||kind==='rad'||!done?kind:null,fuse:n},cls);
+      if(i===4)return f('g4',x,y,{t,ev:!done?kind:null,fuse:n},cls);
       return f('g'+i,x,y,done&&side.includes(i)?after(t):{t},'');
     });
     return {cols:3,rows:3,frames:[grid(3),grid(2),grid(1),grid(1,'flash'),grid(6,'',true),grid(5,'',true),grid(4,'',true)]};
@@ -1126,8 +1128,8 @@ function levelModal(oldTier){
   if(level===INF_LEVEL)add.push([d.inf(),'Infinity tiles','Matching never breaks one. Clear the tiles under it until it reaches the bottom: +'+INF_POINTS+'.']);
   if(level===TURN_LEVEL)add.push([d.turn(),'Spin tiles','Break one before its countdown ends, or the whole board turns.']);
   if(level===PETRIFY_LEVEL)add.push([d.petrify(),'Stone maker tiles','Match it in time, or the tiles beside it turn to stone.']);
-  if(level===VIRUS_LEVEL)add.push([d.virus(),'Virus tiles','Spreads to the tiles beside it when its countdown ends, again and again. Infected tiles cannot be swiped.']);
-  if(level===RAD_LEVEL)add.push([d.rad(),'Radioactive tiles','When its countdown ends it sprays '+RAD_SPRAY+' random tiles, again and again. Infected tiles cannot be swiped.']);
+  if(level===VIRUS_LEVEL)add.push([d.virus(),'Virus tiles','When its countdown ends it spreads to the tiles beside it, then turns normal. Infected tiles cannot be swiped.']);
+  if(level===RAD_LEVEL)add.push([d.rad(),'Radioactive tiles','When its countdown ends it sprays '+RAD_SPRAY+' random tiles, then turns normal. Infected tiles cannot be swiped.']);
   if(level===26)add.push([d.bigDemo(2,2),'2x2 blocks','Two tiles in any row or column it sits in, and four times the points.']);
   const blocks=add.length; // anything after this is a tougher rule, not a new block
   if(r.max>was.max)add.push([d.ticking(r.max,r.fuse),r.max+' countdowns at once','More to keep an eye on.']);
@@ -1160,7 +1162,7 @@ async function tickEvents(notes){
   for(const g of due){
     // an earlier countdown may have removed this tile, or infected it and reset its clock
     if(!G.some(row=>row.includes(g))||g.fuse>0)continue;
-    // a virus stays put, spreads and starts counting again
+    // a germ spreads once, then its own tile is normal again
     if(germ(g)){const what=g.ev==='rad'?'Radiation':'Virus',n=infect(g);if(n){fired++;notes.push([what+' spread to '+n+(n>1?' tiles':' tile'),''])}continue}
     const kind=g.ev;g.ev=null;g.el.innerHTML=art(g);
     if(kind==='x2'||kind==='x3'){notes.push(['Bonus tile expired','']);continue}
@@ -1203,7 +1205,7 @@ function infect(g){
     if(germ(t)||sickCount()>=MAXVIRUS)continue;
     t.sick=true;t.ev=g.ev;t.fuse=SPREAD_FUSE;t.shift=false;t.arrow=null;t.el.innerHTML=art(t);n++;
   }
-  g.fuse=SPREAD_FUSE;g.el.innerHTML=art(g);
+  g.ev=null;g.sick=false;g.fuse=0;g.el.innerHTML=art(g);
   return n;
 }
 function dropCountdown(kind,fuse){
@@ -1341,14 +1343,14 @@ try{taught=localStorage.glintTaught==='1'}catch(e){}
 function endCoach(learned){
   if(coach)$('coach')?.remove();
   coach=null;$('finger')?.remove();
-  if(G)G.forEach(r=>r.forEach(g=>g&&g.el&&g.el.classList.remove?.('dim','demo')));
+  if(G)G.forEach(r=>r.forEach(g=>g&&g.el&&g.el.classList.remove?.('dim','teach')));
   if(learned){say('Good luck!');taught=true;track('Completed Tutorial',{style});try{localStorage.glintTaught='1'}catch(e){}}
 }
 // the picture and the one line that teach a match, shared with the help tab
-const lesson=t=>{
+const lesson=(t,brief)=>{
   const tile=hp=>hp?art({t,s:null,hp,ev:null,shift:false}):'<b>\ud83d\udca5</b>';
   return `<div class="legend">${[2,3,4].map(tile).join('')}<span>\u2192</span>${[0,1,2].map(tile).join('')}</div>
-<small>${style==='shapes'?'The shape is the hits left: circle 1, line 2, then count the sides. A match takes the lowest off all 3 (here 2).':style==='segments'?'Some tiles are in pieces. A match breaks as many off all 3 as the weakest has (here 2).':'Some tiles take more than one match. A match takes the lowest number (here 2) off all 3.'} Only tiles with nothing left pop.</small>`;
+<small>${brief?(style==='shapes'?'Shapes':style==='segments'?'Pieces':'Numbers')+' are hits left. A match takes the lowest (2) off all 3.':style==='shapes'?'The shape is the hits left: circle 1, line 2, then count the sides. A match takes the lowest off all 3 (here 2).':style==='segments'?'Some tiles are in pieces. A match breaks as many off all 3 as the weakest has (here 2).':'Some tiles take more than one match. A match takes the lowest number (here 2) off all 3.'} Only tiles with nothing left pop.</small>`;
 };
 function startCoach(){
   if(over||busy)return;
@@ -1363,12 +1365,12 @@ function startCoach(){
   const [from,to]=cells.includes(b.join())?[a,b]:[b,a];
   const keep=[...cells,a.join(),b.join()],dx=to[1]-from[1],dy=to[0]-from[0];
   G.forEach((row,r)=>row.forEach((g,c)=>g.el.classList.toggle('dim',!keep.includes(r+','+c))));
-  [[from,dx,dy],[to,-dx,-dy]].forEach(([p,x,y])=>{const e=G[p[0]][p[1]].el;e.style.setProperty('--dx',x*100+'%');e.style.setProperty('--dy',y*100+'%');e.classList.add('demo')});
+  [[from,dx,dy],[to,-dx,-dy]].forEach(([p,x,y])=>{const e=G[p[0]][p[1]].el;e.style.setProperty('--dx',x*100+'%');e.style.setProperty('--dy',y*100+'%');e.classList.add('teach')});
   const f=document.createElement('div');f.id='finger';f.className='g';f.innerHTML='<span>\ud83d\udc46</span>';
   f.style.setProperty('--dx',dx*100+'%');f.style.setProperty('--dy',dy*100+'%');place({el:f},...from);board.appendChild(f);
   coach={a:a.join(),b:b.join()};
   wipe();$('msg').innerHTML=`<div id="coach" role="status"><p>Swipe to make 3 in a row</p>
-${lesson(A.t)}<button id="skip">Skip</button></div>`;
+${lesson(A.t,true)}<button id="skip">Skip</button></div>`;
   tap('skip',()=>{clearLog();endCoach(true)});
 }
 function start(m){
@@ -1545,8 +1547,8 @@ ${!tainted&&(mode!=='pro'||PRO_SHARED)?`<p id="inote"></p><div class="initials">
     const m=mode,b=daily?dailyBest(mode):null,score=b?b.score:rank(),stage=b?b.level:level,date=b?b.day:dayKey();
     let sent='';
     leave=()=>{
-      const v=clean(ini.value);if(!v||v===sent)return;
-      sent=v;try{localStorage.glintName=v}catch(e){}myName=v;
+      const typed=clean(ini.value),v=typed||'AAA';if(v===sent)return;
+      sent=v;if(typed){try{localStorage.glintName=typed}catch(e){}myName=typed}
       post(m,score,stage,date).then(ok=>{if(!ok)sent=''});
     };
     ini.onkeydown=e=>{if(e.key==='Enter')ini.blur()};ini.onblur=()=>leave?.();
@@ -1566,8 +1568,8 @@ async function rpc(fn,body){
   return r.status===204?null:r.json();
 }
 async function post(m,score,stage,d){
-  if(!myName||!(score>0))return false;
-  try{await rpc('glint_submit',{p_device:scoreId(),p_mode:m,p_day:d||dayKey(),p_name:myName,p_score:score,p_stage:stage||1});return true}catch(e){return false}
+  if(!(score>0))return false;
+  try{await rpc('glint_submit',{p_device:scoreId(),p_mode:m,p_day:d||dayKey(),p_name:myName||'AAA',p_score:score,p_stage:stage||1});return true}catch(e){return false}
 }
 // shared scores: one row per player, holding their latest daily result
 const cap=name=>window.claude?.use?window.claude.use(name).catch(()=>null):Promise.resolve(null);
@@ -1585,13 +1587,13 @@ function keepBest(d){
 function submit(){
   keepBest(todays());
   const d=dailyBest();
-  if(!d||sending||!myName)return sending;
+  if(!d||sending)return sending;
   return sending=(async()=>{
     try{
       const db=await within(cap('db')),user=await within(cap('user'));
       const id=user&&await within(user.id());
       if(!db||!id){sendNote='Sign in to post your score.';return}
-      await within(db.doc('board/'+id).set({day:d.day,score:d.score,stage:d.level,tiles:d.cleared,hints:d.hints,name:myName}));sendNote='';
+      await within(db.doc('board/'+id).set({day:d.day,score:d.score,stage:d.level,tiles:d.cleared,hints:d.hints,name:myName||'AAA'}));sendNote='';
     }catch(e){sendNote='Your score could not be posted. You may only have view access.'}
     finally{sending=null}
   })();
@@ -1640,8 +1642,8 @@ const GUIDE={
     [{arrow:'h'},'Two-way arrow',ARROW_LEVEL,'Swipes only along its arrows.'],
     [{arrow:'r'},'One-way arrow',ONEWAY_LEVEL,'Swipes only the way it points.'],
     [{ev:'petrify',fuse:5},'Stone maker',PETRIFY_LEVEL,'Match it in time, or the tiles beside it turn to stone.'],
-    [{ev:'virus',fuse:10},'Virus',VIRUS_LEVEL,'Spreads to the tiles beside it when its countdown ends, again and again. Infected tiles cannot be swiped.'],
-    [{ev:'rad',fuse:10},'Radioactive',RAD_LEVEL,'When its countdown ends it sprays '+RAD_SPRAY+' random tiles, again and again. Infected tiles cannot be swiped.'],
+    [{ev:'virus',fuse:10},'Virus',VIRUS_LEVEL,'When its countdown ends it spreads to the tiles beside it, then turns normal. Infected tiles cannot be swiped.'],
+    [{ev:'rad',fuse:10},'Radioactive',RAD_LEVEL,'When its countdown ends it sprays '+RAD_SPRAY+' random tiles, then turns normal. Infected tiles cannot be swiped.'],
     [{w:2,h:2},'2x2 block',26,'Two tiles in any line, four times the points.']]};
 const guide=tab=>GUIDE[tab]().map(([o,n,l,d])=>`<div class="new entry"><span class="ico">${art(spec(o))}</span><div><b>${n}</b>${l>1?` <em>Level ${l}</em>`:''}<small>${d}</small></div></div>`).join('')+(tab==='Power-ups'?'<p class="sub">Once unlocked, you get a random one each level, for 5 or more in a row, or for an L shape.</p>':'');
 const HELP_TABS=['Basics','Scoring','Modes','Power-ups','Blocks','Tutorial'];
