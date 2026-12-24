@@ -63,9 +63,7 @@ h1{margin:0 0 6px;font-size:22px;letter-spacing:6px;text-align:center}
 .g.firing{z-index:4}.g.firing>svg{animation:firing .38s ease-in-out infinite alternate;overflow:visible}
 @keyframes firing{from{scale:1.05;filter:brightness(1.2) drop-shadow(0 0 3px #fff)}to{scale:1.45;filter:brightness(1.5) drop-shadow(0 0 9px #fff) drop-shadow(0 0 4px #fff)}}
 #board.frozen{box-shadow:inset 0 0 0 3px #9fe3ff,0 0 14px #9fe3ff}
-.arr{animation:nudge-u 1.2s ease-in-out infinite}.arr.r{animation-name:nudge-r}.arr.d{animation-name:nudge-d}.arr.l{animation-name:nudge-l}
-@keyframes nudge-u{50%{translate:0 -1.5px}}@keyframes nudge-r{50%{translate:1.5px 0}}@keyframes nudge-d{50%{translate:0 1.5px}}@keyframes nudge-l{50%{translate:-1.5px 0}}
-@media(prefers-reduced-motion:reduce){.arr{animation:none}}.g.bigblock{z-index:1}
+.g.bigblock{z-index:1}
 @keyframes wob{to{transform:scale(1.18) rotate(8deg)}}
 #msg{min-height:22px;text-align:center;color:var(--gold);font-weight:700;margin:8px 0}
 nav{display:flex;gap:8px}
@@ -227,7 +225,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=54,START=5;
+const BUILD=55,START=5;
 let mode='endless',day='',rs=0;
 // the daily board draws from a seeded stream so everyone gets the same tiles
 function R(){
@@ -248,7 +246,7 @@ const rollHp=()=>1+Math.floor(Math.pow(R(),2)*tier);
 const shiftRate=()=>level<2?0:Math.min(.08+.02*(level-2),.24);
 const shiftOdds=()=>Math.min(.4+.07*Math.max(0,level-2),.85);
 // hardest tile by level: each step up lands on a level with nothing else new
-const tierAt=l=>START+[5,12,19,21].filter(x=>l>=x).length;
+const tierAt=l=>START+[5,12,19,22].filter(x=>l>=x).length;
 const nextColor=t=>(t+1+(R()*5|0))%6;
 function shiftColor(g){
   if(!g.shift||g.s||g.ev||g.hp+g.lost>g.at+1)return false;
@@ -256,14 +254,21 @@ function shiftColor(g){
   g.shift=g.hp>1&&R()<shiftOdds();if(g.shift)g.at=1+(R()*(g.hp-1)|0);
   return true;
 }
-const STONE_LEVEL=15,ARROW_LEVEL=17,INF_LEVEL=10,INF_POINTS=200,BONUS_LEVEL=4,SINK_LEVEL=9,DIRS=['u','r','d','l'],MAXSTONE=4;
+const STONE_LEVEL=15,ARROW_LEVEL=17,ONEWAY_LEVEL=20,INF_LEVEL=10,INF_POINTS=200,BONUS_LEVEL=4,SINK_LEVEL=9,DIRS=['u','r','d','l'],MAXSTONE=4;
 const stoneGem=()=>gem(-1,'stone',2);
 const fixed=g=>big(g)||g.s==='stone';
 // an arrow tile may only travel the way it points, whichever tile was swiped
 const way=(a,b)=>b[0]<a[0]?'u':b[0]>a[0]?'d':b[1]<a[1]?'l':'r';
-const arrowOk=(a,b)=>{const A=G[a[0]][a[1]],B=G[b[0]][b[1]];return (!A.arrow||A.arrow===way(a,b))&&(!B.arrow||B.arrow===way(b,a))};
-const ARROWS={u:'M14 10l6-5.5 6 5.5',r:'M30 14l5.5 6-5.5 6',d:'M14 30l6 5.5 6-5.5',l:'M10 14l-5.5 6 5.5 6'};
-const BIGARROWS={u:'M12 20l8-8 8 8M12 29l8-8 8 8',r:'M20 12l8 8-8 8M11 12l8 8-8 8',d:'M12 20l8 8 8-8M12 11l8 8 8-8',l:'M20 12l-8 8 8 8M29 12l-8 8 8 8'};
+const arrowOk=(a,b)=>{const A=G[a[0]][a[1]],B=G[b[0]][b[1]];return (!A.arrow||allows(A.arrow,way(a,b)))&&(!B.arrow||allows(B.arrow,way(b,a)))};
+const EDGE={u:'M14 10l6-5.5 6 5.5',r:'M30 14l5.5 6-5.5 6',d:'M14 30l6 5.5 6-5.5',l:'M10 14l-5.5 6 5.5 6'};
+// bigger when there is no number in the way
+const OPEN={u:'M13 12l7-7 7 7',r:'M28 13l7 7-7 7',d:'M13 28l7 7 7-7',l:'M12 13l-7 7 7 7'};
+const SOLO={u:'M11 24l9-9 9 9',r:'M16 11l9 9-9 9',d:'M11 16l9 9 9-9',l:'M24 11l-9 9 9 9'};
+// 'h' goes either way sideways, 'v' either way up and down
+const HEADS={h:['l','r'],v:['u','d']};
+const allows=(arrow,w)=>arrow===w||!!HEADS[arrow]?.includes(w);
+const turned={u:'r',r:'d',d:'l',l:'u',h:'v',v:'h'};
+const newArrow=()=>level>=ONEWAY_LEVEL&&R()<.5?DIRS[R()*4|0]:R()<.5?'h':'v';
 // power-ups are tiles on the board; these three fire with a tap
 const POWERS={
   prism:['Star','Swipe it into a tile to hit every tile of that color.'],
@@ -283,9 +288,9 @@ function powerIcon(k){
 }
 const arrowMark=g=>{
   if(!g.arrow||g.s)return '';
-  // a double chevron when the middle is free, a small one on the edge when there is a number there
-  const bare=style==='numbers'&&g.hp<2&&!g.ev;
-  return `<path class="arr ${g.arrow}" d="${(bare?BIGARROWS:ARROWS)[g.arrow]}" fill="none" stroke="${INK}" stroke-width="${bare?4.5:3.5}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const bare=style==='numbers'&&g.hp<2&&!g.ev,two=HEADS[g.arrow];
+  const d=two?two.map(k=>(bare?OPEN:EDGE)[k]).join(''):(bare?SOLO:EDGE)[g.arrow];
+  return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${bare?4.5:3.5}" stroke-linecap="round" stroke-linejoin="round"/>`;
 };
 function stoneArt(g){
   const crack=g.hp<2?'<path d="M14 3l6 11-5 8 9 7-3 9M20 14l10 3" fill="none" stroke="#14062a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>':'';
@@ -307,11 +312,11 @@ function dropStones(n,show){
   while(n-->0){const open=plain();if(!open.length)return;const [g,r,c]=open[R()*open.length|0];G[r][c]=stoneGem();if(show){g.el.remove();make(G[r][c],r,c)}}
 }
 function dropArrows(n){
-  while(n-->0){const open=plain();if(!open.length)return;const g=open[R()*open.length|0][0];g.arrow=DIRS[R()*4|0];g.el.innerHTML=art(g)}
+  while(n-->0){const open=plain();if(!open.length)return;const g=open[R()*open.length|0][0];g.arrow=newArrow();g.el.innerHTML=art(g)}
 }
 const gem=(t,s=null,hp=rollHp())=>{
   const shift=!s&&hp>1&&R()<shiftRate();
-  return {shift,at:shift?1+(R()*(hp-1)|0):0,next:shift?nextColor(t):0,t,s,hp:s&&s!=='stone'?1:hp,arrow:!s&&level>=ARROW_LEVEL&&R()<.08?DIRS[R()*4|0]:null,dirty:false,ev:null,fuse:0,id:nextId++,el:null};
+  return {shift,at:shift?1+(R()*(hp-1)|0):0,next:shift?nextColor(t):0,t,s,hp:s&&s!=='stone'?1:hp,arrow:!s&&level>=ARROW_LEVEL&&R()<.08?newArrow():null,dirty:false,ev:null,fuse:0,id:nextId++,el:null};
 };
 
 // color vision assist adds the shapes; off unless the player turns it on
@@ -401,7 +406,7 @@ function art(g,lost=0){
 const wide=g=>g.w||1,tall=g=>g.h||1,size=g=>wide(g)*tall(g),big=g=>size(g)>1;
 const SIZES=[[1,2],[2,1],[2,2]],BIGRATE=.14;
 // one new size at levels 7, 12 and 19
-const WIDE_LEVEL=13,sizesAt=l=>(l>=7)+(l>=WIDE_LEVEL)+(l>=20),unlocked=()=>SIZES.slice(0,sizesAt(level));
+const WIDE_LEVEL=13,sizesAt=l=>(l>=7)+(l>=WIDE_LEVEL)+(l>=21),unlocked=()=>SIZES.slice(0,sizesAt(level));
 // every block once, with its top left cell
 function blocks(){
   const seen=new Set(),out=[];
@@ -765,7 +770,7 @@ async function turnBoard(){
   G=G[0].map((_,c)=>G.map(row=>row[c]).reverse());
   blocks().forEach(([g,r,c])=>{
     if(g.s==='row'||g.s==='col'){g.s=g.s==='row'?'col':'row';g.el.innerHTML=art(g)}
-    if(g.arrow){g.arrow=DIRS[(DIRS.indexOf(g.arrow)+1)%4];g.el.innerHTML=art(g)}
+    if(g.arrow){g.arrow=turned[g.arrow];g.el.innerHTML=art(g)}
     if(big(g)){[g.w,g.h]=[tall(g),wide(g)];shapeEl(g);g.el.innerHTML=art(g)}
     place(g,r,c);
   });
@@ -839,6 +844,7 @@ function levelUp(){
   if(level===SINK_LEVEL)dropSink(true);
   if(level===STONE_LEVEL)dropStones(2,true);
   if(level===ARROW_LEVEL)dropArrows(4);
+  if(level===ONEWAY_LEVEL){const open=plain();for(let i=0;i<3&&open.length;i++){const [g]=open.splice(R()*open.length|0,1)[0];g.arrow=DIRS[R()*4|0];g.el.innerHTML=art(g)}}
   if(sizesAt(level)>sizesAt(level-1))dropBig(...SIZES[sizesAt(level)-1]);
   if(level===TURN_LEVEL)dropSpin();
   if(level===INF_LEVEL)dropInf(2,true);
@@ -892,8 +898,8 @@ function demos(){
     return {cols:3,rows:2,frames:[before,before,[...top(),a('c',2,0),other(1),st(2)],[...top('flash'),a('c',2,0,'flash'),other(1),st(2,'flash')],
       [...top('pop'),a('c',2,0,'pop'),other(1),st(1)],[other(1),st(1)],[other(1),st(1)]]};
   };
-  const arrow=()=>{
-    const o=(id,x,y,cls='')=>f(id,x,y,{t:O,hp:1},cls),other=y=>f('x',2,y,{t:B}),ar=(y,cls='')=>f('c',2,y,{t:O,hp:1,arrow:'u'},cls);
+  const arrow=dir=>{
+    const o=(id,x,y,cls='')=>f(id,x,y,{t:O,hp:1},cls),other=y=>f('x',2,y,{t:B}),ar=(y,cls='')=>f('c',2,y,{t:O,hp:1,arrow:dir},cls);
     const a=[o('l',0,0),o('m',1,0),other(0),ar(1)];
     return {cols:3,rows:2,frames:[a,a,[o('l',0,0),o('m',1,0),ar(0),other(1)],[o('l',0,0,'flash'),o('m',1,0,'flash'),ar(0,'flash'),other(1)],
       [o('l',0,0,'pop'),o('m',1,0,'pop'),ar(0,'pop'),other(1)],[other(1)]]};
@@ -966,10 +972,11 @@ function levelModal(oldTier){
   if(level===7)add.push([d.bigDemo(1,2),'1x2 blocks','One block, two tiles in a line. It stays put, so swipe a neighbor to match it.']);
   if(level===WIDE_LEVEL)add.push([d.bigDemo(2,1),'2x1 blocks','The same idea, lying down.']);
   if(level===STONE_LEVEL)add.push([d.stone(),'Stone blocks','No color and no swiping. Match right next to one twice to break it.']);
-  if(level===ARROW_LEVEL)add.push([d.arrow(),'Arrow tiles','They only swipe the way the arrow points.']);
+  if(level===ARROW_LEVEL)add.push([d.arrow('v'),'Two-way arrows','Swipe them only along their arrows: up and down, or left and right.']);
+  if(level===ONEWAY_LEVEL)add.push([d.arrow('u'),'One-way arrows','These only swipe the way the arrow points.']);
   if(level===INF_LEVEL)add.push([d.inf(),'Infinity tiles','Matching never breaks one. Clear the tiles under it until it reaches the bottom: +'+INF_POINTS+'.']);
   if(level===TURN_LEVEL)add.push([d.turn(),'Spin tiles','Break one before its countdown ends, or the whole board turns.']);
-  if(level===20)add.push([d.bigDemo(2,2),'2x2 blocks','Two tiles in any row or column it sits in, and four times the points.']);
+  if(level===21)add.push([d.bigDemo(2,2),'2x2 blocks','Two tiles in any row or column it sits in, and four times the points.']);
   if(r.max>was.max)add.push([d.ticking(r.max,r.fuse),r.max+' countdowns at once','More to keep an eye on.']);
   if(r.fuse<was.fuse)add.push([d.ticking(1,r.fuse),'Shorter countdowns','You now get '+r.fuse+' moves.']);
   if(tier>oldTier)add.push([d.tough(),'Tougher tiles','New tiles can take up to '+tier+' hits.']);
@@ -1092,6 +1099,8 @@ async function move(a,b){
 function unselect(){if(sel){G[sel[0]][sel[1]].el.classList.remove('sel');sel=null}}
 let down=null;
 const cell=e=>{const b=board.getBoundingClientRect();return [Math.floor((e.clientY-b.top)/b.height*N),Math.floor((e.clientX-b.left)/b.width*N)]};
+// drop the wobble once it has played, or it starts again whenever the tile is redrawn
+board.onanimationend=e=>{if(e.animationName==='wob')e.target.closest('.hint')?.classList.remove('hint')};
 board.onpointerdown=e=>{
   if(busy)return;
   const p=cell(e);if(!G[p[0]]?.[p[1]])return;
@@ -1187,7 +1196,7 @@ function loadState(s){
   G=s.g.map(r=>r.map(([t,k,h,ev,f,sh,at,id,w,hh,arrow])=>{
     if(id&&joined[id])return joined[id];
     const g=Object.assign(gem(t,k,h),{ev:ev||null,fuse:f||0,shift:!!sh,at:at??1,next:sh&&sh-1!==t?sh-1:(t+1)%6});
-    g.arrow=DIRS.includes(arrow)?arrow:null;g.sink=arrow==='sink';if(arrow==='inf')makeInf(g);
+    g.arrow=turned[arrow]?arrow:null;g.sink=arrow==='sink';if(arrow==='inf')makeInf(g);
     if(id){g.w=w;g.h=hh;g.shift=false;joined[id]=g}
     return g;
   }));
@@ -1344,8 +1353,9 @@ const GUIDE={
     [{sink:true,hp:1},'Anchor',SINK_LEVEL,'Match it before the bottom row, or lose '+SINK_COST+' points.'],
     [{w:2,h:1},'2x1 block',WIDE_LEVEL,'Counts as two tiles. It cannot be swiped.'],
     [{s:'stone',t:-1},'Stone',STONE_LEVEL,'Match right next to it twice to break it.'],
-    [{arrow:'r'},'Arrow tile',ARROW_LEVEL,'Only swipes the way it points.'],
-    [{w:2,h:2},'2x2 block',20,'Two tiles in any line, four times the points.']]};
+    [{arrow:'h'},'Two-way arrow',ARROW_LEVEL,'Swipes only along its arrows.'],
+    [{arrow:'r'},'One-way arrow',ONEWAY_LEVEL,'Swipes only the way it points.'],
+    [{w:2,h:2},'2x2 block',21,'Two tiles in any line, four times the points.']]};
 const guide=tab=>GUIDE[tab]().map(([o,n,l,d])=>`<div class="new entry"><span class="ico">${art(spec(o))}</span><div><b>${n}</b>${l>1?` <em>Level ${l}</em>`:''}<small>${d}</small></div></div>`).join('')+(tab==='Power-ups'?'<p class="sub">You get a random one each level, for 5 or more in a row, or for an L shape.</p>':'');
 const HELP_TABS=['Basics','Scoring','Modes','Power-ups','Blocks','Tutorial'];
 function help(tab){
