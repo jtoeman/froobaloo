@@ -277,7 +277,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=76,START=5;
+const BUILD=77,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -311,8 +311,9 @@ function shiftColor(g){
   g.shift=g.hp>1&&R()<shiftOdds();if(g.shift)g.at=1+(R()*(g.hp-1)|0);
   return true;
 }
-const STONE_LEVEL=20,ARROW_LEVEL=22,ONEWAY_LEVEL=25,INF_LEVEL=13,INF_POINTS=200,BONUS_LEVEL=5,SINK_LEVEL=12,SPECIAL_LEVEL=37,DIRS=['u','r','d','l'],MAXSTONE=4,PETRIFY_LEVEL=28,VIRUS_LEVEL=30,VIRUS_FUSE=10,SPREAD_FUSE=6,MAXVIRUS=16,RAD_LEVEL=33,RAD_SPRAY=8;
-const germ=g=>g.ev==='virus'||g.ev==='rad';
+const STONE_LEVEL=20,ARROW_LEVEL=22,ONEWAY_LEVEL=25,INF_LEVEL=13,INF_POINTS=200,BONUS_LEVEL=5,SINK_LEVEL=12,SPECIAL_LEVEL=37,DIRS=['u','r','d','l'],MAXSTONE=4,PETRIFY_LEVEL=28,VIRUS_LEVEL=30,VIRUS_FUSE=10,SPREAD_FUSE=6,MAXVIRUS=16,RAD_LEVEL=33,VIRUS2_LEVEL=40,RAD2_LEVEL=43,RAD_SPRAY=8;
+// virus and radiation tiles go in one match; the hardened ones (ev ends in 2) need two
+const germ=g=>g.ev==='virus'||g.ev==='rad'||g.ev==='virus2'||g.ev==='rad2',hard=g=>germ(g)&&g.ev.endsWith('2'),isRad=g=>g.ev.startsWith('rad');
 const stoneGem=()=>gem(-1,'stone',2);
 const fixed=g=>big(g)||g.s==='stone'||!!g.sick;
 const stuckText=(A,B)=>A.s==='stone'||B.s==='stone'?"Stone doesn't move. Match next to it":A.sick||B.sick?"Infected tiles can't be swiped. Match them":"Big blocks don't move. Swipe tiles next to them";
@@ -465,7 +466,9 @@ function art(g,lost=0){
   // the pill shares the tile's own top and left edges and corner
   const skull=`<g transform="translate(1 3) scale(.9)"><path d="M9.500 27l21 8M30.500 27l-21 8" stroke="${INK}" stroke-width="3.600" stroke-linecap="round"/><path d="M20 9c-5.500 0-9.500 3.800-9.500 9 0 3 1.400 4.900 3.500 6v3.500h12V24c2.100-1.100 3.500-3 3.500-6 0-5.200-4-9-9.500-9z" fill="${INK}"/><circle cx="16.200" cy="18.500" r="2.700" fill="${PIECES[g.t]}"/><circle cx="23.800" cy="18.500" r="2.700" fill="${PIECES[g.t]}"/></g>`;
   const trefoil=`<g transform="translate(19 24)" fill="${INK}"><circle r="2.800"/>${[0,120,240].map(a=>`<path transform="rotate(${a})" d="M-2.300 -3.980L-5.750 -9.960A11.500 11.500 0 0 1 5.750 -9.960L2.300 -3.980A4.600 4.600 0 0 0 -2.300 -3.980z"/>`).join('')}</g>`;
-  if(germ(g))return svg(tile+(g.ev==='virus'?skull:trefoil)+(g.hp>1?`<text x="34" y="36" font-size="11" font-weight="800" text-anchor="middle" fill="${INK}">${g.hp}</text>`:'')+sym+badge(g));
+  // hardened germs wear a white ring, broken once they've taken a hit
+  const ring=hard(g)?`<rect x="4" y="4" width="32" height="32" rx="5" fill="none" stroke="#fff" stroke-width="2.600"${g.hp>1?'':' stroke-dasharray="5 4"'}/>`:'';
+  if(germ(g))return svg(tile+ring+(isRad(g)?trefoil:skull)+(hard(g)&&g.hp>1?`<text x="32" y="33" font-size="11" font-weight="800" text-anchor="middle" fill="${INK}">${g.hp}</text>`:'')+sym+badge(g));
   const ev=g.ev?badge(g):'';
   const mark=style!=='segments'&&warned(g)?`<path d="M22 38.5h9.5q7 0 7-7V22z" fill="${PIECES[g.next]}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`:'';
   const hits=g.s?'':style==='segments'?pieces(g,lost):style==='shapes'?shape(g)+mark:mark+(g.hp>1?num(g.hp,g.ev?31:27.5):'');
@@ -578,7 +581,7 @@ function proBoard(){
   if(g=take(true))makeSink(g);
   for(let i=0;i<2;i++){if(g=take(true))makeInf(g);if(g=take()){const [,r,c]=plain().find(x=>x[0]===g);G[r][c]=stoneGem()}}
   if(g=take())makeBonus(g);
-  for(const [ev,fuse] of [['heal',6],['rise',7],['spin',8],['petrify',9],['virus',VIRUS_FUSE],['rad',12]])if(g=take()){g.shift=false;g.ev=ev;g.fuse=fuse;g.hp=2}
+  for(const [ev,fuse] of [['heal',6],['rise',7],['spin',8],['petrify',9],['virus',VIRUS_FUSE],['rad',12],['virus2',14],['rad2',16]])if(g=take()){g.shift=false;g.ev=ev;g.fuse=fuse;g.hp=germ(g)&&!hard(g)?1:2}
   for(const a of ['h','v','u','r'])if(g=take()){g.shift=false;g.arrow=a}
   for(const k of ['prism','bomb'])if(g=take()){g.shift=false;g.arrow=null;g.t=-1;g.s=k;g.hp=1}
 }
@@ -710,7 +713,7 @@ async function clear(hits,chain){
   struck.forEach((d,g)=>{if(g.inf)struck.delete(g)});
   const times=Math.max(1,...[...struck.keys()].filter(isBonus).map(g=>+g.ev[1]));
   if(times>1)say('\u00d7'+times+' bonus tile','','big');
-  struck.forEach((d,g)=>{const n=Math.min(d,g.hp);g.hp-=n;dealt+=n;
+  struck.forEach((d,g)=>{const n=!germ(g)?Math.min(d,g.hp):hard(g)?1:g.hp;g.hp-=n;dealt+=n;
     if(level!==SPECIAL_LEVEL)score+=n*10*chain*size(g)*times;else if(g.hp<=0)score+=SPECIAL_LEVEL*size(g);
     if(g.hp>0){hurt.push(g);g.lost=n;if(!g.s)g.el.innerHTML=art(g,n);g.el.classList.add('hit')}else{gone.push(g);g.el.classList.add('pop')}});
   if(hits.size){
@@ -866,7 +869,7 @@ async function settle(chain,moved=[]){
 function heal(g){
   const r=G.findIndex(row=>row.includes(g)),c=G[r].indexOf(g);
   const done=new Set();
-  for(let y=r-1;y<=r+1;y++)for(let x=c-1;x<=c+1;x++){const n=G[y]?.[x];if(n&&!n.s&&!n.sink&&!n.inf&&!isBonus(n)&&!done.has(n)){done.add(n);if(n.shift&&n.hp<9)n.at++;n.hp=Math.min(9,n.hp+1);n.el.innerHTML=art(n)}}
+  for(let y=r-1;y<=r+1;y++)for(let x=c-1;x<=c+1;x++){const n=G[y]?.[x];if(n&&!n.s&&!n.sink&&!n.inf&&!isBonus(n)&&!germ(n)&&!done.has(n)){done.add(n);if(n.shift&&n.hp<9)n.at++;n.hp=Math.min(9,n.hp+1);n.el.innerHTML=art(n)}}
 }
 // rise: a new row pushes up, the top row falls off and costs points
 async function rise(){
@@ -985,6 +988,8 @@ function levelUp(){
   if(level===PETRIFY_LEVEL)dropCountdown('petrify',rules(level).fuse+1);
   if(level===VIRUS_LEVEL)dropCountdown('virus',VIRUS_FUSE);
   if(level===RAD_LEVEL)dropCountdown('rad',VIRUS_FUSE);
+  if(level===VIRUS2_LEVEL)dropCountdown('virus2',VIRUS_FUSE);
+  if(level===RAD2_LEVEL)dropCountdown('rad2',VIRUS_FUSE);
   }
   const fresh=Object.keys(POWER_AT).find(k=>POWER_AT[k]===level);
   gift=grantPower(fresh||randomPower());
@@ -1114,7 +1119,9 @@ function demos(){
   const petrify=()=>spread('petrify',()=>({s:'stone',t:-1}));
   const virus=()=>spread('virus',t=>({t,ev:'virus',fuse:6}));
   const rad=()=>spread('rad',t=>({t,ev:'rad',fuse:6}),[0,2,5,6]);
-  return {rad,petrify,virus,inf,power,bigDemo,shifter,heal,rise,turn,ticking,tough,stone,arrow,bonus,sink};
+  const virus2=()=>spread('virus2',t=>({t,ev:'virus2',fuse:6}));
+  const rad2=()=>spread('rad2',t=>({t,ev:'rad2',fuse:6}),[0,2,5,6]);
+  return {rad,virus2,rad2,petrify,virus,inf,power,bigDemo,shifter,heal,rise,turn,ticking,tough,stone,arrow,bonus,sink};
 }
 function play(box,{cols,rows,frames}){
   box.style.width=cols*40+'px';box.style.height=rows*40+'px';
@@ -1151,8 +1158,10 @@ function levelModal(oldTier){
   if(level===INF_LEVEL)add.push([d.inf(),'Infinity tiles','Matching never breaks one. Clear the tiles under it until it reaches the bottom: +'+INF_POINTS+'.']);
   if(level===TURN_LEVEL)add.push([d.turn(),'Spin tiles','Break one before its countdown ends, or the whole board turns.']);
   if(level===PETRIFY_LEVEL)add.push([d.petrify(),'Stone maker tiles','Match it in time, or the tiles beside it turn to stone.']);
-  if(level===VIRUS_LEVEL)add.push([d.virus(),'Virus tiles','When its countdown ends it spreads to the tiles beside it, then turns normal. Infected tiles cannot be swiped.']);
-  if(level===RAD_LEVEL)add.push([d.rad(),'Radioactive tiles','When its countdown ends it sprays '+RAD_SPRAY+' random tiles, then turns normal. Infected tiles cannot be swiped.']);
+  if(level===VIRUS_LEVEL)add.push([d.virus(),'Virus tiles','When its countdown ends it spreads to the tiles beside it, then turns normal. One match clears it. Infected tiles cannot be swiped.']);
+  if(level===RAD_LEVEL)add.push([d.rad(),'Radioactive tiles','When its countdown ends it sprays '+RAD_SPRAY+' random tiles, then turns normal. One match clears it. Infected tiles cannot be swiped.']);
+  if(level===VIRUS2_LEVEL)add.push([d.virus2(),'Hardened virus tiles','A virus that takes two matches to clear. So does everything it infects.']);
+  if(level===RAD2_LEVEL)add.push([d.rad2(),'Hardened radioactive tiles','A radioactive tile that takes two matches to clear. So does everything it sprays.']);
   if(level===26)add.push([d.bigDemo(2,2),'2x2 blocks','Two tiles in any row or column it sits in, and four times the points.']);
   const blocks=add.length; // anything after this is a tougher rule, not a new block
   if(r.max>was.max)add.push([d.ticking(r.max,r.fuse),r.max+' countdowns at once','More to keep an eye on.']);
@@ -1186,7 +1195,7 @@ async function tickEvents(notes){
     // an earlier countdown may have removed this tile, or infected it and reset its clock
     if(!G.some(row=>row.includes(g))||g.fuse>0)continue;
     // a germ spreads once, then its own tile is normal again
-    if(germ(g)){const what=g.ev==='rad'?'Radiation':'Virus',n=infect(g);if(n){fired++;notes.push([what+' spread to '+n+(n>1?' tiles':' tile'),''])}continue}
+    if(germ(g)){const what=isRad(g)?'Radiation':'Virus',n=infect(g);if(n){fired++;notes.push([what+' spread to '+n+(n>1?' tiles':' tile'),''])}continue}
     const kind=g.ev;g.ev=null;g.el.innerHTML=art(g);
     if(kind==='x2'||kind==='x3'){notes.push(['Bonus tile expired','']);continue}
     fired++;
@@ -1201,7 +1210,7 @@ async function tickEvents(notes){
     const g=open[R()*open.length|0];
     g.shift=false;g.ev=rule.kinds[R()*rule.kinds.length|0];g.fuse=rule.fuse;g.hp=2;g.el.innerHTML=art(g);
   }
-  if(lv()>=VIRUS_LEVEL&&!sickCount()&&R()<.12)dropCountdown(lv()>=RAD_LEVEL&&R()<.5?'rad':'virus',VIRUS_FUSE);
+  if(lv()>=VIRUS_LEVEL&&!sickCount()&&R()<.12){const kinds=['virus','rad','virus2','rad2'].slice(0,1+(lv()>=RAD_LEVEL)+(lv()>=VIRUS2_LEVEL)+(lv()>=RAD2_LEVEL));dropCountdown(kinds[R()*kinds.length|0],VIRUS_FUSE)}
 }
 // the tiles directly above, below and beside (no diagonals)
 function beside(g){
@@ -1223,17 +1232,17 @@ function sprayed(){
 }
 function infect(g){
   let n=0;
-  for(const [y,x] of g.ev==='rad'?sprayed():beside(g)){
+  for(const [y,x] of isRad(g)?sprayed():beside(g)){
     const t=G[y][x];
     if(germ(t)||sickCount()>=MAXVIRUS)continue;
-    t.sick=true;t.ev=g.ev;t.fuse=SPREAD_FUSE;t.shift=false;t.arrow=null;t.el.innerHTML=art(t);n++;
+    t.sick=true;t.ev=g.ev;t.hp=hard(g)?2:1;t.fuse=SPREAD_FUSE;t.shift=false;t.arrow=null;t.el.innerHTML=art(t);n++;
   }
   g.ev=null;g.sick=false;g.fuse=0;g.el.innerHTML=art(g);
   return n;
 }
 function dropCountdown(kind,fuse){
   const open=plain();if(!open.length)return;
-  const g=open[R()*open.length|0][0];g.shift=false;g.ev=kind;g.fuse=fuse;g.hp=2;g.el.innerHTML=art(g);
+  const g=open[R()*open.length|0][0];g.shift=false;g.ev=kind;g.fuse=fuse;g.hp=2;if(germ(g)&&!hard(g))g.hp=1;g.el.innerHTML=art(g);
 }
 // an anchor on the bottom row costs points and leaves
 async function sinkCheck(){
@@ -1447,7 +1456,7 @@ const demoFor=n=>{const d=demos(),power=Object.keys(POWERS).find(k=>POWERS[k][0]
   if(power)return d.power(power);
   return {'Color shifter':d.shifter,'Bonus tile':d.bonus,'Anchor':d.sink,'Heal tile':d.heal,'Rising floor':d.rise,'1x2 block':()=>d.bigDemo(1,2),
     '2x1 block':()=>d.bigDemo(2,1),'2x2 block':()=>d.bigDemo(2,2),'Stone':d.stone,'Two-way arrow':()=>d.arrow('v'),'One-way arrow':()=>d.arrow('u'),
-    'Infinity tile':d.inf,'Stone maker':d.petrify,'Virus':d.virus,'Radioactive':d.rad,'Spin tile':d.turn}[n]?.()};
+    'Infinity tile':d.inf,'Stone maker':d.petrify,'Virus':d.virus,'Radioactive':d.rad,'Hardened virus':d.virus2,'Hardened radioactive':d.rad2,'Spin tile':d.turn}[n]?.()};
 function collection(){
   track('Screen Viewed',{screen:'collection'});
   const f=furthest(),all=entries();
@@ -1665,8 +1674,10 @@ const GUIDE={
     [{arrow:'h'},'Two-way arrow',ARROW_LEVEL,'Swipes only along its arrows.'],
     [{arrow:'r'},'One-way arrow',ONEWAY_LEVEL,'Swipes only the way it points.'],
     [{ev:'petrify',fuse:5},'Stone maker',PETRIFY_LEVEL,'Match it in time, or the tiles beside it turn to stone.'],
-    [{ev:'virus',fuse:10},'Virus',VIRUS_LEVEL,'When its countdown ends it spreads to the tiles beside it, then turns normal. Infected tiles cannot be swiped.'],
-    [{ev:'rad',fuse:10},'Radioactive',RAD_LEVEL,'When its countdown ends it sprays '+RAD_SPRAY+' random tiles, then turns normal. Infected tiles cannot be swiped.'],
+    [{ev:'virus',fuse:10},'Virus',VIRUS_LEVEL,'When its countdown ends it spreads to the tiles beside it, then turns normal. One match clears it. Infected tiles cannot be swiped.'],
+    [{ev:'rad',fuse:10},'Radioactive',RAD_LEVEL,'When its countdown ends it sprays '+RAD_SPRAY+' random tiles, then turns normal. One match clears it. Infected tiles cannot be swiped.'],
+    [{ev:'virus2',fuse:10},'Hardened virus',VIRUS2_LEVEL,'A virus that takes two matches to clear. So does everything it infects.'],
+    [{ev:'rad2',fuse:10},'Hardened radioactive',RAD2_LEVEL,'A radioactive tile that takes two matches to clear. So does everything it sprays.'],
     [{w:2,h:2},'2x2 block',26,'Two tiles in any line, four times the points.']]};
 const guide=tab=>GUIDE[tab]().map(([o,n,l,d])=>`<div class="new entry"><span class="ico">${art(spec(o))}</span><div><b>${n}</b>${l>1?` <em>Level ${l}</em>`:''}<small>${d}</small></div></div>`).join('')+(tab==='Power-ups'?'<p class="sub">Once unlocked, you get a random one each level, for 5 or more in a row, or for an L shape.</p>':'');
 const HELP_TABS=['Basics','Scoring','Modes','Power-ups','Blocks','Tutorial'];
