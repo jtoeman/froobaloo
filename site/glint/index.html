@@ -319,6 +319,7 @@ nav button,#card #mbar button,#card .styles button{min-width:0;overflow:hidden}
 .newstar{position:absolute;top:-13px;right:-8px;z-index:2;font:normal 30px/1 system-ui,sans-serif;color:#ffe14d;-webkit-text-stroke:5px #ff2e9a;paint-order:stroke fill;filter:drop-shadow(0 0 6px #ff2e9a);pointer-events:none;animation:newstar 1.2s ease-in-out infinite alternate}
 @keyframes newstar{to{transform:scale(1.25) rotate(12deg)}}
 @media(prefers-reduced-motion:reduce){.newstar{animation:none}}
+#streak{margin:-6px 0 12px;color:#ffe14d;font-weight:700;font-size:14px}
 </style>
 </main>
 <script>
@@ -330,7 +331,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=119,START=5;
+const BUILD=120,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -384,13 +385,15 @@ const POWERS={
   bolt:['Lightning','Tap it to strike 8 random tiles.'],
   wild:['Wild','Matches any color. Swipe it into a line.'],
   freeze:['Freeze','Tap it to stop every countdown for 3 moves.'],
-  medic:['Medic','Tap it to turn 5 random tricky tiles back into ordinary ones.']};
-const isPower=g=>!!POWERS[g.s],isTap=g=>g.s==='bomb'||g.s==='bolt'||g.s==='freeze'||g.s==='medic';
+  medic:['Medic','Tap it to turn 5 random tricky tiles back into ordinary ones.'],
+  antidote:['Antidote','Tap it to add 5 to every virus and radiation countdown.']};
+const isPower=g=>!!POWERS[g.s],isTap=g=>g.s==='bomb'||g.s==='bolt'||g.s==='freeze'||g.s==='medic'||g.s==='antidote';
 function powerIcon(k){
   const line=(d,c,w=3)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
   if(k==='prism')return `<path d="M20 7l3.500 9.200 9.800.500-7.700 6.200 2.600 9.500L20 27l-8.200 5.400 2.600-9.500-7.700-6.200 9.800-.500z" fill="${INK}"/>`;
   if(k==='bomb')return `<circle cx="18.500" cy="22" r="11" fill="${INK}"/><circle cx="14.500" cy="18.500" r="2.500" fill="#fff"/>`+line('M25 14.500l3.500-3.500',INK,4)+line('M31 8.500l1.500-2M32.500 12h2.500M28.500 6.500V5','#ff5a1f',2.500);
   if(k==='bolt')return `<path d="M23 3L9 23h9l-3 14 17-22h-10z" fill="#ffd21f" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  if(k==='antidote')return `<path d="M16 7h8v8l8 14q3 6-4 6H12q-7 0-4-6l8-14z" fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M13 24h14l4 7q1 2-2 2H11q-3 0-2-2z" fill="#1fbf5b"/><path d="M14 7h12" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
   if(k==='medic')return `<circle cx="20" cy="20" r="14" fill="#e03131" stroke="${INK}" stroke-width="2"/><path d="M16.500 11h7v5.500H29v7h-5.500V29h-7v-5.500H11v-7h5.500z" fill="#fff"/>`;
   if(k==='freeze')return line('M20 6v28M8 13l24 14M32 13L8 27M16 8l4 4 4-4M16 32l4-4 4 4M8 19l5-2-1-6M32 21l-5 2 1 6M32 19l-5-2 1-6M8 21l5 2-1 6','#0a78d6',2.6);
   const at=i=>[20+14*Math.cos((i*60-90)*Math.PI/180),20+14*Math.sin((i*60-90)*Math.PI/180)].map(n=>n.toFixed(1)).join(' ');
@@ -487,7 +490,7 @@ function track(name,props){
 // inPlay: a game is on screen and not yet finished
 let inPlay=false;
 function quit(how){if(!inPlay||over)return;inPlay=false;track('Game Left',{mode,style,how,moves,stage:level,score})}
-const played=resumed=>(inPlay=true,track('Puzzle Started',{mode,style,resumed,...(day?{puzzle_date:day}:{})}));
+const played=resumed=>(inPlay=true,setTimeout(welcome,700),track('Puzzle Started',{mode,style,resumed,...(day?{puzzle_date:day}:{})}));
 {let away=false;
   const hide=()=>{if(inPlay&&!over){quit('closed_or_switched_app');away=true}};
   globalThis.addEventListener?.('pagehide',hide);
@@ -1117,6 +1120,7 @@ async function clear(hits,chain){
     if(g.s==='bomb'&&!g.used){g.used=true;say('Bomb!','','big');for(let y=r-1;y<=r+1;y++)for(let x=c-1;x<=c+1;x++)if(G[y]?.[x])add(hits,y,x,3)}
     if(g.s==='bolt'&&!g.used){g.used=true;say('Lightning!','','big');const all=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(y!==r||x!==c)all.push([y,x]);for(let i=0;i<8&&all.length;i++){const [y,x]=all.splice(R()*all.length|0,1)[0];G[y][x].zapped=true;add(hits,y,x,3)}}
     if(g.s==='medic'&&!g.used){g.used=true;const n=treat();say(n?'Medic fixed '+n+(n>1?' tiles':' tile'):'Medic found nothing to fix','','big')}
+    if(g.s==='antidote'&&!g.used){g.used=true;const sick=blocks().map(([x])=>x).filter(germ);sick.forEach(x=>{x.fuse+=5;x.el.innerHTML=art(x)});say(sick.length?'Antidote: +5 on '+sick.length+(sick.length>1?' tiles':' tile'):'Antidote found nothing to slow','','big')}
     if(g.s==='freeze'&&!g.used){g.used=true;freeze=4;say('Countdowns frozen for 3 moves','','big')}
     if(g.s==='prism'&&!g.used){g.used=true;const t=rnd();say('Star caught: 3 hits to one color','','big',PIECES[t]);G.forEach((row,y)=>row.forEach((x,X)=>{if(x.t===t){x.zapped=true;add(hits,y,X,3)}}))}
   }
@@ -1391,9 +1395,10 @@ function dropBig(w,h){
 }
 let gift=null,starsHeld=0;
 const STAR_POINTS=100;
-const POWER_AT={prism:3,bomb:7,wild:11,medic:14,bolt:15,freeze:19};
+const POWER_AT={prism:3,bomb:7,wild:11,medic:14,bolt:15,freeze:19,antidote:VIRUS_LEVEL+1};
 const powerKinds=()=>Object.keys(POWER_AT).filter(k=>lv()>=POWER_AT[k]);
-const randomPower=()=>{const k=powerKinds();return k[R()*k.length|0]};
+// the Antidote only turns up at random while there is something for it to slow down
+const randomPower=()=>{const k=powerKinds().filter(p=>p!=='antidote'||G.some(row=>row.some(g=>g&&germ(g))));return k[R()*k.length|0]};
 function makePower(g,k){g.shift=false;g.arrow=null;g.t=-1;g.s=k;g.hp=1;g.el.innerHTML=art(g)}
 function grantPower(k=randomPower()){
   if(!k)return null;
@@ -1564,6 +1569,11 @@ function demos(){
     if(k==='freeze'){
       const fr=cls=>f('z',0,0,{s:'freeze',t:-1,hp:1},cls),cd=n=>f('c',2,0,{t:P,hp:2,ev:'heal',fuse:n}),m=t=>f('m',1,0,{t});
       return {cols:3,rows:1,frames:[[fr(),m(O),cd(3)],[fr(),m(O),cd(2)],[fr('flash'),m(O),cd(2)],[m(B),cd(2)],[m(G2),cd(2)],[m(O),cd(2)]]};
+    }
+    if(k==='antidote'){
+      const an=cls=>f('z',0,0,{s:'antidote',t:-1,hp:1},cls),v=(n,cls)=>f('v',1,0,{t:P,hp:1,ev:'virus',fuse:n},cls),r=(n,cls)=>f('r',2,0,{t:B,hp:1,ev:'rad',fuse:n},cls);
+      const a=[an(),v(2),r(3)],b=[v(7),r(8)];
+      return {cols:3,rows:1,frames:[a,a,[an('flash'),v(2,'flash'),r(3,'flash')],b,b,b]};
     }
     if(k==='medic'){
       const md=cls=>f('z',0,0,{s:'medic',t:-1,hp:1},cls),st=(o,cls)=>f('s',1,0,o,cls),vi=(o,cls)=>f('v',2,0,o,cls);
@@ -1976,7 +1986,29 @@ function loadState(s){
   draw();clearLog();hud();
 }
 const todays=(m='daily')=>{const d=read(dayStore(m));return d&&d.day===dayKey()?d:null};
-const streakNow=()=>{const k=read('glintStreak');const y=new Date();y.setDate(y.getDate()-1);return k&&(k.last===dayKey()||k.last===dayKey(y))?k.n:0};
+const daysAgo=n=>{const d=new Date(dayKey()+'T12:00');d.setDate(d.getDate()-n);return dayKey(d)};
+// the saved streak, counting one kept by Daily Challenges before this existed
+function savedStreak(a=achData()){
+  const old=read('glintStreak');
+  if(old&&(!a.days||old.last>=a.days.last&&old.n>a.days.n))return {last:old.last,n:old.n};
+  return a.days||null;
+}
+const freeDayOpen=k=>!k.freeze||k.freeze<=daysAgo(7);
+function streakNow(){
+  const k=savedStreak();if(!k)return 0;
+  return k.last===dayKey()||k.last===daysAgo(1)||k.last===daysAgo(2)&&freeDayOpen(k)?k.n:0;
+}
+// the first game of a new day, for someone who has played before, comes with a power-up
+function welcome(){
+  const a=achData(),first=since();
+  if(over||tainted||isDaily()||!first||first>=dayKey()||a.welcome===dayKey()||!G)return;
+  const f=furthest();let kinds=Object.keys(POWER_AT).filter(k=>POWER_AT[k]<=f&&!['medic','antidote','freeze'].includes(k));
+  if(!kinds.length)kinds=['prism'];
+  const g=grantPower(kinds[Math.random()*kinds.length|0]);if(!g)return;
+  a.welcome=dayKey();achSave(a);save();
+  g.el.classList.add('hint');
+  say('Welcome back! Free '+POWERS[g.s][0],'','big');burst('Welcome back! Free '+POWERS[g.s][0],2200,true);
+}
 let debugOn=false;
 try{debugOn=localStorage.glintDebug==='1'}catch(e){}
 const debug=()=>!WEB&&debugOn;
@@ -2081,11 +2113,12 @@ function awardTurn(broke,pts){
   if(tainted)return;
   const a=achData(),today=dayKey();
   a.tiles=(a.tiles||0)+broke;
-  if(a.days?.last!==today){
-    // carry on a daily streak that began before this was counted
-    const old=read('glintStreak'),had=a.days||(old&&{last:old.last,n:old.n});
-    a.days={last:today,n:had&&had.last===dayBefore()?had.n+1:had&&had.last===today?had.n:1};
-  }
+  {const k=savedStreak(a);
+  if(k?.last!==today){
+    const saved=k&&k.last===daysAgo(2)&&freeDayOpen(k);
+    a.days={last:today,n:k&&(k.last===daysAgo(1)||saved)?k.n+1:1,freeze:saved?daysAgo(1):k?.freeze};
+    if(saved)say('Free missed day used: your streak is safe','','big');
+  }else a.days=k}
   if(!a.modes.includes(mode))a.modes.push(mode);
   achSave(a);
   {const t=new Date();if(t.getMinutes()===37&&t.getHours()%12===3)earn('m37')}
@@ -2209,6 +2242,7 @@ function playMode(m){
 }
 const playButton=m=>locked(m)?`<button id="hplay" class="locked" disabled>Level ${NEED[m]}</button>`
   :`<button id="hplay" class="main">${waiting(m)?.moves?'Resume':'Play now'}</button>`;
+const streakLine=()=>{const n=streakNow();return n?`<p id="streak">\u2605 ${n}-day streak${savedStreak().last===dayKey()?'':'. Play today to keep it'}</p>`:''};
 function menu(){
   quit('menu');dropBanners();
   const r=read('glint'),resume=r&&!r.over&&MODES[r.mode]&&!locked(r.mode)&&(r.moves>0||r.mode==='endless');
@@ -2221,7 +2255,7 @@ function menu(){
   const modes=order.map(([k,m])=>locked(k)?lock(k,'mode',m.name):resume&&k===r.mode
       ?`<button class="mode${r.moves?' live':''}" id="resume">${r.moves?'Resume ':''}${m.name}</button>`
       :`<button class="mode${fresher?' first':''}" id="go_${k}">${m.name}</button>`).join('');
-  show('<h2>Glint</h2>'+(fresher?modes+daybox:daybox+modes)+
+  show('<h2>Glint</h2>'+streakLine()+(fresher?modes+daybox:daybox+modes)+
     `<div id="mbar">${WEB?'<a id="hubback" href="/" aria-label="froobaloo.com"><img src="/favicon.svg" alt=""></a>':''}<button id="high">High scores</button><button id="coll">Collection${COLL_TABS.some(tabNew)?NEW_STAR:''}</button><button id="msnd" aria-label="Sound"></button><button id="mgear" aria-label="Settings">${$('gear').innerHTML}</button></div>`);
   soundIcon();tap('msnd',toggleAll);
   tap('mgear',()=>settings(menu));
@@ -2247,8 +2281,6 @@ function finish(){
   lastLine=tainted?'Test run (debug buttons used), not saved':top===null?'':v>top?'New top score!':v===top?'Tied the top score':`${top-v}${unit(mode)||' points'} behind the top score`;
   if(isDaily()){
     if(tainted){try{localStorage.removeItem(slot())}catch(e){}}
-    else{const k=read('glintStreak'),y=new Date();y.setDate(y.getDate()-1);
-      if(!k||k.last!==day)try{localStorage.glintStreak=JSON.stringify({last:day,n:k&&k.last===dayKey(y)?k.n+1:1})}catch(e){}}
   }
   if(isDaily()){keepBest(state());if(!tainted)lastLine=!prior?'First try today':v>prior?'New best today!':v===prior?'Tied your best today':'Your best today is still '+prior}
   if(!tainted){const p={mode,style,score:v,stage:level,moves,tiles:cleared,hints,highest_combo:bestChain,...(day?{puzzle_date:day}:{})};track('Game Completed',p);track('Puzzle Completed',p)}
@@ -2279,7 +2311,7 @@ function endScreen(back){
   const v=rank(),short=Math.max(0,goal()-(score-base)),st=streakNow(),daily=isDaily();
   show(`<h2>${MODES[mode].name}<br>${back?'today':mode==='endless'?'retired':'game over'}</h2><div class="score">${v}${unit(mode)}</div>
 ${back?`<p id="gap">${topScore(mode)===null?'':nums(gapText(topScore(mode)))}</p>`:`<p>${nums(lastLine)}</p><p class="near">You were <b>${short}</b> points from stage <b>${level+1}</b></p>`}
-<table><tr><td>Stage reached</td><td>${level}</td></tr><tr><td>Tiles broken</td><td>${cleared}</td></tr><tr><td>Biggest move</td><td>${bigMove} points</td></tr><tr><td>Highest combo</td><td>${bestChain>1?'+'+bestChain:'None'}</td></tr><tr><td>Countdowns stopped</td><td>${defused}</td></tr><tr><td>Fresh boards</td><td>${boards}</td></tr><tr><td>Hints</td><td>${hints}${spent?' (-'+spent+')':''}</td></tr>${daily&&st?`<tr><td>Daily streak</td><td>${st}</td></tr>`:''}</table>
+<table><tr><td>Stage reached</td><td>${level}</td></tr><tr><td>Tiles broken</td><td>${cleared}</td></tr><tr><td>Biggest move</td><td>${bigMove} points</td></tr><tr><td>Highest combo</td><td>${bestChain>1?'+'+bestChain:'None'}</td></tr><tr><td>Countdowns stopped</td><td>${defused}</td></tr><tr><td>Fresh boards</td><td>${boards}</td></tr><tr><td>Hints</td><td>${hints}${spent?' (-'+spent+')':''}</td></tr>${st?`<tr><td>Day streak</td><td>${st}</td></tr>`:''}</table>
 ${!tainted&&!back?`<p id="inote"></p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"></div>`:''}
 <button${back?'':' class="main"'} id="share">Share result</button><button id="scores">High scores</button><div class="pair"><button${back?' class="main"':''} id="again">${back?'Try again':'Play again'}</button><button id="modes">Menu</button></div>`);
   if(back&&WEB){const m=mode;readTable(m).then(()=>{const e=$('gap');if(e&&mode===m)e.innerHTML=nums(gapText(topScore(m)))}).catch(()=>{})}
