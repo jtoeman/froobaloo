@@ -260,7 +260,7 @@ nav button,#card #mbar button,#card .styles button{min-width:0;overflow:hidden}
 #card button,#card button.main,#card button.daily{text-align:center;font:400 11px/1.6 var(--arc);border-radius:4px}
 #card button.entry,#card button.entry .about,#card button#choice{font-family:inherit}
 #card button#choice{font-size:15px}
-#screen.settings #card button#assist{flex:none;width:auto;margin:14px 4px 0 0}
+#screen.settings #card button#assist,#screen.settings #card button#react{flex:none;width:auto;margin:14px 4px 0 0}
 #card button.entry{text-align:left;font-size:15px;border-radius:12px}
 #card .daybox{border:4px double #ffe14d;border-radius:4px;padding:14px 12px;margin:14px 0;background:#2a0f45}
 #card .daybox p.dhead{color:#ffe14d;font:400 11px var(--arc);text-align:center;margin:0 0 10px}
@@ -293,6 +293,7 @@ nav button,#card #mbar button,#card .styles button{min-width:0;overflow:hidden}
 .bbox{position:fixed;z-index:9;translate:-50% -50%;pointer-events:none;white-space:nowrap;padding:8px 9px 6px;background:#14062a;border:3px solid #ffe14d;box-shadow:4px 4px 0 #ff3b8d;font:400 14px/1.2 'Press Start 2P',ui-monospace,monospace;color:#ffe14d;animation:bbox .9s ease-out both}
 @keyframes bbox{0%{opacity:0;scale:.5}10%{opacity:1;scale:1.15}18%{scale:1}65%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-18px)}}
 @media(prefers-reduced-motion:reduce){.bbox{animation:none}}
+.bbox.name{font-size:12px;line-height:1.6;white-space:normal;width:max-content;max-width:78vw;text-align:center}
 </style>
 </main>
 <script>
@@ -304,7 +305,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=106,START=5;
+const BUILD=107,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -515,7 +516,7 @@ function art(g,lost=0){
   const hits=g.s?'':style==='segments'?pieces(g,lost):style==='shapes'?shape(g)+mark:mark+(g.hp>1?num(g.hp,g.ev?31:27.5):'');
   if(g.inf)return svg(tile+`<path d="M20 20c-3-4-5-6-7.5-6a6 6 0 0 0 0 12c2.500 0 4.500-2 7.500-6s5-6 7.500-6a6 6 0 0 1 0 12c-2.500 0-4.500-2-7.500-6z" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linejoin="round"/>`);
   if(g.sink)return svg(tile+ANCHOR);
-  if(g.ev==='present')return svg(tile+`<g stroke="${INK}" stroke-width="2.500" stroke-linejoin="round"><rect x="10" y="19" width="20" height="15" fill="#fff"/><rect x="8" y="14" width="24" height="6" fill="#fff"/><path d="M20 14V34" fill="none"/><path d="M20 14c-9-1-8-9-3-7q3 2 3 7c0-5 1-6 3-7c5-2 6 6-3 7z" fill="#fff"/></g>`);
+  if(g.ev==='present')return svg(tile+`<circle cx="20" cy="20.700" r="15" fill="#fff" stroke="${INK}" stroke-width="1.600"/>`+giftNamed(present).icon);
   if(isBonus(g))return svg(tile+(g.ev==='time'?`<path d="M12.5 16.5h15M12.5 34.5h15" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><path d="M14.5 17.5h11c0 5-4 6-4 8s4 3 4 8h-11c0-5 4-6 4-8s-4-3-4-8z" fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M17 31.5l3-3 3 3z" fill="${INK}"/>`:`<text x="20" y="31" font-size="21" font-weight="800" text-anchor="middle" fill="#fff" stroke="${INK}" stroke-width="4" paint-order="stroke">\u00d7${g.ev[1]}</text>`)+`<path d="M1.5 8.5q0-7 7-7H18v7q0 5-5 5H1.5z" fill="#fff"/><text x="9.5" y="11.8" font-size="10" font-weight="800" text-anchor="middle" fill="${INK}">${g.fuse}</text>`);
   return svg(tile+hits+arrowMark(g)+sym+ev+(bars?`<path d="${bars}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`:''));
 }
@@ -745,30 +746,89 @@ let cheered=-9,beaten=false,burstTimer;
 // over a level card with something to read, the burst sits below the words, smaller if need be
 // a bonus gets its line in the log and a small arcade box where it happened
 let spot=[50,40];
-function cheerUp(text,pts,cls,color){
-  say(text,pts,cls,color);
-  if(!board.getBoundingClientRect)return;
+function popBox(text,colors,ms=900){
+  if(!reactions||!board.getBoundingClientRect)return;
   const r=board.getBoundingClientRect(),up=document.querySelectorAll?.('.bbox').length||0,d=document.createElement('div');
-  d.className='bbox';d.textContent=pts;
-  d.style.left=r.left+r.width*Math.max(14,Math.min(86,spot[0]))/100+'px';
-  d.style.top=r.top+r.height*Math.max(10,Math.min(90,spot[1]))/100-up*38+'px';
-  d.style.animationDelay=up*90+'ms';
-  document.body?.appendChild(d);setTimeout(()=>d.remove(),900+up*90);
+  d.className='bbox';d.textContent=text;
+  if(colors){const [ink,fill,edge]=colors;Object.assign(d.style,{color:ink,background:fill,borderColor:edge,boxShadow:'4px 4px 0 #14062a, 0 0 18px '+edge})}
+  // a long name sits in the middle so it stays on screen
+  const long=text.length>8;if(long)d.classList.add('name');
+  d.style.left=r.left+r.width*(long?50:Math.max(14,Math.min(86,spot[0])))/100+'px';
+  d.style.top=r.top+r.height*(long?30:Math.max(10,Math.min(90,spot[1])))/100-up*38+'px';
+  d.style.animationDelay=up*90+'ms';d.style.animationDuration=ms+'ms';
+  document.body?.appendChild(d);setTimeout(()=>d.remove(),ms+up*90);
 }
-// a few things worth finding
-const HOLIDAYS=['01-01','02-14','03-07','07-04','10-31','12-24','12-25','12-26','12-31'];
-const holiday=()=>HOLIDAYS.includes(dayKey().slice(5));
-let corners=[],hats=[],lucky=0,presented=false;
+function cheerUp(text,pts,cls,color){say(text,pts,cls,color);popBox(pts)}
+// holiday gifts. Jewish holidays come from the browser's Hebrew calendar, the rest are worked out here
+const hebrew=d=>{try{const p=new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'numeric',month:'long'}).formatToParts(d),v=t=>p.find(x=>x.type===t).value;return [v('month'),+v('day')]}catch(e){return ['',0]}};
+// true if a Hebrew date fell today or in the days just before, for holidays that run a while
+const within=(d,month,day,days)=>{for(let i=0;i<days;i++){const [m,n]=hebrew(new Date(d.getFullYear(),d.getMonth(),d.getDate()-i,12));if(m===month&&n===day)return true}return false};
+const easter=y=>{const a=y%19,b=y/100|0,c=y%100,h=(19*a+b-(b/4|0)-((b-((b+8)/25|0)+1)/3|0)+15)%30,l=(32+2*(b%4)+2*(c/4|0)-h-c%4)%7,m=(a+11*h+22*l)/451|0,n=h+l-7*m+114;return (n/31|0)+'-'+(n%31+1)};
+// no simple rule for Diwali, so its main day is listed
+const DIWALI=['2026-11-8','2027-10-29','2028-10-17','2029-11-5','2030-10-26','2031-11-14','2032-11-2','2033-10-22','2034-11-10','2035-10-30'];
+const md=d=>(d.getMonth()+1)+'-'+d.getDate(),on=(...days)=>d=>days.includes(md(d));
+const nth=(month,weekday,n)=>d=>d.getMonth()===month-1&&d.getDay()===weekday&&Math.ceil(d.getDate()/7)===n;
+const O=`stroke="${INK}" stroke-width="1.600" stroke-linejoin="round" stroke-linecap="round"`;
+const HOLIDAYS=[
+  ['Christmas Present',on('12-24','12-25','12-26'),['#fff','#c8102e','#0a8a3a'],
+    `<g ${O}><rect x="12" y="20" width="16" height="11" fill="#0a8a3a"/><rect x="10" y="16" width="20" height="5" fill="#0a8a3a"/><path d="M18 16h4v15h-4z" fill="#e0142f"/><path d="M20 16c-8 0-8-8-3-6q3 2 3 6c0-4 0-4 3-6c5-2 5 6-3 6z" fill="#e0142f"/></g>`],
+  ['Hanukkah Menorah',d=>within(d,'Kislev',25,8),['#fff','#1452cc','#fff'],
+    `<g fill="none" stroke="#1452cc" stroke-width="2" stroke-linecap="round"><path d="M20 15v15M14 30h12M10 18q0 8 10 8t10-8M13.500 18q0 5 6.500 5t6.500-5M17 18q0 2 3 2t3-2"/></g><g fill="#ffb000"><circle cx="10" cy="15" r="1.600"/><circle cx="13.500" cy="15" r="1.600"/><circle cx="17" cy="15" r="1.600"/><circle cx="20" cy="11.500" r="2"/><circle cx="23" cy="15" r="1.600"/><circle cx="26.500" cy="15" r="1.600"/><circle cx="30" cy="15" r="1.600"/></g>`],
+  ['Passover Matzah',d=>within(d,'Nisan',15,8),['#3d2400','#f0d08a','#1452cc'],
+    `<g ${O}><path d="M11 12.500l18-1l1 17.500l-18 1z" fill="#f0d08a"/></g><g fill="#9a6a1e">${[15,20,25].map(x=>[16,21,26].map(y=>`<circle cx="${x}" cy="${y}" r="1.100"/>`).join('')).join('')}</g>`],
+  ['Purim Hamantasch',d=>{const [m,n]=hebrew(d);return (m==='Adar'||m==='Adar II')&&n===14},['#fff','#7b2fbf','#ffd23f'],
+    `<g ${O}><path d="M20 9.500L31.500 29.500H8.500z" fill="#e9b35b"/><path d="M20 17.500L25.500 26.500H14.500z" fill="#7b2fbf"/></g>`],
+  ['Rosh Hashana Apple and Honey',d=>{const [m,n]=hebrew(d);return m==='Tishri'&&n<3},['#3d2400','#ffc93c','#d7263d'],
+    `<g ${O}><path d="M20 16c-4-3-10-2-10 5c0 6 5 12 10 9c5 3 10-3 10-9c0-7-6-8-10-5z" fill="#d7263d"/><path d="M20 16q0-4 2-6" fill="none"/><path d="M21 12q4-4 7-1q-3 4-7 1z" fill="#2e9e44"/></g><path d="M12 21q3-4 8-2t8 0q0 5-3 3t-2 3t-3-2t-4 1t-4-3z" fill="#ffc93c"/>`],
+  ['Diwali Diya Lamp',d=>DIWALI.includes(d.getFullYear()+'-'+md(d)),['#fff','#b8006e','#ffb000'],
+    `<g ${O}><path d="M8.500 22h23q-2 10-11.500 10T8.500 22z" fill="#d2601a"/><path d="M20 8q7 7 3.500 11.500q-3.500 3-7 0Q13 15 20 8z" fill="#ffd23f"/></g><path d="M20 14q3 3 1.500 5.500q-1.500 1.500-3 0q-1.500-2.500 1.500-5.500z" fill="#ff5a1f"/><path d="M12 25.500h16" stroke="#ffd23f" stroke-width="1.800" stroke-dasharray=".100 4" stroke-linecap="round"/>`],
+  ['Easter Egg',d=>md(d)===easter(d.getFullYear()),['#4a2a6a','#ffd6ec','#a8e6ff'],
+    `<g ${O}><path d="M20 8.500c6 0 10 9 10 15a10 9 0 0 1-20 0c0-6 4-15 10-15z" fill="#ffd6ec"/></g><g fill="none" stroke-width="2.600"><path d="M11.500 18q4 3 8.500 0t8.500 0" stroke="#8fd8ff"/><path d="M10.500 24q5 3 9.500 0t9.500 0" stroke="#c3a6ff"/><path d="M12 29q4 2 8 0t8 0" stroke="#a6eab0"/></g>`],
+  ['Dr. King Day Dove',nth(1,1,3),['#14062a','#fff','#1ea7ff'],
+    `<g ${O}><path d="M9 20q5-1 8 2q0-9 8-13q2 7-1 13q4-3 8-2q-3 9-12 10q-6 0-8-4l-4-1z" fill="#dff1ff"/></g><circle cx="13" cy="22" r="1" fill="${INK}"/>`],
+  ['Valentine Heart',on('2-14'),['#fff','#e0245e','#ffb3d1'],
+    `<g ${O}><path d="M20 31C4 21 10 9 20 16.500C30 9 36 21 20 31z" fill="#e0245e"/></g>`],
+  ['Juneteenth Freedom Star',on('6-19'),['#fff','#c8102e','#1b3c8f'],
+    `<path d="M7 21a13 13 0 0 1 26 0z" fill="#1b3c8f"/><path d="M7 21a13 13 0 0 0 26 0z" fill="#c8102e"/><path d="M20 10l2.500 5.500l6-1.500l-3 5.500l5 3.500l-6 1l.500 6l-5-4l-5 4l.500-6l-6-1l5-3.500l-3-5.500l6 1.500z" fill="#fff" ${O}/>`],
+  ["St. Patrick's Shamrock",on('3-17'),['#fff','#0a8a3a','#ff8a1f'],
+    `<g ${O} fill="#17a34a"><path d="M20 20c-10-3-6-13 0-8c6-5 10 5 0 8z"/><path d="M20 20c-3 10-13 6-8 0c-5-6 5-10 8 0z"/><path d="M20 20c3 10 13 6 8 0c5-6-5-10-8 0z"/><path d="M20 20q0 8 3 12" fill="none"/></g>`],
+  ['Flag Day Banner',on('6-14'),['#fff','#1b3c8f','#c8102e'],
+    `<g ${O}><path d="M10 13h21v15H10z" fill="#fff"/></g><path d="M10 16h21M10 20h21M10 24h21" stroke="#c8102e" stroke-width="2"/><path d="M10 13h10v9H10z" fill="#1b3c8f"/><path d="M13 16h.100M17 16h.100M15 19h.100" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/><path d="M10 12v20" stroke="${INK}" stroke-width="2.200" stroke-linecap="round"/>`],
+  ['Fourth of July Firework',on('7-4'),['#fff','#1b3c8f','#e0142f'],
+    `<circle cx="20" cy="20.700" r="14" fill="#14235c"/><g stroke-width="2.400" stroke-linecap="round" fill="none"><path d="M20 17v-7M20 25v7M16 21H9M24 21h7" stroke="#ff3b4e"/><path d="M17 18l-5-5M23 18l5-5M17 24l-5 5M23 24l5 5" stroke="#fff"/></g><circle cx="20" cy="21" r="2" fill="#ffd23f"/>`],
+  ['Thanksgiving Pie',nth(11,4,4),['#fff','#a4511a','#ffb347'],
+    `<g ${O}><path d="M8.500 25L29 12q4 6 3 13z" fill="#e0872e"/><path d="M8.500 25H32v5H11z" fill="#f2c879"/></g><path d="M25 14q-4-4 1-5q5 0 3 4z" fill="#fff" ${O}/>`],
+  ['Canada Day Maple Leaf',on('7-1'),['#d80621','#fff','#d80621'],
+    `<path d="M20 8l3 5.500l3.500-1.500l-1.500 8l4-3.500l1 3l5-.500l-2.500 6l2 1.500l-8 5l1 3l-6.500-1v4h-2v-4l-6.500 1l1-3l-8-5l2-1.500l-2.500-6l5 .500l1-3l4 3.500l-1.500-8l3.500 1.500z" transform="translate(3 2.600) scale(.85)" fill="#d80621"/>`],
+  ["Mother's Day Bouquet",nth(5,0,2),['#6a1040','#ffd1e3','#e0548f'],
+    `<g ${O}><path d="M15 23l5 10l5-10z" fill="#8ed081"/><circle cx="14" cy="18" r="5" fill="#ff7fb0"/><circle cx="26" cy="18" r="5" fill="#c58bff"/><circle cx="20" cy="14" r="5.500" fill="#ffd23f"/></g>`],
+  ["Father's Day Necktie",nth(6,0,3),['#fff','#1f4e8c','#c9a227'],
+    `<g ${O}><path d="M16 9h8l-2 5h-4z" fill="#1f4e8c"/><path d="M18 14h4l4 13l-6 6l-6-6z" fill="#1f4e8c"/></g><path d="M16.500 20l8 5M15.500 25.500l6 4" stroke="#c9a227" stroke-width="2"/>`],
+  ["New Year's Toast",on('12-31','1-1'),['#14062a','#ffd23f','#fff'],
+    `<g ${O}><path d="M14 10h12q0 12-6 12t-6-12z" fill="#ffd23f"/><path d="M20 22v9M15 31h10" fill="none"/></g><g fill="#fff"><circle cx="18" cy="14" r="1.200"/><circle cx="22" cy="17" r="1"/></g>`],
+  ['Halloween Pumpkin',on('10-31'),['#14062a','#ff8a1f','#7b2fbf'],
+    `<g ${O}><path d="M20 14q0-4 3-5" fill="none"/><ellipse cx="20" cy="23" rx="12" ry="9.500" fill="#ff8a1f"/><path d="M14 20l3-2l1 4zM26 20l-3-2l-1 4zM14 26q6 5 12 0l-3 1l-1.500-1.500L20 27l-1.500-1.500L17 27z" fill="${INK}"/></g>`],
+  ['Thirty-Seven Day Medal',on('3-7'),['#14062a','#ffd23f','#ff3b8d'],
+    `<g ${O}><circle cx="20" cy="21" r="12" fill="#ffd23f"/></g><text x="20" y="25.500" font-size="13" font-weight="800" text-anchor="middle" fill="${INK}">37</text>`],
+].map(([name,when,colors,icon])=>({name,when,colors,icon}));
+const holidaysOn=(d=new Date())=>HOLIDAYS.filter(h=>h.when(d));
+const holiday=()=>holidaysOn().length>0;
+const giftNamed=n=>HOLIDAYS.find(h=>h.name===n)||HOLIDAYS[0];
+let corners=[],hats=[],lucky=0,presented=false,present='';
 function dropPresent(){
-  const open=plain();if(!open.length)return;const g=open[R()*open.length|0][0];
+  const open=plain(),today=holidaysOn();if(!open.length||!today.length)return;const g=open[R()*open.length|0][0];
+  const gift=today[R()*today.length|0];present=gift.name;
   g.shift=false;g.ev='present';g.fuse=1;g.hp=1;g.el.innerHTML=art(g);presented=true;
-  say('A holiday gift tile has arrived. Match it to open it.','','big');
+  say('A '+present+' has arrived. Match it to open it.','','big');
+  popBox(present.toUpperCase(),gift.colors,2200);
 }
 function openPresent(){
-  const pick=R()*3|0,power=pick===1&&grantPower();
-  if(power)cheerUp('Gift: you got '+POWERS[power.s][0],'GIFT!','big');
-  else if(pick===2&&clocked()){left+=3;cheerUp('Gift: extra '+timeUnit(),'+3 '+timeUnit(),'big')}
-  else{score+=370;cheerUp('Gift: bonus points','+370','big')}
+  const pick=R()*3|0,power=pick===1&&grantPower(),gift=giftNamed(present);
+  let text='bonus points',pts='+370';
+  if(power){text='you got '+POWERS[power.s][0];pts='GIFT!'}
+  else if(pick===2&&clocked()){left+=3;text='extra '+timeUnit();pts='+3 '+timeUnit()}
+  else score+=370;
+  say(gift.name+': '+text,pts,'big');popBox(pts,gift.colors);
 }
 // 2, 3 and 4 side by side in one line, either way round
 const straight=cells=>{
@@ -787,7 +847,10 @@ function placeBurst(){
 }
 // one at a time, so a later one waits its turn; "now" takes the screen at once
 let burstQueue=[];
+let reactions=true;
+try{reactions=localStorage.glintReactions!=='0'}catch(e){}
 function burst(text,ms=1300,now,size){
+  if(!reactions)return;
   if(now){burstQueue=[];$('burst')?.remove();clearTimeout(burstTimer)}
   else if($('burst')){burstQueue.push([text,ms,false,size]);return}
   const d=document.createElement('div');d.id='burst';if(text.length>20)d.className='long';else if(text.length>5&&!text.includes('<'))d.className='word';if(size)d.classList.add(size);d.setAttribute('role','status');d.innerHTML='<span>'+text+'</span>';d.style.animationDuration=ms+'ms';
@@ -882,7 +945,7 @@ function nextUnlock(){
   const key=next?next[1]+style+(document.body.className||''):'';
   if(box.dataset.key!==key){box.dataset.key=key;box.innerHTML=next?art(spec(next[0])):''}
 }
-function state(){return {run,corners,hats,lucky,presented,freeze,combo,mode,day,rs,left,over,tainted,score,level,base,fired,defused,tier,moves,cleared,hints,spent,hintedAt,bestChain,bigMove,boards,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:x.sink?[0,1,1,'sink']:x.inf?[0,1,1,'inf']:x.sick?[0,1,1,'sick']:[])]))}}
+function state(){return {run,corners,hats,lucky,presented,present,freeze,combo,mode,day,rs,left,over,tainted,score,level,base,fired,defused,tier,moves,cleared,hints,spent,hintedAt,bestChain,bigMove,boards,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:x.sink?[0,1,1,'sink']:x.inf?[0,1,1,'inf']:x.sick?[0,1,1,'sick']:[])]))}}
 const dayStore=m=>m==='pro'?'glintPro':'glintDaily';
 const slot=()=>isDaily()?dayStore(mode):'glint';
 function save(){try{localStorage[slot()]=JSON.stringify(state())}catch(e){}}
@@ -1019,6 +1082,7 @@ function refill(){
   board.offsetHeight;placeAll();
 }
 function chainBurst(cells,n){
+  if(!reactions)return;
   const mid=i=>(cells.reduce((t,p)=>t+p[i],0)/cells.length+.5)/N*100,d=document.createElement('div');
   d.className='combo';d.innerHTML='<span>+'+n+'</span>';
   d.style.left=Math.max(8,Math.min(92,mid(1)))+'%';d.style.top=Math.max(8,Math.min(92,mid(0)))+'%';
@@ -1669,7 +1733,7 @@ const tap=(id,fn)=>$(id).onclick=fn;
 let freeze=0,combo=0,extra=null,run,boards=0;
 function reset(m){
   freeze=combo=0;mode=m;left=MODES[m].limit;over=false;tainted=false;sel=null;
-  score=0;level=1;base=0;tier=START;moves=cleared=fired=defused=0;run=newId();corners=[];hats=[];lucky=0;presented=false;
+  score=0;level=1;base=0;tier=START;moves=cleared=fired=defused=0;run=newId();corners=[];hats=[];lucky=0;presented=false;present='';
   hints=spent=bigMove=boards=0;beaten=false;cheered=-9;hintedAt=-1;bestChain=1;strip=[];
 }
 // one-step tutorial: show one real swap on their own board, then let them make it
@@ -1731,7 +1795,7 @@ function loadState(s){
   reset(MODES[s.mode]?s.mode:'endless');
   left=s.left||0;over=!!s.over;tainted=!!s.tainted;day=s.day||'';
   run=s.run||NO_RUN;fired=s.fired||0;defused=s.defused||0;score=s.score;level=s.level;base=s.base;tier=s.tier||START;moves=s.moves||0;cleared=s.cleared||0;
-  hints=s.hints||0;spent=s.spent||0;hintedAt=s.hintedAt??-1;bestChain=s.bestChain||1;bigMove=s.bigMove||0;strip=s.strip||[];boards=s.boards||0;corners=(s.corners||[]).map(x=>x??undefined);hats=s.hats||[];lucky=s.lucky||0;presented=!!s.presented;freeze=s.freeze||0;combo=s.combo||0;
+  hints=s.hints||0;spent=s.spent||0;hintedAt=s.hintedAt??-1;bestChain=s.bestChain||1;bigMove=s.bigMove||0;strip=s.strip||[];boards=s.boards||0;corners=(s.corners||[]).map(x=>x??undefined);hats=s.hats||[];lucky=s.lucky||0;presented=!!s.presented;present=s.present||'';freeze=s.freeze||0;combo=s.combo||0;
   const joined={};
   G=s.g.map(r=>r.map(([t,k,h,ev,f,sh,at,id,w,hh,arrow])=>{
     if(id&&joined[id])return joined[id];
@@ -2040,12 +2104,13 @@ function confirmReset(back){
 }
 function settings(back){
   const icon=k=>{const was=style;style=k;const h=art({t:1,s:null,hp:4,ev:null,shift:false});style=was;return h};
-  show('<h2>Settings</h2><p class="sub">Tile style</p><div class="styles">'+Object.entries(STYLES).map(([k,n])=>`<button class="style${k===style?' on':''}" id="style_${k}" aria-pressed="${k===style}">${icon(k)}<span>${n}</span></button>`).join('')+`</div><p class="sub">Sound</p><div class="pair">`+[['music','Music',music],['fx','Effects',sound]].map(([k,n,on])=>`<button class="style${on?' on':''}" id="${k}" aria-pressed="${on}">${n}: ${on?'On':'Off'}</button>`).join('')+`</div><button class="style${assist?' on':''}" id="assist" aria-pressed="${assist}">Color vision assist: ${assist?'On':'Off'}</button>`+
+  show('<h2>Settings</h2><p class="sub">Tile style</p><div class="styles">'+Object.entries(STYLES).map(([k,n])=>`<button class="style${k===style?' on':''}" id="style_${k}" aria-pressed="${k===style}">${icon(k)}<span>${n}</span></button>`).join('')+`</div><p class="sub">Sound</p><div class="pair">`+[['music','Music',music],['fx','Effects',sound]].map(([k,n,on])=>`<button class="style${on?' on':''}" id="${k}" aria-pressed="${on}">${n}: ${on?'On':'Off'}</button>`).join('')+`</div><button class="style${assist?' on':''}" id="assist" aria-pressed="${assist}">Color vision assist: ${assist?'On':'Off'}</button><button class="style${reactions?' on':''}" id="react" aria-pressed="${reactions}">Reactions: ${reactions?'On':'Off'}</button>`+
     '<button class="main" id="shut">Done</button>'+(WEB?'<button id="choice" class="build">Analytics choice</button>':'')+(WEB?`<p class="build">build ${BUILD}</p>`:`<button id="dbgt" class="build">debug ${debug()?'on':'off'} · b${BUILD}</button>`)+'<button id="reset">Reset everything</button>');
   screen.classList.add('settings');
   tap('music',()=>{setAudio(sound,!music);settings(back)});
   tap('fx',()=>{setAudio(!sound,music);beep(2);settings(back)});
   tap('reset',()=>confirmReset(back));
+  tap('react',()=>{reactions=!reactions;try{localStorage.glintReactions=reactions?'1':'0'}catch(e){}if(!reactions){burstQueue=[];$('burst')?.remove();clearTimeout(burstTimer)}settings(back)});
   tap('assist',()=>{assist=!assist;paint();try{localStorage.glintColorAssist=assist?'1':'0'}catch(e){}G.forEach(row=>row.forEach(g=>{if(g&&g.el)g.el.innerHTML=art(g)}));settings(back)});
   if(WEB)tap('choice',()=>window.Froobaloo?.showConsent?.(true));
   if(!WEB)tap('dbgt',()=>{debugOn=!debugOn;try{localStorage.glintDebug=debugOn?'1':'0'}catch(e){}$('dbg').hidden=!debugOn;settings(back)});
