@@ -308,7 +308,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=112,START=5;
+const BUILD=113,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -962,7 +962,7 @@ function burst(text,ms=1300,now,size){
   document.body.appendChild(d);placeBurst();burstTimer=setTimeout(()=>{d.remove();if(burstQueue.length)burst(...burstQueue.shift())},ms);sfx('win');
 }
 // five sizes of praise, each with its own words; a word comes round once before any repeats
-const PRAISE=[['NICE!','SWEET!','YES!','SLICK!'],['RAD!','BOOM!','COOL!','GREAT!'],['WOW!','HUGE!','AWESOME!'],['EPIC!','OMG!','INSANE!','UNREAL!'],['LEGENDARY!','GODLIKE!','GLINTASTIC!']];
+const PRAISE=[['NICE!','SWEET!','YES!'],['RAD!','BOOM!','COOL!','GREAT!'],['WOW!','HUGE!','AWESOME!'],['EPIC!','OMG!','INSANE!','UNREAL!'],['LEGENDARY!','GODLIKE!','GLINTASTIC!']];
 const bags=PRAISE.map(()=>[]);
 function praise(t){
   if(!bags[t].length)bags[t]=[...PRAISE[t]].sort(()=>Math.random()-.5);
@@ -1951,13 +1951,17 @@ function giftList(){
     got.map(h=>`<div class="gift got">${ico(h)}<b>${h.name}</b></div>`).join('')+
     rest.map(h=>`<div class="gift"><span>?</span><b>${h.name==='Glint Anniversary Trophy'&&!since()?'1 year after your first game':when(next[h.name])}</b></div>`).join('')+'</div>';
 }
-function collection(tab='Blocks'){
-  const tabs=`<div id="tabs">${['Blocks','Gifts'].map(k=>`<button id="ctab_${k}" class="${k===tab?'on':''}">${k}</button>`).join('')}</div>`;
-  const wire=()=>{screen.classList.add('help');screen.scrollTop=0;tap('cback',menu);['Blocks','Gifts'].forEach(k=>tap('ctab_'+k,()=>collection(k)))};
+// the collection keeps what helps you apart from what you have to deal with
+const BONUS_NAMES=['Line blaster','Bonus tile','Hourglass tile',...Object.values(POWERS).map(([n])=>n)];
+const isBonusEntry=e=>e===MYSTERY||BONUS_NAMES.includes(e[1]);
+const COLL_TABS=['Tiles','Bonuses','Gifts'];
+function collection(tab='Tiles'){
+  const tabs=`<div id="tabs">${COLL_TABS.map(k=>`<button id="ctab_${k}" class="${k===tab?'on':''}">${k}</button>`).join('')}</div>`;
+  const wire=()=>{screen.classList.add('help');screen.scrollTop=0;tap('cback',menu);COLL_TABS.forEach(k=>tap('ctab_'+k,()=>collection(k)))};
   if(tab==='Gifts'){show(tabs+giftList()+'<button class="main" id="cback">Back</button>');wire();return}
   track('Screen Viewed',{screen:'collection'});
-  const f=furthest(),all=entries();
-  show(tabs+`<p>${found()} of ${all.length} blocks discovered. Tap one to see it work.</p>`+all.map(([o,n,l],i)=>l<=f
+  const f=furthest(),all=entries().filter(e=>isBonusEntry(e)===(tab==='Bonuses'));
+  show(tabs+`<p>${all.filter(e=>e[2]<=f).length} of ${all.length} ${tab.toLowerCase()} discovered. Tap one to see it work.</p>`+all.map(([o,n,l],i)=>l<=f
     ?`<button class="new entry found" data-i="${i}"><span class="ico">${o.svg||art(spec(o))}</span><div><b>${n}</b></div></button>`
     :`<div class="new entry locked"><span class="ico">?</span><div><b>${l===MYSTERY[2]?n:'Not found yet'}</b><small>Reach level ${l}</small></div></div>`).join('')+
     '<button class="main" id="cback">Back</button>');
