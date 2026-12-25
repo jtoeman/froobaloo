@@ -303,7 +303,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=100,START=5;
+const BUILD=101,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -811,7 +811,7 @@ function hud(){
   refit();
   stuckGlow();board.classList.toggle('frozen',freeze>0);board.classList.toggle('over',over);
   const top=topScore(mode);
-  $('big').textContent=score;$('restart').hidden=mode!=='endless'&&mode!=='survival'&&mode!=='timed';$('hint').textContent=hintedAt===moves?'Hint':'Hint (-'+hintCost()+')';
+  $('big').textContent=score;$('restart').hidden=mode!=='endless'&&mode!=='survival'&&mode!=='timed';if(!armed)$('restart').textContent=mode==='endless'?'Retire':'Restart';$('hint').textContent=hintedAt===moves?'Hint':'Hint (-'+hintCost()+')';
   const sv=mode==='survival';$('upname').textContent=sv?'MOVES':'1UP';$('score').textContent=sv?moves:score;$('best').textContent=top===null?'-':Math.max(top,tainted?0:rank());$('bestname').textContent=isDaily()?'TOP TODAY':sv?'MOST MOVES':'HI-SCORE';$('lvl').textContent=level;
   $('leftbox').style.display=mode==='endless'||mode==='survival'||mode==='timed'||isDaily()?'none':'';
   $('leftname').textContent=MODES[mode].label;$('left').textContent=Math.max(0,Math.ceil(left));
@@ -827,7 +827,7 @@ function hud(){
 cleared/move ${(cleared/(moves||1)).toFixed(1)} · goal ${score-base}/${goal()}
 events stopped ${defused} · fired ${fired}`;
 }
-function state(){return {run,freeze,combo,mode,day,rs,left,over,tainted,score,level,base,fired,defused,tier,moves,cleared,hints,spent,hintedAt,bestChain,bigMove,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:x.sink?[0,1,1,'sink']:x.inf?[0,1,1,'inf']:x.sick?[0,1,1,'sick']:[])]))}}
+function state(){return {run,freeze,combo,mode,day,rs,left,over,tainted,score,level,base,fired,defused,tier,moves,cleared,hints,spent,hintedAt,bestChain,bigMove,boards,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:x.sink?[0,1,1,'sink']:x.inf?[0,1,1,'inf']:x.sick?[0,1,1,'sick']:[])]))}}
 const dayStore=m=>m==='pro'?'glintPro':'glintDaily';
 const slot=()=>isDaily()?dayStore(mode):'glint';
 function save(){try{localStorage[slot()]=JSON.stringify(state())}catch(e){}}
@@ -1456,7 +1456,7 @@ async function after(before,startScore){
   bigMove=Math.max(bigMove,score-startScore);strip.push(n);cheer(n,score-startScore,moveChain,topScore(mode));
   const oldTier=score-base>=goal()?levelUp():null;
   const blocked=!findMove(),done=blocked&&mode==='survival';
-  if(blocked&&!done){say('No moves left. Fresh board');burst("No moves left, here's a fresh board!",2200,true);await wait(1500);fresh();draw();if(mode==='timed')dropTime()}
+  if(blocked&&!done){say('No moves left. Fresh board');burst("No moves left, here's a fresh board!",2200,true);await wait(1500);boards++;fresh();draw();if(mode==='timed')dropTime()}
   hud();save();
   if(done){say('No moves left','','bad');await wait(900);finish()}
   else if(mode!=='endless'&&mode!=='survival'&&left<=0)finish();
@@ -1581,11 +1581,11 @@ const refit=()=>{fitting=fitting||requestAnimationFrame(fit)};
 addEventListener('resize',refit);
 function show(html){refit();if(leave){const f=leave;leave=null;f()}screen.classList.remove('menu','help','settings');card.innerHTML=html;screen.hidden=false}
 const tap=(id,fn)=>$(id).onclick=fn;
-let freeze=0,combo=0,extra=null,run;
+let freeze=0,combo=0,extra=null,run,boards=0;
 function reset(m){
   freeze=combo=0;mode=m;left=MODES[m].limit;over=false;tainted=false;sel=null;
   score=0;level=1;base=0;tier=START;moves=cleared=fired=defused=0;run=newId();
-  hints=spent=bigMove=0;beaten=false;cheered=-9;hintedAt=-1;bestChain=1;strip=[];
+  hints=spent=bigMove=boards=0;beaten=false;cheered=-9;hintedAt=-1;bestChain=1;strip=[];
 }
 // one-step tutorial: show one real swap on their own board, then let them make it
 let coach=null,taught=false;
@@ -1646,7 +1646,7 @@ function loadState(s){
   reset(MODES[s.mode]?s.mode:'endless');
   left=s.left||0;over=!!s.over;tainted=!!s.tainted;day=s.day||'';
   run=s.run||NO_RUN;fired=s.fired||0;defused=s.defused||0;score=s.score;level=s.level;base=s.base;tier=s.tier||START;moves=s.moves||0;cleared=s.cleared||0;
-  hints=s.hints||0;spent=s.spent||0;hintedAt=s.hintedAt??-1;bestChain=s.bestChain||1;bigMove=s.bigMove||0;strip=s.strip||[];freeze=s.freeze||0;combo=s.combo||0;
+  hints=s.hints||0;spent=s.spent||0;hintedAt=s.hintedAt??-1;bestChain=s.bestChain||1;bigMove=s.bigMove||0;strip=s.strip||[];boards=s.boards||0;freeze=s.freeze||0;combo=s.combo||0;
   const joined={};
   G=s.g.map(r=>r.map(([t,k,h,ev,f,sh,at,id,w,hh,arrow])=>{
     if(id&&joined[id])return joined[id];
@@ -1803,14 +1803,14 @@ addEventListener('pagehide',()=>leave?.());
 document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='hidden')leave?.()});
 function endScreen(back){
   // coming back to a daily shows one run only: the best of the day
-  if(back&&isDaily()){const b=dailyBest(mode);if(b&&b.score>score)({score,level,cleared,hints,spent=0,bigMove=0,bestChain=1,defused=0}=b)}
+  if(back&&isDaily()){const b=dailyBest(mode);if(b&&b.score>score)({score,level,cleared,hints,spent=0,bigMove=0,bestChain=1,defused=0,boards=0}=b)}
   const best=Math.max(rank(),isDaily()?dailyBest(mode)?.score||0:0);
   const gapText=top=>{const d=Math.max(top,best)-best,you=best>rank()?'Your best today, '+best+',':'You';
     return d?you+(best>rank()?' is ':' are ')+d+' points behind today\'s top score':(best>rank()?'Your best today, '+best+', is':'You have')+' today\'s top score'};
   const v=rank(),short=Math.max(0,goal()-(score-base)),st=streakNow(),daily=isDaily();
-  show(`<h2>${MODES[mode].name}<br>${back?'today':'game over'}</h2><div class="score">${v}${unit(mode)}</div>
+  show(`<h2>${MODES[mode].name}<br>${back?'today':mode==='endless'?'retired':'game over'}</h2><div class="score">${v}${unit(mode)}</div>
 ${back?`<p id="gap">${topScore(mode)===null?'':nums(gapText(topScore(mode)))}</p>`:`<p>${nums(lastLine)}</p><p class="near">You were <b>${short}</b> points from stage <b>${level+1}</b></p>`}
-<table><tr><td>Stage reached</td><td>${level}</td></tr><tr><td>Tiles broken</td><td>${cleared}</td></tr><tr><td>Biggest move</td><td>${bigMove} points</td></tr><tr><td>Highest combo</td><td>${bestChain>1?'+'+bestChain:'None'}</td></tr><tr><td>Countdowns stopped</td><td>${defused}</td></tr><tr><td>Hints</td><td>${hints}${spent?' (-'+spent+')':''}</td></tr>${daily&&st?`<tr><td>Daily streak</td><td>${st}</td></tr>`:''}</table>
+<table><tr><td>Stage reached</td><td>${level}</td></tr><tr><td>Tiles broken</td><td>${cleared}</td></tr><tr><td>Biggest move</td><td>${bigMove} points</td></tr><tr><td>Highest combo</td><td>${bestChain>1?'+'+bestChain:'None'}</td></tr><tr><td>Countdowns stopped</td><td>${defused}</td></tr><tr><td>Fresh boards</td><td>${boards}</td></tr><tr><td>Hints</td><td>${hints}${spent?' (-'+spent+')':''}</td></tr>${daily&&st?`<tr><td>Daily streak</td><td>${st}</td></tr>`:''}</table>
 ${!tainted&&!back?`<p id="inote"></p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"></div>`:''}
 <button${back?'':' class="main"'} id="share">Share result</button><div class="pair"><button${back?' class="main"':''} id="again">${back?'Try again':'Play again'}</button><button id="modes">Menu</button></div>`);
   if(back&&WEB){const m=mode;readTable(m).then(()=>{const e=$('gap');if(e&&mode===m)e.innerHTML=nums(gapText(topScore(m)))}).catch(()=>{})}
@@ -1936,7 +1936,7 @@ function announce(){
   }catch(e){}
   if(!updated)return;
   const t=document.createElement('button');t.id='toast';t.setAttribute('role','status');
-  t.textContent='A new version of Glint is live.'+($('resume')?.textContent.startsWith('Resume')?' Tap Resume to keep playing.':'')+' Play on!!';
+  t.textContent='A new version of Glint is live. Play on!!';
   t.onclick=()=>t.remove();document.body.appendChild(t);setTimeout(()=>t.remove(),3500);
 }
 // wipes everything Glint keeps in this browser; the analytics consent answer is the site's, not ours
@@ -1977,13 +1977,20 @@ setInterval(()=>{
   if(left<=0){save();finish()}
 },200);
 let armed=0;
-const disarm=()=>{clearTimeout(armed);armed=0;$('restart').textContent='Restart'};
+const disarm=()=>{clearTimeout(armed);armed=0;$('restart').textContent=mode==='endless'?'Retire':'Restart'};
 $('restart').onclick=()=>{
   if(busy||over||$('restart').hidden)return;
+  if(mode==='endless'){askRetire();return}
   if(!moves){start(mode);return}
   if(!armed){$('restart').textContent='Sure?';armed=setTimeout(disarm,3000);return}
   disarm();finish();
 };
+function askRetire(){
+  if(!moves){say('Nothing to retire yet. Make a move first');return}
+  show(`<h2>Retire this run?</h2><p>Your score of <b>${score}</b> is final and the run is over.</p><button class="main" id="retire">Retire</button><button id="stay">Keep playing</button>`);
+  tap('retire',()=>{screen.hidden=true;finish()});
+  tap('stay',()=>{screen.hidden=true});
+}
 $('new').onclick=()=>{if(!busy){save();menu()}};
 soundIcon();
 {const d=read('glint');let ok=false;
