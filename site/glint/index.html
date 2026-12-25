@@ -316,8 +316,11 @@ nav button,#card #mbar button,#card .styles button{min-width:0;overflow:hidden}
 #awards{margin:6px 0;color:#ffe14d}
 .bbox.top{z-index:60}
 #card #tabs button,#card #mbar #coll{position:relative;overflow:visible!important}
-.newstar{position:absolute;top:-13px;right:-8px;z-index:2;font:normal 30px/1 system-ui,sans-serif;color:#ffe14d;-webkit-text-stroke:5px #ff2e9a;paint-order:stroke fill;filter:drop-shadow(0 0 6px #ff2e9a);pointer-events:none;animation:newstar 1.2s ease-in-out infinite alternate}
-@keyframes newstar{to{transform:scale(1.25) rotate(12deg)}}
+.newstar{position:absolute;top:3px;right:4px;z-index:2;font:normal 17px/1 system-ui,sans-serif;color:#ffe14d;-webkit-text-stroke:3px #ff2e9a;paint-order:stroke fill;filter:drop-shadow(0 0 6px #ff2e9a);pointer-events:none;animation:newstar 1.2s ease-in-out infinite alternate}
+@keyframes newstar{to{transform:scale(1.15) rotate(12deg)}}
+.newstar.in{position:static;display:inline-block;margin-left:8px;vertical-align:middle;filter:none}
+#card .gift{position:relative}
+#card #mbar #coll .newstar{top:1px;right:2px;font-size:11px;-webkit-text-stroke-width:2px}
 @media(prefers-reduced-motion:reduce){.newstar{animation:none}}
 #streak{margin:-6px 0 12px;color:#ffe14d;font-weight:700;font-size:14px}
 .dare{color:#ffe14d;font-weight:800;font-size:18px}
@@ -335,7 +338,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=124,START=5;
+const BUILD=125,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -351,7 +354,7 @@ const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart
 const seedOf=k=>[...'glint'+k].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261)|0;
 let hints=0,spent=0,hintedAt=-1,bestChain=1,bigMove=0,strip=[],moveChain=1;
 let fired=0,defused=0,tier=START,moves=0,cleared=0,G=[],score=0,level=1,base=0,busy=false,sel=null,sound=false,ac,nextId=1;
-const goal=()=>550+level*275;
+const goal=()=>550+Math.min(level,10)*275+Math.max(0,level-10)*235;
 const rnd=()=>R()*6|0;
 // hits needed: 1..tier, weighted toward the low end
 const rollHp=()=>1+Math.floor(Math.pow(R(),2)*tier);
@@ -1185,7 +1188,8 @@ async function clear(hits,chain){
     turning.forEach(g=>{g.el.innerHTML=art(g);g.el.classList.replace('flipout','flipin');setTimeout(()=>g.el.classList.remove('flipin'),420)});
   }
   const secs=TIME_BONUS*gone.filter(g=>g.ev==='time').length;
-  if(secs){left+=secs;cheerUp('Hourglass bonus','+'+secs+' '+timeUnit(),'big');burst(timeBurst('+'))}
+  // in a daily the move that caught the hourglass has not been charged yet
+  if(secs){left+=secs;if(left-(isDaily()?1:0)>MODES[mode].limit)earn('extra');cheerUp('Hourglass bonus','+'+secs+' '+timeUnit(),'big');burst(timeBurst('+'))}
   const buzzer=gone.some(g=>g.ev&&g.ev!=='present'&&g.fuse===1),presents=gone.filter(g=>g.ev==='present').length,colors=new Set(gone.map(g=>g.t).filter(t=>t>=0));
   [[0,0],[0,N-1],[N-1,0],[N-1,N-1]].forEach(([r,c],i)=>{if(gone.includes(G[r][c]))corners[i]=moves});
   gone.forEach(g=>{if(g.ev&&!isBonus(g)&&!g.sick){defused++;if(germ(g))earn('virus')}g.el.remove();cleared+=size(g);G.forEach(row=>row.forEach((x,c)=>{if(x===g)row[c]=null}))});
@@ -2119,13 +2123,13 @@ const demoFor=n=>{const d=demos(),power=Object.keys(POWERS).find(k=>POWERS[k][0]
   return {'Color shifter':d.shifter,'Bonus tile':d.bonus,'Hourglass tile':()=>d.bonus('time'),'Diagonal blaster':()=>d.blaster('d1'),'Plus blaster':()=>d.blaster('plus'),'Anchor':d.sink,'Heal tile':d.heal,'Rising floor':d.rise,'1x2 tile':()=>d.bigDemo(1,2),
     '2x1 tile':()=>d.bigDemo(2,1),'2x2 tile':()=>d.bigDemo(2,2),'Stone':d.stone,'Two-way arrow':()=>d.arrow('v'),'One-way arrow':()=>d.arrow('u'),
     'Infinity tile':d.inf,'Stone maker':d.petrify,'Robber':d.rob,'Virus':d.virus,'Radioactive':d.rad,'Hardened virus':d.virus2,'Hardened radioactive':d.rad2,'Spin tile':d.turn}[n]?.()};
-function giftList(){
+function giftList(fresh=new Set()){
   const mine=myGifts(),next=nextDates(),today=dayKey(),year=new Date().getFullYear();
   const when=d=>!d?'Date to come':dayKey(d)===today?'Today':d.toLocaleDateString('en-US',{month:'short',day:'numeric',...(d.getFullYear()===year?{}:{year:'numeric'})});
   const got=HOLIDAYS.filter(h=>mine[h.name]),rest=HOLIDAYS.filter(h=>!mine[h.name]).sort((a,b)=>(next[a.name]||9e15)-(next[b.name]||9e15));
   const ico=h=>`<svg viewBox="4 4.700 32 32"><circle cx="20" cy="20.700" r="15" fill="#fff" stroke="${INK}" stroke-width="1.600"/>${h.icon}</svg>`;
   return `<p>${got.length} of ${HOLIDAYS.length} collected. Play on the day to earn one.</p><div class="gifts">`+
-    got.map(h=>`<div class="gift got">${ico(h)}<b>${h.name}</b><small>${new Date(mine[h.name]+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</small></div>`).join('')+
+    got.map(h=>`<div class="gift got">${fresh.has(h.name)?NEW_STAR:''}${ico(h)}<b>${h.name}</b><small>${new Date(mine[h.name]+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</small></div>`).join('')+
     rest.map(h=>`<div class="gift"><span>?</span><b>${h.name==='Glint Anniversary Trophy'&&!since()?'1 year after your first game':when(next[h.name])}</b></div>`).join('')+'</div>';
 }
 // achievements. Progress stays on the device, like the rest of the player's stats
@@ -2140,7 +2144,7 @@ const ACH=[
   ['b5k',2,'Break 5,000 tiles total','tiles',5000],['first',2,'Take #1 in any mode'],['g10',2,'Collect 10 gifts','gifts',10],
   ['c7',3,'7 combo'],['s100k',3,'100,000 in one game'],['b25k',3,'Break 25,000 tiles total','tiles',25000],['d100',3,'100-day streak','days',100],['l37',3,'Reach level 37'],
   ['g49',3,'Collect all 49 gifts','gifts',49],['s250k',3,'250,000 in one game'],['t20k',3,'20,000-point turn'],['n37',3,'Break 37 tiles in one turn'],
-  ['c10',4,'10 combo'],['s500k',4,'500,000 in one game'],['d365',4,'365-day streak','days',365],['all5',4,'Hold #1 in all five modes at once'],['c15',4,'15 combo'],
+  ['extra',4,'Get more time or moves than you started with'],['c10',4,'10 combo'],['s500k',4,'500,000 in one game'],['d365',4,'365-day streak','days',365],['all5',4,'Hold #1 in all five modes at once'],['c15',4,'15 combo'],
   ['s1m',4,'1,000,000 in one game'],['t50k',4,'50,000-point turn'],['daily15k',4,'Score 15,000 in a Daily'],['timed200k',4,'Score 200,000 in Countdown'],['surv3700',4,'Survive 3,700 moves'],
   ['l100',4,'Reach level 100'],['b370k',4,'Break 370,000 tiles total','tiles',370000],['king37',4,'Hold #1 in the Daily 37 days running','king',37],['pure',4,'100,000 with no hints or power-ups'],
   // mystery: named only once earned
@@ -2158,13 +2162,15 @@ function readHelp(tab){
 }
 // which collection tabs hold something not looked at yet
 const NEW_STAR='<i class="newstar" role="img" aria-label="new">\u2605</i>';
-const tabCount=t=>t==='Gifts'?Object.keys(myGifts()).length:entries().filter(e=>e[2]<=furthest()&&isBonusEntry(e)===(t==='Bonuses')).length;
-const tabNew=t=>{const a=achData();return t==='Achievements'?!!a.unseen:tabCount(t)>(a.seen?.[t]??Infinity)};
+const tabNames=t=>t==='Gifts'?Object.keys(myGifts()):entries().filter(e=>e[2]<=furthest()&&isBonusEntry(e)===(t==='Bonuses')).map(e=>e[1]);
+const newOn=t=>{const a=achData();return t==='Achievements'?a.fresh||[]:a.known?.[t]?tabNames(t).filter(n=>!a.known[t].includes(n)):[]};
+const tabNew=t=>newOn(t).length>0;
 function markSeen(t){
   const a=achData();
-  if(t==='Achievements')a.unseen=0;else a.seen={...a.seen,[t]:tabCount(t)};
+  if(t==='Achievements')a.fresh=[];else a.known={...a.known,[t]:tabNames(t)};
   achSave(a);
 }
+const inStar=NEW_STAR.replace('newstar','newstar in');
 const achData=()=>{const a=read('glintAch')||{};a.done=a.done||{};a.modes=a.modes||[];return a};
 const achSave=a=>{try{localStorage.glintAch=JSON.stringify(a)}catch(e){}};
 const achCount=(a,k)=>k==='days'?a.days?.n||0:k==='modes'?a.modes.length:k==='tiles'?a.tiles||0:k==='king'?a.king?.n||0:Object.keys(myGifts()).length;
@@ -2172,7 +2178,7 @@ const dayBefore=()=>{const d=new Date(dayKey()+'T12:00');d.setDate(d.getDate()-1
 function earn(id,quiet){
   const a=achData(),x=ACH.find(e=>e[0]===id);
   if(!x||a.done[id]||tainted&&!quiet)return;
-  a.done[id]=dayKey();if(!quiet)a.unseen=(a.unseen||0)+1;
+  a.done[id]=dayKey();if(!quiet)a.fresh=[...(a.fresh||[]),id];
   achSave(a);
   if(quiet)return;
   newAwards.push(x[2]);
@@ -2241,18 +2247,23 @@ async function awardBoard(m,v,rows){
 // levels and gifts earned before this existed
 function awardPast(){
   // what was already found before the stars existed is not new
-  {const a=achData();if(!a.seen){a.seen={};for(const t of ['Tiles','Bonuses','Gifts'])a.seen[t]=tabCount(t);achSave(a)}}
+  // older saves only counted what had been seen, so take that many in the order they arrive
+  {const a=achData();if(!a.known){
+    a.known={};for(const t of ['Tiles','Bonuses','Gifts']){const n=tabNames(t);a.known[t]=n.slice(0,a.seen?.[t]??n.length)}
+    if(a.unseen)a.fresh=Object.keys(a.done).slice(-a.unseen);
+    delete a.seen;delete a.unseen;achSave(a);
+  }}
   const f=furthest(),gifts=Object.keys(myGifts()).length;
   for(const [n,id] of [[15,'l15'],[37,'l37'],[100,'l100']])if(f>=n)earn(id,true);
   for(const [n,id] of [[10,'g10'],[49,'g49']])if(gifts>=n)earn(id,true);
 }
-function awardList(){
+function awardList(fresh=new Set()){
   const a=achData(),got=ACH.filter(x=>a.done[x[0]]).length;
   return `<p>${got} of ${ACH.length} achievements earned.</p>`+ACH_TIERS.map((t,i)=>{
     const list=ACH.filter(x=>x[1]===i);
     return `<h3 class="tier">${t} <small>${list.filter(x=>a.done[x[0]]).length}/${list.length}</small></h3>`+list.map(([id,,n,k,goal])=>{
       const on=a.done[id],shown=i===MYSTERY_TIER&&!on?'???':n;
-      return `<div class="ach${on?' got':''}"><i>${on?'\u2605':'\u2606'}</i><span>${shown}</span><small>${on||(k?Math.min(achCount(a,k),goal).toLocaleString('en-US')+' / '+goal.toLocaleString('en-US'):'')}</small></div>`;
+      return `<div class="ach${on?' got':''}"><i>${on?'\u2605':'\u2606'}</i><span>${shown}${fresh.has(id)?inStar:''}</span><small>${on||(k?Math.min(achCount(a,k),goal).toLocaleString('en-US')+' / '+goal.toLocaleString('en-US'):'')}</small></div>`;
     }).join('');
   }).join('');
 }
@@ -2261,15 +2272,15 @@ const BONUS_NAMES=['Line blaster','Diagonal blaster','Plus blaster','Bonus tile'
 const isBonusEntry=e=>e===MYSTERY||BONUS_NAMES.includes(e[1]);
 const COLL_TABS=['Tiles','Bonuses','Gifts','Achievements'];
 function collection(tab='Tiles',back=menu){
-  markSeen(tab);dropBanners();
+  const fresh=new Set(newOn(tab));markSeen(tab);dropBanners();
   const tabs=`<div id="tabs" class="quad">${COLL_TABS.map(k=>`<button id="ctab_${k}" class="${k===tab?'on':''}">${k}${tabNew(k)?NEW_STAR:''}</button>`).join('')}</div>`;
   const wire=()=>{screen.classList.add('help');screen.scrollTop=0;tap('cback',back);COLL_TABS.forEach(k=>tap('ctab_'+k,()=>collection(k,back)))};
-  if(tab==='Achievements'){show(tabs+awardList()+'<button class="main" id="cback">Back</button>');wire();return}
-  if(tab==='Gifts'){show(tabs+giftList()+'<button class="main" id="cback">Back</button>');wire();return}
+  if(tab==='Achievements'){show(tabs+awardList(fresh)+'<button class="main" id="cback">Back</button>');wire();return}
+  if(tab==='Gifts'){show(tabs+giftList(fresh)+'<button class="main" id="cback">Back</button>');wire();return}
   track('Screen Viewed',{screen:'collection'});
   const f=furthest(),all=entries().filter(e=>isBonusEntry(e)===(tab==='Bonuses'));
   show(tabs+`<p>${all.filter(e=>e[2]<=f).length} of ${all.length} ${tab.toLowerCase()} discovered. Tap one to see it work.</p>`+all.map(([o,n,l],i)=>l<=f
-    ?`<button class="new entry found" data-i="${i}"><span class="ico">${o.svg||art(spec(o))}</span><div><b>${n}</b></div></button>`
+    ?`<button class="new entry found" data-i="${i}"><span class="ico">${o.svg||art(spec(o))}</span><div><b>${n}</b>${fresh.has(n)?inStar:''}</div></button>`
     :`<div class="new entry locked"><span class="ico">?</span><div><b>${l===MYSTERY[2]?n:'Not found yet'}</b><small>Reach level ${l}</small></div></div>`).join('')+
     '<button class="main" id="cback">Back</button>');
   wire();
@@ -2410,7 +2421,7 @@ ${!tainted&&!back?`<p id="inote"></p><div class="initials"><input id="ini" maxle
   });
   tap('coll',()=>{
     const kept=[...card.childNodes],post=leave;
-    collection('Tiles',()=>{screen.classList.remove('help');card.replaceChildren(...kept);leave=post;$('coll').querySelector('.newstar')?.remove();screen.scrollTop=0;refit()});
+    collection('Tiles',()=>{screen.classList.remove('help');card.replaceChildren(...kept);leave=post;if(!COLL_TABS.some(tabNew))$('coll').querySelector('.newstar')?.remove();screen.scrollTop=0;refit()});
   });
   // leaving with the initials still AAA gets one check first
   const leaving=go=>()=>{
