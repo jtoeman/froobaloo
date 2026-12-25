@@ -311,6 +311,9 @@ nav button,#card #mbar button,#card .styles button{min-width:0;overflow:hidden}
 @media(prefers-reduced-motion:reduce){.newstar{animation:none}}
 #streak{margin:-6px 0 12px;color:#ffe14d;font-weight:700;font-size:14px}
 .dare{color:#ffe14d;font-weight:800;font-size:18px}
+#card #endnav{position:sticky;bottom:0;z-index:3;background:#1b0833;box-shadow:0 14px 0 8px #1b0833;padding-top:4px}
+#endnav>button,#endnav .pair button{margin-top:6px}#endnav #coll{position:relative;overflow:visible}
+#card .gift small{display:block;color:var(--dim);font-size:11px}
 </style>
 </main>
 <script>
@@ -322,7 +325,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=121,START=5;
+const BUILD=122,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -1062,7 +1065,8 @@ function hud(){
   const timed=mode==='timed';
   $('barname').textContent=daily?'MOVES':timed?'TIME':'NEXT';
   $('fill').style.width=Math.max(0,Math.min(100,daily?left/full*100:(score-base)/goal()*100))+'%';
-  $('fill').style.background=daily&&cell?`repeating-linear-gradient(90deg,#4dff91 0 ${cell-2}px,transparent ${cell-2}px ${cell}px)`:'';
+  const ink=daily&&left<=10?'#ff3b4e':'#4dff91';
+  $('fill').style.background=daily&&cell?`repeating-linear-gradient(90deg,${ink} 0 ${cell-2}px,transparent ${cell-2}px ${cell}px)`:'';
   if(timed)clockBar();
   nextUnlock();arrivals();
   const all=G.flat().filter(Boolean),avg=all.reduce((n,g)=>n+g.hp,0)/(all.length||1);
@@ -1772,7 +1776,7 @@ async function after(before,startScore){
     score+=bonus;cheerUp('Combo \u00d7'+mult,'+'+bonus,'big');
   }
   if(lv()>=BONUS_LEVEL&&moves>=2&&!G.flat().some(isTimes)&&R()<.25)dropBonus();
-  if(clocked()&&moves>=2&&!G.flat().some(g=>g.ev==='time')&&R()<.25)dropTime();
+  if(clocked()&&moves>=2&&!G.flat().some(g=>g.ev==='time')&&R()<.275)dropTime();
   notes.forEach(([t,p])=>say(t,p,'bad'));
   const stopped=defused-was.defused,rose=notes.filter(x=>x[0].startsWith('Floor')).length,healed=notes.filter(x=>x[0].startsWith('Heal')).length;
   const gain=stopped*({daily:1,pro:1,timed:5}[mode]||0);
@@ -2072,7 +2076,7 @@ function giftList(){
   const got=HOLIDAYS.filter(h=>mine[h.name]),rest=HOLIDAYS.filter(h=>!mine[h.name]).sort((a,b)=>(next[a.name]||9e15)-(next[b.name]||9e15));
   const ico=h=>`<svg viewBox="4 4.700 32 32"><circle cx="20" cy="20.700" r="15" fill="#fff" stroke="${INK}" stroke-width="1.600"/>${h.icon}</svg>`;
   return `<p>${got.length} of ${HOLIDAYS.length} collected. Play on the day to earn one.</p><div class="gifts">`+
-    got.map(h=>`<div class="gift got">${ico(h)}<b>${h.name}</b></div>`).join('')+
+    got.map(h=>`<div class="gift got">${ico(h)}<b>${h.name}</b><small>${new Date(mine[h.name]+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</small></div>`).join('')+
     rest.map(h=>`<div class="gift"><span>?</span><b>${h.name==='Glint Anniversary Trophy'&&!since()?'1 year after your first game':when(next[h.name])}</b></div>`).join('')+'</div>';
 }
 // achievements. Progress stays on the device, like the rest of the player's stats
@@ -2127,14 +2131,6 @@ function earn(id,quiet){
   // the end screen lists them, so nothing pops over it
   if(!over){popBox(x[2].toUpperCase(),['#1b0833','#ffe14d','#ff2e9a'],2600,true);sfx('win')}
   track('Achievement Unlocked',{achievement:id,tier:ACH_TIERS[x[1]]});
-  showAwards();
-}
-// on the end screen, also for the ones that only land once the tables answer
-function showAwards(){
-  if(!over||screen.hidden||!newAwards.length)return;
-  let p=$('awards');
-  if(!p){const at=card.querySelector('table');if(!at)return;at.insertAdjacentHTML('beforebegin','<p id="awards"></p>');p=$('awards')}
-  if(p)p.innerHTML='\u2605 <b>New:</b> '+newAwards.join(', ');
 }
 const reach=(value,steps)=>steps.forEach(([n,id])=>{if(value>=n)earn(id)});
 function awardCounts(){
@@ -2215,10 +2211,10 @@ function awardList(){
 const BONUS_NAMES=['Line blaster','Diagonal blaster','Plus blaster','Bonus tile','Hourglass tile',...Object.values(POWERS).map(([n])=>n)];
 const isBonusEntry=e=>e===MYSTERY||BONUS_NAMES.includes(e[1]);
 const COLL_TABS=['Tiles','Bonuses','Gifts','Achievements'];
-function collection(tab='Tiles'){
+function collection(tab='Tiles',back=menu){
   markSeen(tab);dropBanners();
   const tabs=`<div id="tabs" class="quad">${COLL_TABS.map(k=>`<button id="ctab_${k}" class="${k===tab?'on':''}">${k}${tabNew(k)?NEW_STAR:''}</button>`).join('')}</div>`;
-  const wire=()=>{screen.classList.add('help');screen.scrollTop=0;tap('cback',menu);COLL_TABS.forEach(k=>tap('ctab_'+k,()=>collection(k)))};
+  const wire=()=>{screen.classList.add('help');screen.scrollTop=0;tap('cback',back);COLL_TABS.forEach(k=>tap('ctab_'+k,()=>collection(k,back)))};
   if(tab==='Achievements'){show(tabs+awardList()+'<button class="main" id="cback">Back</button>');wire();return}
   if(tab==='Gifts'){show(tabs+giftList()+'<button class="main" id="cback">Back</button>');wire();return}
   track('Screen Viewed',{screen:'collection'});
@@ -2356,12 +2352,16 @@ function endScreen(back){
 ${back?`<p id="gap">${topScore(mode)===null?'':nums(gapText(topScore(mode)))}</p>`:`<p>${nums(lastLine)}</p><p class="near">You were <b>${short}</b> points from stage <b>${level+1}</b></p>`}
 <table><tr><td>Stage reached</td><td>${level}</td></tr><tr><td>Tiles broken</td><td>${cleared}</td></tr><tr><td>Biggest move</td><td>${bigMove} points</td></tr><tr><td>Highest combo</td><td>${bestChain>1?'+'+bestChain:'None'}</td></tr><tr><td>Countdowns stopped</td><td>${defused}</td></tr><tr><td>Fresh boards</td><td>${boards}</td></tr><tr><td>Hints</td><td>${hints}${spent?' (-'+spent+')':''}</td></tr>${st?`<tr><td>Day streak</td><td>${st}</td></tr>`:''}</table>
 ${!tainted&&!back?`<p id="inote"></p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"></div>`:''}
-<button${back?'':' class="main"'} id="share">${isDaily()&&WEB?'Challenge a friend':'Share result'}</button><button id="scores">High scores</button><div class="pair"><button${back?' class="main"':''} id="again">${back?'Try again':'Play again'}</button><button id="modes">Menu</button></div>`);
+<div id="endnav"><button${back?'':' class="main"'} id="share">${isDaily()&&WEB?'Challenge a friend':'Share result'}</button><div class="pair"><button id="scores">High scores</button><button id="coll">Collection${COLL_TABS.some(tabNew)?NEW_STAR:''}</button></div><div class="pair"><button${back?' class="main"':''} id="again">${back?'Try again':'Play again'}</button><button id="modes">Menu</button></div></div>`);
   if(back&&WEB){const m=mode;readTable(m).then(()=>{const e=$('gap');if(e&&mode===m)e.innerHTML=nums(gapText(topScore(m)))}).catch(()=>{})}
   leave=null;tap('share',()=>{leave?.();share()});
   tap('scores',()=>{
     const kept=[...card.childNodes],post=leave,m=mode;
     highScores(m,()=>{asked++;screen.classList.remove('help');card.replaceChildren(...kept);leave=post;screen.scrollTop=0;refit()});
+  });
+  tap('coll',()=>{
+    const kept=[...card.childNodes],post=leave;
+    collection('Tiles',()=>{screen.classList.remove('help');card.replaceChildren(...kept);leave=post;$('coll').querySelector('.newstar')?.remove();screen.scrollTop=0;refit()});
   });
   // leaving with the initials still AAA gets one check first
   const leaving=go=>()=>{
@@ -2390,7 +2390,6 @@ ${!tainted&&!back?`<p id="inote"></p><div class="initials"><input id="ini" maxle
     ini.onkeydown=e=>{if(e.key==='Enter')ini.blur()};ini.onblur=()=>leave?.();
   }
   if(!back&&!tainted)cheerBoard();
-  if(!back)showAwards();
   tap('again',leaving(()=>start(mode,dare)));
 }
 // a starburst when the run just finished makes the top ten
