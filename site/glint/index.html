@@ -320,6 +320,7 @@ nav button,#card #mbar button,#card .styles button{min-width:0;overflow:hidden}
 @keyframes newstar{to{transform:scale(1.25) rotate(12deg)}}
 @media(prefers-reduced-motion:reduce){.newstar{animation:none}}
 #streak{margin:-6px 0 12px;color:#ffe14d;font-weight:700;font-size:14px}
+.dare{color:#ffe14d;font-weight:800;font-size:18px}
 </style>
 </main>
 <script>
@@ -331,7 +332,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=120,START=5;
+const BUILD=121,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -409,6 +410,20 @@ function stoneArt(g){
   const crack=g.hp<2?'<path d="M14 3l6 11-5 8 9 7-3 9M20 14l10 3" fill="none" stroke="#14062a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>':'';
   return '<svg viewBox="0 0 40 40"><rect x="1.5" y="1.5" width="37" height="37" rx="7" fill="#77718c"/><path d="M5 33h30M5 7h30" stroke="#a9a3bd" stroke-width="2.5" stroke-linecap="round"/>'+crack+'</svg>';
 }
+const DIAG_LEVEL=6,PLUS_LEVEL=18,BLAST={row:'Row',col:'Column',d1:'Diagonal',d2:'Diagonal',plus:'Plus'},isBlaster=g=>!!BLAST[g.s];
+// what a blaster reaches from where it sits
+function blastCells(s,r,c){
+  const out=[];
+  for(let i=-N;i<=N;i++){
+    if(s==='row'||s==='plus')out.push([r,c+i]);
+    if(s==='col'||s==='plus')out.push([r+i,c]);
+    if(s==='d1')out.push([r+i,c+i]);
+    if(s==='d2')out.push([r+i,c-i]);
+  }
+  return out.filter(([y,x])=>y>=0&&y<N&&x>=0&&x<N);
+}
+// a line of four makes a row or column blaster, or half the time a diagonal one once those are in
+const newBlaster=h=>lv()>=DIAG_LEVEL&&R()<.5?(R()<.5?'d1':'d2'):h?'row':'col';
 const isBonus=g=>g.ev==='x2'||g.ev==='x3'||g.ev==='time'||g.ev==='present',isTimes=g=>g.ev==='x2'||g.ev==='x3',SINK_COST=250,TIME_BONUS=3;
 const ANCHOR=`<g transform="translate(20 20.750)" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cy="-10" r="3.5"/><path d="M0 -6V12M-7 -2H7M-11 3Q-10 12 0 12Q10 12 11 3"/></g>`;
 function makeBonus(g){const three=R()<.3;g.shift=false;g.arrow=null;g.ev=three?'x3':'x2';g.fuse=three?4:6;g.hp=1}
@@ -528,7 +543,7 @@ function art(g,lost=0){
   const num=(t,y)=>`<text x="20" y="${y}" font-size="21" font-weight="800" text-anchor="middle" fill="${INK}">${t}</text>`;
   if(isPower(g))return svg(box('#fff')+powerIcon(g.s));
   // line blasters get two bars showing which way they fire
-  const bars=g.s==='row'?'M11 6.5h18M11 33.5h18':g.s==='col'?'M6.5 11v18M33.5 11v18':'';
+  const bars={row:'M11 6.5h18M11 33.5h18',col:'M6.5 11v18M33.5 11v18',d1:'M7 7l8 8M25 25l8 8',d2:'M33 7l-8 8M15 25l-8 8',plus:'M20 6v9M20 25v9M6 20h9M25 20h9'}[g.s]||'';
   const tile=box(PIECES[g.t]);
   // bottom left is clear of the countdown pill
   const sym=!assist?'':`<path transform="translate(8 32) scale(.75)" d="${SYMBOLS[g.t]}" fill="${INK}"/>`;
@@ -1082,10 +1097,10 @@ function nextUnlock(){
   const key=next?next[1]+style+(document.body.className||''):'';
   if(box.dataset.key!==key){box.dataset.key=key;box.innerHTML=next?art(spec(next[0])):''}
 }
-function state(){return {pw,newAwards,badSwaps,sunkRun,run,corners,hats,lucky,presented,present,from,freeze,combo,mode,day,rs,left,over,tainted,score,level,base,fired,defused,tier,moves,cleared,hints,spent,hintedAt,bestChain,bigMove,boards,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:x.sink?[0,1,1,'sink']:x.inf?[0,1,1,'inf']:x.sick?[0,1,1,'sick']:[])]))}}
+function state(){return {dare,pw,newAwards,badSwaps,sunkRun,run,corners,hats,lucky,presented,present,from,freeze,combo,mode,day,rs,left,over,tainted,score,level,base,fired,defused,tier,moves,cleared,hints,spent,hintedAt,bestChain,bigMove,boards,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:x.sink?[0,1,1,'sink']:x.inf?[0,1,1,'inf']:x.sick?[0,1,1,'sick']:[])]))}}
 const dayStore=m=>m==='pro'?'glintPro':'glintDaily';
 const slot=()=>isDaily()?dayStore(mode):'glint';
-function save(){try{localStorage[slot()]=JSON.stringify(state())}catch(e){}}
+function save(){if(oldDare())return;try{localStorage[slot()]=JSON.stringify(state())}catch(e){}}
 const read=k=>{try{return JSON.parse(localStorage[k])||null}catch(e){return null}};
 
 // what the Medic can fix: anything that is more than a plain colored tile (bonuses are left alone)
@@ -1113,10 +1128,12 @@ async function clear(hits,chain){
   const was={score,cleared,defused};
   for(const [k] of hits){
     const [r,c]=k.split(',').map(Number),g=G[r][c];
-    if(g.s==='row')say('Row blaster fired','','big');
-    if(g.s==='col')say('Column blaster fired','','big');
-    if(g.s==='row'){sweep([[r,0],[r,N-1]]);for(let i=0;i<N;i++)add(hits,r,i)}
-    if(g.s==='col'){sweep([[0,c],[N-1,c]]);for(let i=0;i<N;i++)add(hits,i,c)}
+    if(isBlaster(g)){
+      say(BLAST[g.s]+' blaster fired','','big');
+      if(g.s==='row'||g.s==='plus')sweep([[r,0],[r,N-1]]);
+      if(g.s==='col'||g.s==='plus')sweep([[0,c],[N-1,c]]);
+      blastCells(g.s,r,c).forEach(([y,x])=>add(hits,y,x));
+    }
     if(g.s==='bomb'&&!g.used){g.used=true;say('Bomb!','','big');for(let y=r-1;y<=r+1;y++)for(let x=c-1;x<=c+1;x++)if(G[y]?.[x])add(hits,y,x,3)}
     if(g.s==='bolt'&&!g.used){g.used=true;say('Lightning!','','big');const all=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(y!==r||x!==c)all.push([y,x]);for(let i=0;i<8&&all.length;i++){const [y,x]=all.splice(R()*all.length|0,1)[0];G[y][x].zapped=true;add(hits,y,x,3)}}
     if(g.s==='medic'&&!g.used){g.used=true;const n=treat();say(n?'Medic fixed '+n+(n>1?' tiles':' tile'):'Medic found nothing to fix','','big')}
@@ -1304,16 +1321,16 @@ async function settle(chain,moved=[]){
       const p=[k.split(',').map(Number),...all].find(free);if(!p)continue;
       const g=G[p[0]][p[1]],h=!ends(a.cells).includes(k);
       taken.push(g);made.add(p.join());hits.delete(p.join());
-      say('Made a line blaster','','big',PIECES[g.t]);
-      g.shift=false;g.arrow=null;g.hp=1;g.s=h?'row':'col';g.el.innerHTML=art(g);
+      g.shift=false;g.arrow=null;g.hp=1;g.s=lv()>=PLUS_LEVEL?'plus':newBlaster(h);
+      say('Made a '+BLAST[g.s].toLowerCase()+' blaster','','big',PIECES[g.t]);g.el.innerHTML=art(g);
     }
     for(const {cells,h} of found){
       if(cells.length<4||cells.some(p=>made.has(p.join())))continue;
       const p=spot(cells);if(!p)continue;
       const g=G[p[0]][p[1]];
       taken.push(g);made.add(p.join());hits.delete(p.join());
-      say('Made a line blaster','','big',PIECES[g.t]);
-      g.shift=false;g.arrow=null;g.hp=1;g.s=h?'row':'col';g.el.innerHTML=art(g);
+      g.shift=false;g.arrow=null;g.hp=1;g.s=newBlaster(h);
+      say('Made a '+BLAST[g.s].toLowerCase()+' blaster','','big',PIECES[g.t]);g.el.innerHTML=art(g);
     }
     // lines that cross (L, T and plus shapes) count as one shape with one lowest number
     let shapes=[];
@@ -1371,7 +1388,7 @@ async function turnBoard(){
   board.classList.add('still');board.style.transition='none';board.style.transform='';
   G=G[0].map((_,c)=>G.map(row=>row[c]).reverse());
   blocks().forEach(([g,r,c])=>{
-    if(g.s==='row'||g.s==='col'){g.s=g.s==='row'?'col':'row';g.el.innerHTML=art(g)}
+    {const turn={row:'col',col:'row',d1:'d2',d2:'d1'}[g.s];if(turn){g.s=turn;g.el.innerHTML=art(g)}}
     if(g.arrow){g.arrow=turned[g.arrow];g.el.innerHTML=art(g)}
     if(big(g)){[g.w,g.h]=[tall(g),wide(g)];shapeEl(g);g.el.innerHTML=art(g)}
     place(g,r,c);
@@ -1557,6 +1574,13 @@ function demos(){
     const done=[tile(1,2),tile(2,5),tile(5,1),tile(6,4),tile(8,3)];
     return {cols:3,rows:3,frames:[before,before,at('',false),at('flash',true),at('pop',true),done,done,done]};
   };
+  const blaster=kind=>{
+    const hit=kind==='plus'?[1,3,4,5,7]:[0,4,8],grid=state=>[...Array(9)].map((_,i)=>{
+      const on=hit.includes(i);
+      return f('g'+i,i%3,i/3|0,i===4?{s:kind,t:P,hp:1}:{t:[O,B,G2,G2,P,O,B,G2,O][i],hp:1},on&&state||'');
+    }).filter((_,i)=>state!=='gone'||!hit.includes(i));
+    return {cols:3,rows:3,frames:[grid(),grid(),grid('flash'),grid('pop'),grid('gone'),grid('gone')]};
+  };
   const power=k=>{
     if(k==='prism')return star();
     const cells=[...Array(9)].map((_,i)=>[i%3,i/3|0]),mix=[O,B,G2,P,O,B,G2,P,O];
@@ -1603,7 +1627,7 @@ function demos(){
   const virus2=()=>spread('virus2',t=>({t,ev:'virus2',fuse:6}),[3,7]);
   const rad2=()=>spread('rad2',t=>({t,ev:'rad2',fuse:6}),[2,6]);
   const faster=()=>spread('virus',t=>({t,ev:'virus',fuse:6}),[1,5,7]);
-  return {faster,rad,virus2,rad2,petrify,virus,inf,power,bigDemo,shifter,heal,rise,turn,ticking,tough,stone,arrow,bonus,sink};
+  return {blaster,faster,rad,virus2,rad2,petrify,virus,inf,power,bigDemo,shifter,heal,rise,turn,ticking,tough,stone,arrow,bonus,sink};
 }
 function play(box,{cols,rows,frames}){
   box.style.width=cols*40+'px';box.style.height=rows*40+'px';
@@ -1627,6 +1651,8 @@ function levelModal(oldTier){
   const rise={endless:'you lose the points',moves:'it costs 2 moves and the points',daily:'it costs 2 moves and the points',pro:'it costs 2 moves and the points',survival:'you lose the points',timed:'it costs 5 seconds and the points'}[mode];
   const add=[],r=rules(level),was=rules(level-1),d=demos();
   if(arrives)add.push([d.power(arrives),POWERS[arrives][0],POWERS[arrives][1]]);
+  if(level===DIAG_LEVEL)add.push([d.blaster('d1'),'Diagonal blasters','Some matches of 4 now make one. Match it again to clear its diagonal.']);
+  if(level===PLUS_LEVEL)add.push([d.blaster('plus'),'Plus blasters','A T shape now makes one. Match it again to clear its row and column.']);
   if(level===2)add.push([d.shifter(),'Color shifters','A second color means the next hit turns it that color.']);
   if(level===BONUS_LEVEL)add.push([d.bonus(),'Bonus tiles','Match one before its countdown ends for double or triple points.']);
   if(level===SINK_LEVEL)add.push([d.sink(),'Anchor tiles','Match it before it sinks to the bottom row, or lose '+SINK_COST+' points.']);
@@ -1907,7 +1933,24 @@ addEventListener('resize',refit);
 function show(html){refit();if(leave){const f=leave;leave=null;f()}screen.classList.remove('menu','help','settings');card.innerHTML=html;screen.hidden=false}
 const tap=(id,fn)=>$(id).onclick=fn;
 let freeze=0,combo=0,extra=null,run,boards=0;
+// a friend's challenge: {mode, day, score, id}. The link carries all of it, no account needed
+let dare=null;
+const DARE_URL='https://froobaloo.com/glint/?c=';
+function dareFrom(q){
+  const m=/^(daily|pro)\.(\d{4}-\d\d-\d\d)\.(\d{1,8})\.([a-z0-9]{8,16})$/.exec(q||'');
+  return m&&m[2]>='2026-12-01'&&m[2]<=daysAgo(-1)&&+m[3]>0?{mode:m[1],day:m[2],score:+m[3],id:m[4]}:null;
+}
+// counted per challenge, with no name or device attached
+function dareCount(event,d){rpc('glint_challenge',{p_id:d.id,p_event:event,p_mode:d.mode,p_day:d.day,p_score:d.score}).catch(()=>{})}
+const oldDare=()=>!!dare&&dare.day!==dayKey();
+function dareCard(d){
+  const old=d.day!==dayKey();
+  dareCount('opened',d);track('Challenge Opened',{mode:d.mode,challenge_id:d.id,target:d.score,new_player:!taught});
+  show(`<h2>You've been challenged</h2><div class="score">${d.score}</div><p>Beat it on the same ${MODES[d.mode].name} board${old?' from '+new Date(d.day+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):''}. You get ${MODES[d.mode].limit} moves.</p>${taught?'':'<p>New here? We will show you how to make your first match.</p>'}<button class="main" id="dgo">Play</button><button id="dno">Not now</button>`);
+  tap('dgo',()=>start(d.mode,d));tap('dno',menu);
+}
 function reset(m){
+  dare=null;
   freeze=combo=0;mode=m;left=MODES[m].limit;over=false;tainted=false;sel=null;
   score=0;level=1;base=0;tier=START;moves=cleared=fired=defused=0;run=newId();corners=[];hats=[];lucky=0;presented=false;present='';from=null;hadFour=false;pw=false;newAwards=[];badSwaps=sunkRun=0;
   hints=spent=bigMove=boards=0;beaten=false;cheered=-9;hintedAt=-1;bestChain=1;strip=[];
@@ -1954,14 +1997,14 @@ function startCoach(){
   const box=$('coach'),top=box.getBoundingClientRect().top;
   if([a,b,...line.cells].some(([r,c])=>G[r][c].el.getBoundingClientRect().bottom>top)){box.style.bottom='auto';box.style.top='6px'}
 }
-function start(m){
+function start(m,d){
   quit('restart');
   keepBest(todays('daily'));keepBest(todays('pro'));
   // an unfinished endless run still counts when you start something else
   const old=read('glint');
   const k=old&&old.mode,v=k==='survival'?old.moves:old&&old.score;
   if(!isDaily(m)&&(k==='endless'||k==='survival')&&!old.over&&!old.tainted&&v){const id=old.run;post(k,v,old.level,undefined,id,myName||anon())}
-  reset(m);day=isDaily(m)?dayKey():'';rs=seedOf(m==='pro'?day+'pro':day);
+  reset(m);dare=d||null;day=isDaily(m)?dare?.day||dayKey():'';rs=seedOf(m==='pro'?day+'pro':day);
   leave?.();leave=null;endCoach();fresh();draw();clearLog();if(clocked())dropTime();
   screen.hidden=true;hud();save();played(false);tally();
   if(!taught)startCoach();else{say('Good luck!');setQuest()}
@@ -1971,7 +2014,7 @@ function start(m){
 function loadState(s){
   reset(MODES[s.mode]?s.mode:'endless');
   left=s.left||0;over=!!s.over;tainted=!!s.tainted;day=s.day||'';
-  run=s.run||NO_RUN;pw=!!s.pw;newAwards=s.newAwards||[];badSwaps=s.badSwaps||0;sunkRun=s.sunkRun||0;fired=s.fired||0;defused=s.defused||0;score=s.score;level=s.level;base=s.base;tier=s.tier||START;moves=s.moves||0;cleared=s.cleared||0;
+  run=s.run||NO_RUN;dare=s.dare||null;pw=!!s.pw;newAwards=s.newAwards||[];badSwaps=s.badSwaps||0;sunkRun=s.sunkRun||0;fired=s.fired||0;defused=s.defused||0;score=s.score;level=s.level;base=s.base;tier=s.tier||START;moves=s.moves||0;cleared=s.cleared||0;
   hints=s.hints||0;spent=s.spent||0;hintedAt=s.hintedAt??-1;bestChain=s.bestChain||1;bigMove=s.bigMove||0;strip=s.strip||[];boards=s.boards||0;corners=(s.corners||[]).map(x=>x??undefined);hats=s.hats||[];lucky=s.lucky||0;presented=!!s.presented;present=s.present||'';from=s.from||null;freeze=s.freeze||0;combo=s.combo||0;
   const joined={};
   G=s.g.map(r=>r.map(([t,k,h,ev,f,sh,at,id,w,hh,arrow])=>{
@@ -2030,7 +2073,7 @@ const entries=()=>[...GUIDE.Tiles(),...GUIDE['Power-ups'](),MYSTERY].sort((a,b)=
 const found=()=>{const f=furthest();return entries().filter(e=>e[2]<=f).length};
 const demoFor=n=>{const d=demos(),power=Object.keys(POWERS).find(k=>POWERS[k][0]===n);
   if(power)return d.power(power);
-  return {'Color shifter':d.shifter,'Bonus tile':d.bonus,'Hourglass tile':()=>d.bonus('time'),'Anchor':d.sink,'Heal tile':d.heal,'Rising floor':d.rise,'1x2 tile':()=>d.bigDemo(1,2),
+  return {'Color shifter':d.shifter,'Bonus tile':d.bonus,'Hourglass tile':()=>d.bonus('time'),'Diagonal blaster':()=>d.blaster('d1'),'Plus blaster':()=>d.blaster('plus'),'Anchor':d.sink,'Heal tile':d.heal,'Rising floor':d.rise,'1x2 tile':()=>d.bigDemo(1,2),
     '2x1 tile':()=>d.bigDemo(2,1),'2x2 tile':()=>d.bigDemo(2,2),'Stone':d.stone,'Two-way arrow':()=>d.arrow('v'),'One-way arrow':()=>d.arrow('u'),
     'Infinity tile':d.inf,'Stone maker':d.petrify,'Virus':d.virus,'Radioactive':d.rad,'Hardened virus':d.virus2,'Hardened radioactive':d.rad2,'Spin tile':d.turn}[n]?.()};
 function giftList(){
@@ -2123,7 +2166,7 @@ function awardTurn(broke,pts){
   achSave(a);
   {const t=new Date();if(t.getMinutes()===37&&t.getHours()%12===3)earn('m37')}
   {const all=[...new Set(G.flat())].filter(Boolean);
-  if(all.filter(g=>g.s==='row'||g.s==='col'||POWERS[g.s]).length>=5)earn('hoard');
+  if(all.filter(g=>isBlaster(g)||POWERS[g.s]).length>=5)earn('hoard');
   if(all.filter(germ).length>=10)earn('zero')}
   if(isDaily()&&left<=0&&broke>=10)earn('gasp');
   reach(moveChain,[[3,'c3'],[5,'c5'],[6,'c6'],[7,'c7'],[10,'c10'],[15,'c15']]);
@@ -2179,7 +2222,7 @@ function awardList(){
   }).join('');
 }
 // the collection keeps what helps you apart from what you have to deal with
-const BONUS_NAMES=['Line blaster','Bonus tile','Hourglass tile',...Object.values(POWERS).map(([n])=>n)];
+const BONUS_NAMES=['Line blaster','Diagonal blaster','Plus blaster','Bonus tile','Hourglass tile',...Object.values(POWERS).map(([n])=>n)];
 const isBonusEntry=e=>e===MYSTERY||BONUS_NAMES.includes(e[1]);
 const COLL_TABS=['Tiles','Bonuses','Gifts','Achievements'];
 function collection(tab='Tiles'){
@@ -2282,8 +2325,13 @@ function finish(){
   if(isDaily()){
     if(tainted){try{localStorage.removeItem(slot())}catch(e){}}
   }
-  if(isDaily()){keepBest(state());if(!tainted)lastLine=!prior?'First try today':v>prior?'New best today!':v===prior?'Tied your best today':'Your best today is still '+prior}
+  if(oldDare())lastLine='An earlier day\'s board';
+  else if(isDaily()){keepBest(state());if(!tainted)lastLine=!prior?'First try today':v>prior?'New best today!':v===prior?'Tied your best today':'Your best today is still '+prior}
   if(!tainted){const p={mode,style,score:v,stage:level,moves,tiles:cleared,hints,highest_combo:bestChain,...(day?{puzzle_date:day}:{})};track('Game Completed',p);track('Puzzle Completed',p)}
+  if(dare&&!tainted){
+    const won=v>dare.score;dareCount('finished',dare);if(won)dareCount('won',dare);
+    track('Challenge Completed',{mode,challenge_id:dare.id,target:dare.score,score:v,won});
+  }
   if(!tainted&&!isDaily())post(mode,v,level,dayKey(),run);
   if(!tainted&&isDaily()){const b=dailyBest(mode);if(b)post(mode,b.score,b.level,b.day)}
   awardEnd();
@@ -2292,7 +2340,12 @@ function finish(){
 }
 const shareText=()=>`Match-3 With a Twist\nGlint ${isDaily()?MODES[mode].name+' '+day:MODES[mode].name}: ${rank()}${unit(mode)||' points'}\nStage ${level} · ${cleared} tiles · ${hints} hint${hints===1?'':'s'}\n${WEB?'https://froobaloo.com/glint/':'https://claude.ai/artifact/QKPE8YqyyRdSA8VqEXKg6Y'}`;
 async function share(){
-  const text=shareText(),b=$('share');
+  let text=shareText();const b=$('share');
+  if(isDaily()&&WEB&&!tainted){
+    const d={mode,day,score:rank(),id:newId().replace(/[^a-z0-9]/gi,'').toLowerCase().slice(0,12).padEnd(8,'0')};
+    text=`Match-3 With a Twist\nI scored ${d.score} on the Glint ${MODES[mode].name}. Can you beat it?\n${DARE_URL}${mode}.${day}.${d.score}.${d.id}`;
+    dareCount('sent',d);track('Challenge Sent',{mode,challenge_id:d.id,target:d.score});
+  }
   track('Share Clicked',{mode,score:rank()});
   try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text);b.textContent='Copied';return}catch(e){}
@@ -2309,11 +2362,11 @@ function endScreen(back){
   const gapText=top=>{const d=Math.max(top,best)-best,you=best>rank()?'Your best today, '+best+',':'You';
     return d?you+(best>rank()?' is ':' are ')+d+' points behind today\'s top score':(best>rank()?'Your best today, '+best+', is':'You have')+' today\'s top score'};
   const v=rank(),short=Math.max(0,goal()-(score-base)),st=streakNow(),daily=isDaily();
-  show(`<h2>${MODES[mode].name}<br>${back?'today':mode==='endless'?'retired':'game over'}</h2><div class="score">${v}${unit(mode)}</div>
+  show(`<h2>${MODES[mode].name}<br>${back?'today':mode==='endless'?'retired':'game over'}</h2><div class="score">${v}${unit(mode)}</div>${dare?`<p class="dare">${v>dare.score?'You beat the challenge of '+dare.score+'!':v===dare.score?'You tied the challenge of '+dare.score:(dare.score-v)+' short of '+dare.score+'. Try again'}</p>`:''}
 ${back?`<p id="gap">${topScore(mode)===null?'':nums(gapText(topScore(mode)))}</p>`:`<p>${nums(lastLine)}</p><p class="near">You were <b>${short}</b> points from stage <b>${level+1}</b></p>`}
 <table><tr><td>Stage reached</td><td>${level}</td></tr><tr><td>Tiles broken</td><td>${cleared}</td></tr><tr><td>Biggest move</td><td>${bigMove} points</td></tr><tr><td>Highest combo</td><td>${bestChain>1?'+'+bestChain:'None'}</td></tr><tr><td>Countdowns stopped</td><td>${defused}</td></tr><tr><td>Fresh boards</td><td>${boards}</td></tr><tr><td>Hints</td><td>${hints}${spent?' (-'+spent+')':''}</td></tr>${st?`<tr><td>Day streak</td><td>${st}</td></tr>`:''}</table>
 ${!tainted&&!back?`<p id="inote"></p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"></div>`:''}
-<button${back?'':' class="main"'} id="share">Share result</button><button id="scores">High scores</button><div class="pair"><button${back?' class="main"':''} id="again">${back?'Try again':'Play again'}</button><button id="modes">Menu</button></div>`);
+<button${back?'':' class="main"'} id="share">${isDaily()&&WEB?'Challenge a friend':'Share result'}</button><button id="scores">High scores</button><div class="pair"><button${back?' class="main"':''} id="again">${back?'Try again':'Play again'}</button><button id="modes">Menu</button></div>`);
   if(back&&WEB){const m=mode;readTable(m).then(()=>{const e=$('gap');if(e&&mode===m)e.innerHTML=nums(gapText(topScore(m)))}).catch(()=>{})}
   leave=null;tap('share',()=>{leave?.();share()});
   tap('scores',()=>{
@@ -2348,7 +2401,7 @@ ${!tainted&&!back?`<p id="inote"></p><div class="initials"><input id="ini" maxle
   }
   if(!back&&!tainted)cheerBoard();
   if(!back)showAwards();
-  tap('again',leaving(()=>start(mode)));
+  tap('again',leaving(()=>start(mode,dare)));
 }
 // a starburst when the run just finished makes the top ten
 async function cheerBoard(){
@@ -2452,6 +2505,8 @@ const HELP={
 const GUIDE={
   'Power-ups':()=>[
     [{s:'row'},'Line blaster',0,'Match 4, or a T shape, to make one. Match it again to clear its row or column.'],
+    [{s:'d1'},'Diagonal blaster',DIAG_LEVEL,'Some matches of 4 make one. Match it again to clear its diagonal.'],
+    [{s:'plus'},'Plus blaster',PLUS_LEVEL,'Make a T shape. Match it again to clear its row and column.'],
     ...Object.entries(POWERS).map(([k,[n,d]])=>[{s:k,t:-1,hp:1},n,POWER_AT[k],d]),
     [{ev:'x2',hp:1,fuse:6},'Bonus tile',BONUS_LEVEL,'Match it in time: double points (6 moves) or triple (4 moves).']],
   'Tiles':()=>[
@@ -2569,6 +2624,11 @@ if(WEB)window.addEventListener('DOMContentLoaded',()=>{
   window.Froobaloo.showConsent?.();
 });
 announce();
+if(WEB){
+  const d=dareFrom(new URLSearchParams(location.search).get('c'));
+  // drop it from the address so a reload is just the game
+  if(d){history.replaceState(null,'',location.pathname);dareCard(d)}
+}
 // the live site picks up a new build by itself, and puts the player back where they were
 if(WEB){
   let next=0;
