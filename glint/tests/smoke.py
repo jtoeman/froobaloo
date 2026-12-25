@@ -36,7 +36,7 @@ try:
                 n=pg.evaluate("""([lvl,ev])=>{start('endless');level=lvl;const g=plain()[20][0];g.ev=ev;g.fuse=1;g.hp=hard(g)?2:1;return infect(g)}""",[level,ev])
                 check(n==want,f'level {level} {ev} infects {n}')
         pg.evaluate("start('daily')");pg.wait_for_timeout(300)
-        pg.evaluate("(async()=>{left=1;const v=findMove();await move(...v)})()");pg.wait_for_timeout(1500)
+        pg.evaluate("(async()=>{G.flat().forEach(g=>{if(g.ev==='time'){g.ev=null;g.el.innerHTML=art(g)}});left=1;const v=findMove();await move(...v)})()");pg.wait_for_timeout(1500)
         check('game over' in pg.inner_text('#card').lower() and 'play again' in pg.inner_text('#card').lower(),'after a daily: game over')
         pg.evaluate("menu()");pg.click('#go_daily');pg.wait_for_timeout(300)
         t=pg.inner_text('#card').lower()

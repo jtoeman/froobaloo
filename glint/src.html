@@ -53,6 +53,8 @@ h1{margin:0 0 6px;font-size:22px;letter-spacing:6px;text-align:center}
 .g svg{width:100%;height:100%;display:block}
 .g.sel svg{scale:.82;outline:3px solid #fff;border-radius:8px}
 .g.hit{scale:.8}
+.g.arrive{z-index:4}.g.arrive>svg{animation:arrive .7s ease-out;overflow:visible}
+@keyframes arrive{0%{transform:scale(1.7) rotate(-14deg);filter:brightness(2) drop-shadow(0 0 10px #fff)}45%{transform:scale(.85) rotate(8deg)}70%{transform:scale(1.18) rotate(-4deg);filter:brightness(1.3) drop-shadow(0 0 7px #fff)}100%{transform:none;filter:none}}
 .g.flipout{z-index:4}.g.flipout>svg{animation:flipout .14s ease-in forwards}
 .g.flipin{z-index:4}.g.flipin>svg{animation:flipin .4s ease-out;overflow:visible}
 @keyframes flipout{to{transform:scale(0,1.15);filter:brightness(1.8)}}
@@ -224,6 +226,11 @@ header .stat,header .stat b,#leftbox,#leftbox b,#barrow,#barrow span,#card butto
 #burst.long{width:340px;height:340px;margin:-170px 0 0 -170px}#burst.long::before{clip-path:polygon(50.0% 0.0%,57.6% 11.7%,69.1% 3.8%,71.7% 17.6%,85.4% 14.6%,82.4% 28.3%,96.2% 30.9%,88.3% 42.4%,100.0% 50.0%,88.3% 57.6%,96.2% 69.1%,82.4% 71.7%,85.4% 85.4%,71.7% 82.4%,69.1% 96.2%,57.6% 88.3%,50.0% 100.0%,42.4% 88.3%,30.9% 96.2%,28.3% 82.4%,14.6% 85.4%,17.6% 71.7%,3.8% 69.1%,11.7% 57.6%,0.0% 50.0%,11.7% 42.4%,3.8% 30.9%,17.6% 28.3%,14.6% 14.6%,28.3% 17.6%,30.9% 3.8%,42.4% 11.7%)}
 #burst.long span{max-width:230px;font-size:15px;line-height:1.7}
 #burst.word span{max-width:none;white-space:nowrap;font-size:19px}
+#burst.t1{width:170px;height:170px;margin:-85px 0 0 -85px}#burst.t1::before{background:#35d0ff}#burst.t1 span{font-size:14px}
+#burst.t2{width:210px;height:210px;margin:-105px 0 0 -105px}#burst.t2::before{background:#4dff91}#burst.t2 span{font-size:17px}
+#burst.t4{width:310px;height:310px;margin:-155px 0 0 -155px}#burst.t4::before{background:#ff8fd0}#burst.t4 span{font-size:24px}
+#burst.t5{width:360px;height:360px;margin:-180px 0 0 -180px}#burst.t5::before{animation:rainbow .6s linear infinite}#burst.t5 span{font-size:25px}
+@keyframes rainbow{to{filter:hue-rotate(360deg)}}
 .float{font:700 21px 'Chakra Petch',system-ui,sans-serif}
 #card .sub.unlock{font:400 13px/1.8 var(--arc);color:#fff}
 .combo{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;display:grid;place-items:center;z-index:4;pointer-events:none;animation:combo .9s ease-out forwards}
@@ -294,7 +301,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=104,START=5;
+const BUILD=105,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -744,24 +751,26 @@ function placeBurst(){
 }
 // one at a time, so a later one waits its turn; "now" takes the screen at once
 let burstQueue=[];
-function burst(text,ms=1300,now){
+function burst(text,ms=1300,now,size){
   if(now){burstQueue=[];$('burst')?.remove();clearTimeout(burstTimer)}
-  else if($('burst')){burstQueue.push([text,ms]);return}
-  const d=document.createElement('div');d.id='burst';if(text.length>20)d.className='long';else if(text.length>5&&!text.includes('<'))d.className='word';d.setAttribute('role','status');d.innerHTML='<span>'+text+'</span>';d.style.animationDuration=ms+'ms';
+  else if($('burst')){burstQueue.push([text,ms,false,size]);return}
+  const d=document.createElement('div');d.id='burst';if(text.length>20)d.className='long';else if(text.length>5&&!text.includes('<'))d.className='word';if(size)d.classList.add(size);d.setAttribute('role','status');d.innerHTML='<span>'+text+'</span>';d.style.animationDuration=ms+'ms';
   document.body.appendChild(d);placeBurst();burstTimer=setTimeout(()=>{d.remove();if(burstQueue.length)burst(...burstQueue.shift())},ms);sfx('win');
 }
-// bigger moves draw from the louder list; each word comes round once before any repeats
-const PRAISE=[['NICE!','SWEET!','RAD!','BOOM!','HUGE!','SLICK!','YES!'],['WOW!','AWESOME!','EPIC!','OMG!','UNREAL!','INSANE!','LEGENDARY!']];
-const bags=[[],[]];
+// five sizes of praise, each with its own words; a word comes round once before any repeats
+const PRAISE=[['NICE!','SWEET!','YES!','SLICK!'],['RAD!','BOOM!','COOL!','GREAT!'],['WOW!','HUGE!','AWESOME!'],['EPIC!','OMG!','INSANE!','UNREAL!'],['LEGENDARY!','GODLIKE!','GLINTASTIC!']];
+const bags=PRAISE.map(()=>[]);
 function praise(t){
   if(!bags[t].length)bags[t]=[...PRAISE[t]].sort(()=>Math.random()-.5);
   return bags[t].pop();
 }
-// occasional praise: a new high score always, big moves at most once every few moves
+// a move's size is the better of its points and its longest run of cascades; -1 is nothing to shout about
+const TIER_POINTS=[150,300,500,800,1300],praiseTier=(pts,chain)=>Math.max(TIER_POINTS.filter(x=>pts>=x).length-1,Math.min(chain-2,4));
+// a new high score always; the two biggest always; the rest at most once every few moves
 function cheer(broken,pts,chain,wasBest){
   if(!beaten&&mode!=='survival'&&!tainted&&wasBest&&score>wasBest){beaten=true;cheered=moves;burst('NEW<br>HIGH!');return}
-  const tier=broken>=14||pts>=400?1:broken>=9||pts>=220?0:-1;
-  if(tier>=0&&moves-cheered>=3){cheered=moves;burst(praise(tier))}
+  const tier=praiseTier(pts,chain);
+  if(tier>=3||tier>=0&&moves-cheered>=3){cheered=moves;burst(praise(tier),[1000,1150,1300,1600,2000][tier],false,'t'+(tier+1))}
 }
 // game styles. "limit" is the starting moves, life or seconds
 const MODES={
@@ -814,11 +823,21 @@ function hud(){
   $('fill').style.width=Math.max(0,Math.min(100,daily?left/full*100:(score-base)/goal()*100))+'%';
   $('fill').style.background=daily&&cell?`repeating-linear-gradient(90deg,#4dff91 0 ${cell-2}px,transparent ${cell-2}px ${cell}px)`:'';
   if(timed)clockBar();
-  nextUnlock();
+  nextUnlock();arrivals();
   const all=G.flat().filter(Boolean),avg=all.reduce((n,g)=>n+g.hp,0)/(all.length||1);
   if(debug())$('stats').textContent=`b${BUILD} · tier ${tier} · avg ${avg.toFixed(1)} · moves ${moves}
 cleared/move ${(cleared/(moves||1)).toFixed(1)} · goal ${score-base}/${goal()}
 events stopped ${defused} · fired ${fired}`;
+}
+// waits a moment so a card opening on top gets there first; the entrance then plays when it closes
+function arrivals(){
+  setTimeout(()=>{
+    if(!screen.hidden||!G||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+    G.forEach(row=>row.forEach(g=>{
+      if(!g||!g.ev||!g.el||g.arrived===g.ev)return;
+      g.arrived=g.ev;g.el.classList.add('arrive');setTimeout(()=>g.el.classList.remove('arrive'),750);
+    }));
+  },60);
 }
 function nextUnlock(){
   const box=$('nextico');
@@ -970,6 +989,14 @@ async function settle(chain,moved=[]){
     let ones=0;
     for(const {cells} of found)if(cells.every(([r,c])=>!G[r][c].s&&!G[r][c].inf&&G[r][c].hp===1))ones+=(50+25*(cells.length-3))*chain;
     if(ones){score+=ones;say('All ones bonus','+'+ones,'big',color)}
+    // three or more tiles showing the same number, as in cards. Ones have their own bonus above
+    for(const {cells} of found){
+      const count={};
+      new Set(cells.map(([r,c])=>G[r][c])).forEach(g=>{if(!g.s&&!g.inf&&!g.sink&&!isBonus(g)&&g.hp>1)count[g.hp]=(count[g.hp]||0)+1});
+      for(const [n,k] of Object.entries(count))if(k>2){
+        const kind=10*n*k*chain;score+=kind;say(['Three','Four','Five','Six','Seven','Eight'][Math.min(k,8)-3]+' '+n+'s bonus','+'+kind,'big',color);
+      }
+    }
     for(const {cells} of found)if(cells.length>3){
       const extra=[50,150,300,500,800][Math.min(cells.length,8)-4]*chain;
       score+=extra;say(cells.length+' in a row bonus','+'+extra,'big',color);
@@ -1557,6 +1584,7 @@ const toggleAll=()=>{
 };
 $('snd').onclick=toggleAll;
 const screen=$('screen'),card=$('card');
+screen.addEventListener?.('click',arrivals);
 let leave=null;
 // larger text settings must never push a button off the screen: shrink labels, then the board
 let fitting=0;
@@ -1888,7 +1916,7 @@ function keepBest(d){
 }
 const HELP={
   Basics:[['Match 3','All lose hits until the weakest breaks'],['Match 4','Same, plus a blaster'],['Match 5 or an L','Same, plus a random power-up'],['Each hit removed','10 points'],['Second color','The next hit turns it that color'],['Hints','25, 50, 75, 100...']],
-  Scoring:[['4+ in a row or a T','50 to 800 extra'],['Line of all 1s','50 points or more'],['Break 5+ at once','Big bonus'],['Chain reaction','Points \u00d72, \u00d73\u2026'],['Unused power-ups','+100 each level'],['Infinity to bottom','200 points'],['Combos','Cascades on back to back moves, up to \u00d73'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
+  Scoring:[['4+ in a row or a T','50 to 800 extra'],['Line of all 1s','50 points or more'],['3+ of one number','10 \u00d7 the number, per tile'],['Break 5+ at once','Big bonus'],['Chain reaction','Points \u00d72, \u00d73\u2026'],['Unused power-ups','+100 each level'],['Infinity to bottom','200 points'],['Combos','Cascades on back to back moves, up to \u00d73'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
   Modes:[['Daily Challenge','Best try counts'],['Top scores','Enter 3 initials'],['Endless Play','Most points'],['Survival Mode','Most moves before you are stuck'],['Countdown','Most points in 90s']]};
 // [picture, name, the level it arrives, what it does]
 const GUIDE={
