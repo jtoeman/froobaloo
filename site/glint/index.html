@@ -325,7 +325,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=114,START=5;
+const BUILD=115,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -767,9 +767,9 @@ let cheered=-9,beaten=false,burstTimer;
 // over a level card with something to read, the burst sits below the words, smaller if need be
 // a bonus gets its line in the log and a small arcade box where it happened
 let spot=[50,40];
-function popBox(text,colors,ms=900){
+function popBox(text,colors,ms=900,top=false){
   if(!reactions||!board.getBoundingClientRect)return;
-  const r=board.getBoundingClientRect(),up=document.querySelectorAll?.('.bbox').length||0,d=document.createElement('div');
+  const r=board.getBoundingClientRect(),up=document.querySelectorAll?.(top?'.bbox.top':'.bbox:not(.top)').length||0,d=document.createElement('div');
   d.className='bbox';d.textContent=text;
   if(colors){const [ink,fill,edge]=colors;Object.assign(d.style,{color:ink,background:fill,borderColor:edge,boxShadow:'4px 4px 0 #14062a, 0 0 18px '+edge})}
   // a long name sits in the middle so it stays on screen
@@ -777,6 +777,9 @@ function popBox(text,colors,ms=900){
   d.style.left=r.left+r.width*(long?50:Math.max(14,Math.min(86,spot[0])))/100+'px';
   d.style.top=r.top+r.height*(long?30:Math.max(10,Math.min(90,spot[1])))/100-up*38+'px';
   d.style.animationDelay=up*90+'ms';d.style.animationDuration=ms+'ms';
+  // over the score, stacking downward, clear of the board
+  const head=top&&document.querySelector?.('header')?.getBoundingClientRect?.();
+  if(head){d.classList.add('top');d.style.left=head.left+head.width/2+'px';d.style.top=Math.max(22,head.top+24)+up*40+'px'}
   document.body?.appendChild(d);setTimeout(()=>d.remove(),ms+up*90);
 }
 function cheerUp(text,pts,cls,color){say(text,pts,cls,color);popBox(pts)}
@@ -1988,7 +1991,15 @@ const ACH=[
   ['s1m',4,'1,000,000 in one game'],['t50k',4,'50,000-point turn'],['daily15k',4,'Score 15,000 in a Daily'],['timed200k',4,'Score 200,000 in Countdown'],['surv3700',4,'Survive 3,700 moves'],
   ['l100',4,'Reach level 100'],['b370k',4,'Break 370,000 tiles total','tiles',370000],['king37',4,'Hold #1 in the Daily 37 days running','king',37],['pure',4,'100,000 with no hints or power-ups']];
 // pw: a power-up went off this run. newAwards: what this run has earned, for the end screen
-let pw=false,newAwards=[],awardBurst=0;
+let pw=false,newAwards=[];
+// which collection tabs hold something not looked at yet
+const tabCount=t=>t==='Gifts'?Object.keys(myGifts()).length:entries().filter(e=>e[2]<=furthest()&&isBonusEntry(e)===(t==='Bonuses')).length;
+const tabNew=t=>{const a=achData();return t==='Achievements'?!!a.unseen:tabCount(t)>(a.seen?.[t]??Infinity)};
+function markSeen(t){
+  const a=achData();
+  if(t==='Achievements')a.unseen=0;else a.seen={...a.seen,[t]:tabCount(t)};
+  achSave(a);
+}
 const achData=()=>{const a=read('glintAch')||{};a.done=a.done||{};a.modes=a.modes||[];return a};
 const achSave=a=>{try{localStorage.glintAch=JSON.stringify(a)}catch(e){}};
 const achCount=(a,k)=>k==='days'?a.days?.n||0:k==='modes'?a.modes.length:k==='tiles'?a.tiles||0:k==='king'?a.king?.n||0:Object.keys(myGifts()).length;
@@ -2002,9 +2013,7 @@ function earn(id,quiet){
   newAwards.push(x[2]);
   say('Achievement: '+x[2],'\u2605','big','#ffe14d');
   // the end screen lists them, so nothing pops over it
-  if(!over)popBox(x[2].toUpperCase(),['#1b0833','#ffe14d','#ff2e9a'],2400);
-  // one starburst however many land together
-  if(Date.now()-awardBurst>3000){awardBurst=Date.now();burst('AWARD!')}
+  if(!over){popBox(x[2].toUpperCase(),['#1b0833','#ffe14d','#ff2e9a'],2600,true);sfx('win')}
   track('Achievement Unlocked',{achievement:id,tier:ACH_TIERS[x[1]]});
   showAwards();
 }
@@ -2066,13 +2075,14 @@ async function awardBoard(m,v,rows){
 }
 // levels and gifts earned before this existed
 function awardPast(){
+  // what was already found before the stars existed is not new
+  {const a=achData();if(!a.seen){a.seen={};for(const t of ['Tiles','Bonuses','Gifts'])a.seen[t]=tabCount(t);achSave(a)}}
   const f=furthest(),gifts=Object.keys(myGifts()).length;
   for(const [n,id] of [[15,'l15'],[37,'l37'],[100,'l100']])if(f>=n)earn(id,true);
   for(const [n,id] of [[10,'g10'],[49,'g49']])if(gifts>=n)earn(id,true);
 }
 function awardList(){
   const a=achData(),got=ACH.filter(x=>a.done[x[0]]).length;
-  if(a.unseen){a.unseen=0;achSave(a)}
   return `<p>${got} of ${ACH.length} achievements earned.</p>`+ACH_TIERS.map((t,i)=>{
     const list=ACH.filter(x=>x[1]===i);
     return `<h3 class="tier">${t} <small>${list.filter(x=>a.done[x[0]]).length}/${list.length}</small></h3>`+list.map(([id,,n,k,goal])=>{
@@ -2086,7 +2096,8 @@ const BONUS_NAMES=['Line blaster','Bonus tile','Hourglass tile',...Object.values
 const isBonusEntry=e=>e===MYSTERY||BONUS_NAMES.includes(e[1]);
 const COLL_TABS=['Tiles','Bonuses','Gifts','Achievements'];
 function collection(tab='Tiles'){
-  const tabs=`<div id="tabs" class="quad">${COLL_TABS.map(k=>`<button id="ctab_${k}" class="${k===tab?'on':''}">${k}</button>`).join('')}</div>`;
+  markSeen(tab);
+  const tabs=`<div id="tabs" class="quad">${COLL_TABS.map(k=>`<button id="ctab_${k}" class="${k===tab?'on':''}">${k}${tabNew(k)?' \u2605':''}</button>`).join('')}</div>`;
   const wire=()=>{screen.classList.add('help');screen.scrollTop=0;tap('cback',menu);COLL_TABS.forEach(k=>tap('ctab_'+k,()=>collection(k)))};
   if(tab==='Achievements'){show(tabs+awardList()+'<button class="main" id="cback">Back</button>');wire();return}
   if(tab==='Gifts'){show(tabs+giftList()+'<button class="main" id="cback">Back</button>');wire();return}
@@ -2157,7 +2168,7 @@ function menu(){
       ?`<button class="mode${r.moves?' live':''}" id="resume">${r.moves?'Resume ':''}${m.name}</button>`
       :`<button class="mode${fresher?' first':''}" id="go_${k}">${m.name}</button>`).join('');
   show('<h2>Glint</h2>'+(fresher?modes+daybox:daybox+modes)+
-    `<div id="mbar">${WEB?'<a id="hubback" href="/" aria-label="froobaloo.com"><img src="/favicon.svg" alt=""></a>':''}<button id="high">High scores</button><button id="coll">Collection${achData().unseen?' \u2605':''}</button><button id="msnd" aria-label="Sound"></button><button id="mgear" aria-label="Settings">${$('gear').innerHTML}</button></div>`);
+    `<div id="mbar">${WEB?'<a id="hubback" href="/" aria-label="froobaloo.com"><img src="/favicon.svg" alt=""></a>':''}<button id="high">High scores</button><button id="coll">Collection${COLL_TABS.some(tabNew)?' \u2605':''}</button><button id="msnd" aria-label="Sound"></button><button id="mgear" aria-label="Settings">${$('gear').innerHTML}</button></div>`);
   soundIcon();tap('msnd',toggleAll);
   tap('mgear',()=>settings(menu));
   screen.classList.add('menu');
