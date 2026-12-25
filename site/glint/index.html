@@ -318,7 +318,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=110,START=5;
+const BUILD=111,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -454,7 +454,8 @@ function pieces(g,lost){
   });
   return out+(lines?`<path d="${lines}" stroke="${INK}" stroke-width="1.8" fill="none"/>`:'');
 }
-// Analytics: web build only, and nothing is sent or stored until the player taps Allow.
+// Analytics: web build only, and nothing is sent or stored until the player taps Allow
+// (the one exception is the anonymous tally of games started, see tally).
 // Same project and HTTP API as the other Froobaloo games, split by the game property.
 const AMP_KEY='6ae928be8b28b6eb768a79b0fdf1fb3f';
 const allowed=()=>WEB&&window.Froobaloo?.consent?.get()==='yes';
@@ -1903,7 +1904,7 @@ function start(m){
   if(!isDaily(m)&&(k==='endless'||k==='survival')&&!old.over&&!old.tainted&&v){const id=old.run;post(k,v,old.level,undefined,id,myName||anon())}
   reset(m);day=isDaily(m)?dayKey():'';rs=seedOf(m==='pro'?day+'pro':day);
   leave?.();leave=null;endCoach();fresh();draw();clearLog();if(clocked())dropTime();
-  screen.hidden=true;hud();save();played(false);
+  screen.hidden=true;hud();save();played(false);tally();
   if(!taught)startCoach();else{say('Good luck!');setQuest()}
   try{localStorage.glintSince=localStorage.glintSince||dayKey()}catch(e){}
   if(clocked()&&!localStorage.glintHourglass){say('Match the hourglass in time: +'+TIME_BONUS+' '+timeUnit()+', or -'+TIME_BONUS,'','big');try{localStorage.glintHourglass='1'}catch(e){}}
@@ -2161,6 +2162,8 @@ function stash(){
 }
 addEventListener('pagehide',stash);
 document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='hidden')stash()});
+// a bare count of games started, for everyone: the mode and nothing else (the server adds the date)
+function tally(){rpc('glint_count',{p_mode:mode}).catch(()=>{})}
 async function post(m,score,stage,d,id,as){
   if(!(score>0))return false;
   try{await rpc('glint_submit',{p_device:scoreId(),p_mode:m,p_day:d||dayKey(),p_name:as||myName||'AAA',p_score:score,p_stage:stage||1,...(RUN_ROWS?{p_run:id||NO_RUN}:{})});table(m).at=0;return true}catch(e){return false}
