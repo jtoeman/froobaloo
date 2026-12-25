@@ -304,7 +304,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=103,START=5;
+const BUILD=104,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -1716,15 +1716,15 @@ function collection(){
 }
 // everyone's top ten, straight from the database
 let asked=0;
-async function highScores(m='daily'){
+async function highScores(m='daily',back=null){
   track('Screen Viewed',{screen:'high_scores',mode:m});
   const live=read('glint'),me=++asked;
   show('<h2>High scores</h2><div id="tabs">'+Object.entries(MODES).map(([k])=>`<button data-m="${k}"${k===m?' class="on"':''} style="flex:1;width:auto">${{daily:'Basic',pro:'Pro',endless:'Endless',survival:'Survive',timed:'Timed'}[k]}</button>`).join('')+'</div>'+
     `<p id="lstat"></p><table id="ltable" style="min-height:330px"></table>`+`<div class="duo" id="hrow">${playButton(m)}<button id="hback">Back</button></div>`);
   tap('hplay',()=>playMode(m));
   screen.classList.add('help');
-  card.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>highScores(b.dataset.m));
-  tap('hback',menu);
+  card.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>highScores(b.dataset.m,back));
+  tap('hback',back||menu);
   const note=text=>{if(me===asked&&$('ltable'))$('lstat').textContent=text};
   if(!WEB){note('High scores are on froobaloo.com/glint');return}
   note('Loading...');
@@ -1822,9 +1822,13 @@ function endScreen(back){
 ${back?`<p id="gap">${topScore(mode)===null?'':nums(gapText(topScore(mode)))}</p>`:`<p>${nums(lastLine)}</p><p class="near">You were <b>${short}</b> points from stage <b>${level+1}</b></p>`}
 <table><tr><td>Stage reached</td><td>${level}</td></tr><tr><td>Tiles broken</td><td>${cleared}</td></tr><tr><td>Biggest move</td><td>${bigMove} points</td></tr><tr><td>Highest combo</td><td>${bestChain>1?'+'+bestChain:'None'}</td></tr><tr><td>Countdowns stopped</td><td>${defused}</td></tr><tr><td>Fresh boards</td><td>${boards}</td></tr><tr><td>Hints</td><td>${hints}${spent?' (-'+spent+')':''}</td></tr>${daily&&st?`<tr><td>Daily streak</td><td>${st}</td></tr>`:''}</table>
 ${!tainted&&!back?`<p id="inote"></p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"></div>`:''}
-<button${back?'':' class="main"'} id="share">Share result</button><div class="pair"><button${back?' class="main"':''} id="again">${back?'Try again':'Play again'}</button><button id="modes">Menu</button></div>`);
+<button${back?'':' class="main"'} id="share">Share result</button><button id="scores">High scores</button><div class="pair"><button${back?' class="main"':''} id="again">${back?'Try again':'Play again'}</button><button id="modes">Menu</button></div>`);
   if(back&&WEB){const m=mode;readTable(m).then(()=>{const e=$('gap');if(e&&mode===m)e.innerHTML=nums(gapText(topScore(m)))}).catch(()=>{})}
   leave=null;tap('share',()=>{leave?.();share()});
+  tap('scores',()=>{
+    const kept=[...card.childNodes],post=leave,m=mode;
+    highScores(m,()=>{asked++;screen.classList.remove('help');card.replaceChildren(...kept);leave=post;screen.scrollTop=0;refit()});
+  });
   // leaving with the initials still AAA gets one check first
   const leaving=go=>()=>{
     const f=$('ini');
