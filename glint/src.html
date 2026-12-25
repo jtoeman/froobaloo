@@ -308,7 +308,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=109,START=5;
+const BUILD=110,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -1890,7 +1890,7 @@ function start(m){
   // an unfinished endless run still counts when you start something else
   const old=read('glint');
   const k=old&&old.mode,v=k==='survival'?old.moves:old&&old.score;
-  if(!isDaily(m)&&(k==='endless'||k==='survival')&&!old.over&&!old.tainted&&v){const id=old.run;post(k,v,old.level,undefined,id)}
+  if(!isDaily(m)&&(k==='endless'||k==='survival')&&!old.over&&!old.tainted&&v){const id=old.run;post(k,v,old.level,undefined,id,myName||anon())}
   reset(m);day=isDaily(m)?dayKey():'';rs=seedOf(m==='pro'?day+'pro':day);
   leave?.();leave=null;endCoach();fresh();draw();clearLog();if(clocked())dropTime();
   screen.hidden=true;hud();save();played(false);
@@ -1988,7 +1988,7 @@ async function highScores(m='daily',back=null){
   try{
     // send what this device is still holding, so a run in progress counts
     if(isDaily(m)){const b=dailyBest(m);if(b)await post(m,b.score,b.level,b.day)}
-    else if(live&&live.mode===m&&!live.tainted)await post(m,m==='survival'?live.moves:live.score,live.level,undefined,live.run);
+    else if(live&&live.mode===m&&!live.tainted)await post(m,m==='survival'?live.moves:live.score,live.level,undefined,live.run,myName||anon());
     const rows=await readTable(m),list=$('ltable');
     if(me!==asked||!list)return;
     rows.forEach((x,i)=>{const tr=list.insertRow();if(x.me)tr.className='me';[`${i+1}. ${clean(x.name)||'???'}`,`${Number(x.score)||0}${unit(m)}`].forEach(t=>tr.insertCell().textContent=t)});
@@ -2137,9 +2137,23 @@ async function rpc(fn,body){
   if(!r.ok)throw new Error(r.status);
   return r.status===204?null:r.json();
 }
-async function post(m,score,stage,d,id){
+// a run left unfinished still makes the list, under three letters in a row if they never gave initials
+function anon(){
+  let a='';try{a=localStorage.glintAnon||''}catch(e){}
+  if(!a){const i=65+(Math.random()*24|0);a=String.fromCharCode(i,i+1,i+2);try{localStorage.glintAnon=a}catch(e){}}
+  return a;
+}
+function stash(){
+  if(!WEB||over||tainted||!moves||!run||run===NO_RUN)return;
+  const v=mode==='survival'?moves:score;
+  if(isDaily()){const b=dailyBest(mode);if(b&&b.score>=v)return}
+  post(mode,v,level,day||undefined,run,myName||anon());
+}
+addEventListener('pagehide',stash);
+document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='hidden')stash()});
+async function post(m,score,stage,d,id,as){
   if(!(score>0))return false;
-  try{await rpc('glint_submit',{p_device:scoreId(),p_mode:m,p_day:d||dayKey(),p_name:myName||'AAA',p_score:score,p_stage:stage||1,...(RUN_ROWS?{p_run:id||NO_RUN}:{})});table(m).at=0;return true}catch(e){return false}
+  try{await rpc('glint_submit',{p_device:scoreId(),p_mode:m,p_day:d||dayKey(),p_name:as||myName||'AAA',p_score:score,p_stage:stage||1,...(RUN_ROWS?{p_run:id||NO_RUN}:{})});table(m).at=0;return true}catch(e){return false}
 }
 var NO_RUN='00000000-0000-0000-0000-000000000000';
 // the score table holds one row per run; dailies still keep one per player
