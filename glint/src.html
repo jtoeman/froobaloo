@@ -294,7 +294,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=102,START=5;
+const BUILD=103,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -376,7 +376,8 @@ function dropShifter(){
   const open=plain();if(!open.length)return;const g=open[R()*open.length|0][0];
   g.hp=2;g.shift=true;g.at=1;g.next=nextColor(g.t);g.el.innerHTML=art(g);
 }
-// Countdown only: an hourglass that adds seconds, from level 1
+// an hourglass, from level 1: seconds in Countdown, moves in the Daily Challenge
+const clocked=()=>mode==='timed'||isDaily(),timeUnit=()=>mode==='timed'?'seconds':'moves',timeBurst=sign=>sign+TIME_BONUS+(mode==='timed'?'SEC':' MOVES');
 const makeTime=g=>{g.shift=false;g.arrow=null;g.ev='time';g.fuse=6;g.hp=1};
 function dropTime(){const open=plain();if(!open.length)return;const g=open[R()*open.length|0][0];makeTime(g);if(g.el)g.el.innerHTML=art(g)}
 function dropBonus(){const open=plain();if(!open.length)return;const g=open[R()*open.length|0][0];makeBonus(g);g.el.innerHTML=art(g)}
@@ -807,10 +808,10 @@ function hud(){
   $('leftbox').style.display=mode==='endless'||mode==='survival'||mode==='timed'||isDaily()?'none':'';
   $('leftname').textContent=MODES[mode].label;$('left').textContent=Math.max(0,Math.ceil(left));
   // the daily bar is its moves, one block each; elsewhere it fills toward the next level
-  const daily=isDaily(),cell=($('bar').clientWidth||0)/MODES.daily.limit;
+  const daily=isDaily(),full=Math.max(MODES.daily.limit,left),cell=($('bar').clientWidth||0)/full;
   const timed=mode==='timed';
   $('barname').textContent=daily?'MOVES':timed?'TIME':'NEXT';
-  $('fill').style.width=Math.max(0,Math.min(100,daily?left/MODES[mode].limit*100:(score-base)/goal()*100))+'%';
+  $('fill').style.width=Math.max(0,Math.min(100,daily?left/full*100:(score-base)/goal()*100))+'%';
   $('fill').style.background=daily&&cell?`repeating-linear-gradient(90deg,#4dff91 0 ${cell-2}px,transparent ${cell-2}px ${cell}px)`:'';
   if(timed)clockBar();
   nextUnlock();
@@ -878,7 +879,7 @@ async function clear(hits,chain){
     turning.forEach(g=>{g.el.innerHTML=art(g);g.el.classList.replace('flipout','flipin');setTimeout(()=>g.el.classList.remove('flipin'),420)});
   }
   const secs=TIME_BONUS*gone.filter(g=>g.ev==='time').length;
-  if(secs){left+=secs;say('Time bonus','+'+secs+' seconds','big');burst('+'+secs+'SEC')}
+  if(secs){left+=secs;say('Hourglass bonus','+'+secs+' '+timeUnit(),'big');burst(timeBurst('+'))}
   gone.forEach(g=>{if(g.ev&&!isBonus(g)&&!g.sick)defused++;g.el.remove();cleared+=size(g);G.forEach(row=>row.forEach((x,c)=>{if(x===g)row[c]=null}))});
   refill();
   hud();await wait(210);
@@ -1368,7 +1369,7 @@ async function tickEvents(notes){
     // a germ spreads once, then its own tile is normal again
     if(germ(g)){const what=isRad(g)?'Radiation':'Virus',n=infect(g);if(n){fired++;notes.push([what+' spread to '+n+(n>1?' tiles':' tile'),''])}continue}
     const kind=g.ev;g.ev=null;g.el.innerHTML=art(g);
-    if(kind==='time'){left-=TIME_BONUS;notes.push(['Hourglass ran out','-'+TIME_BONUS+' seconds']);burst('-'+TIME_BONUS+'SEC');continue}
+    if(kind==='time'){left-=TIME_BONUS;notes.push(['Hourglass ran out','-'+TIME_BONUS+' '+timeUnit()]);burst(timeBurst('-'));continue}
     if(kind==='x2'||kind==='x3'){notes.push(['Bonus tile expired','']);continue}
     fired++;
     if(kind==='heal'){heal(g);notes.push(['Heal went off: nearby tiles +1',''])}else if(kind==='petrify'){const n=petrify(g);notes.push([n+(n===1?' tile':' tiles')+' turned to stone',''])}else if(kind==='spin')spins++;else rises++;
@@ -1443,7 +1444,7 @@ async function after(before,startScore){
     score+=bonus;say('Combo \u00d7'+mult,'+'+bonus,'big');
   }
   if(lv()>=BONUS_LEVEL&&moves>=2&&!G.flat().some(isTimes)&&R()<.25)dropBonus();
-  if(mode==='timed'&&moves>=2&&!G.flat().some(g=>g.ev==='time')&&R()<.25)dropTime();
+  if(clocked()&&moves>=2&&!G.flat().some(g=>g.ev==='time')&&R()<.25)dropTime();
   notes.forEach(([t,p])=>say(t,p,'bad'));
   const stopped=defused-was.defused,rose=notes.filter(x=>x[0].startsWith('Floor')).length,healed=notes.filter(x=>x[0].startsWith('Heal')).length;
   const gain=stopped*({daily:1,pro:1,timed:5}[mode]||0);
@@ -1455,7 +1456,7 @@ async function after(before,startScore){
   bigMove=Math.max(bigMove,score-startScore);strip.push(n);cheer(n,score-startScore,moveChain,topScore(mode));
   const oldTier=score-base>=goal()?levelUp():null;
   const blocked=!findMove(),done=blocked&&mode==='survival';
-  if(blocked&&!done){say('No moves left. Fresh board');burst("No moves left, here's a fresh board!",2200,true);await wait(1500);boards++;fresh();draw();if(mode==='timed')dropTime()}
+  if(blocked&&!done){say('No moves left. Fresh board');burst("No moves left, here's a fresh board!",2200,true);await wait(1500);boards++;fresh();draw();if(clocked())dropTime()}
   hud();save();
   if(done){say('No moves left','','bad');await wait(900);finish()}
   else if(mode!=='endless'&&mode!=='survival'&&left<=0)finish();
@@ -1636,10 +1637,10 @@ function start(m){
   const k=old&&old.mode,v=k==='survival'?old.moves:old&&old.score;
   if(!isDaily(m)&&(k==='endless'||k==='survival')&&!old.over&&!old.tainted&&v){const id=old.run;post(k,v,old.level,undefined,id)}
   reset(m);day=isDaily(m)?dayKey():'';rs=seedOf(m==='pro'?day+'pro':day);
-  leave?.();leave=null;endCoach();fresh();draw();clearLog();if(m==='timed')dropTime();
+  leave?.();leave=null;endCoach();fresh();draw();clearLog();if(clocked())dropTime();
   screen.hidden=true;hud();save();played(false);
   if(!taught)startCoach();else say('Good luck!');
-  if(m==='timed'&&!localStorage.glintHourglass){say('Match the hourglass in time: +'+TIME_BONUS+' seconds, or -'+TIME_BONUS,'','big');try{localStorage.glintHourglass='1'}catch(e){}}
+  if(clocked()&&!localStorage.glintHourglass){say('Match the hourglass in time: +'+TIME_BONUS+' '+timeUnit()+', or -'+TIME_BONUS,'','big');try{localStorage.glintHourglass='1'}catch(e){}}
 }
 function loadState(s){
   reset(MODES[s.mode]?s.mode:'endless');
@@ -1892,7 +1893,7 @@ const GUIDE={
     ...Object.entries(POWERS).map(([k,[n,d]])=>[{s:k,t:-1,hp:1},n,POWER_AT[k],d]),
     [{ev:'x2',hp:1,fuse:6},'Bonus tile',BONUS_LEVEL,'Match it in time: double points (6 moves) or triple (4 moves).']],
   'Blocks':()=>[
-    [{ev:'time',hp:1,fuse:6},'Hourglass tile',1,'Countdown only. Match it in time for +'+TIME_BONUS+' seconds, or lose '+TIME_BONUS+'.'],
+    [{ev:'time',hp:1,fuse:6},'Hourglass tile',1,'Countdown and Daily Challenge. Match it in time for +'+TIME_BONUS+' (seconds or moves), or lose '+TIME_BONUS+'.'],
     [{hp:3},'Numbered tile',1,'The number is how many hits it still needs.'],
     [{hp:2,shift:true,at:1,next:2},'Color shifter',2,'The next hit turns it the second color.'],
     [{ev:'heal',fuse:6},'Heal tile',4,'Break it in time, or its neighbors get tougher.'],
