@@ -92,7 +92,7 @@ p{color:var(--dim);font-size:12px;text-align:center}
 </header>
 <div id="big" aria-hidden="true">0</div>
 <div id="leftbox"><b id="left"></b> <span id="leftname"></span></div>
-<div id="barrow"><span id="barname">NEXT</span><div id="bar"><div id="fill"></div></div></div>
+<div id="barrow"><span id="barname">NEXT</span><div id="bar"><div id="fill"></div></div><span id="nextico" aria-hidden="true" hidden></span></div>
 <div id="board"></div>
 <div id="msg" aria-live="polite"></div>
 <style>#msg{min-height:150px;margin-top:10px;text-align:left;font-size:14px}#msg div{display:flex;align-items:center;gap:8px;padding:4px 2px;border-bottom:1px solid #1f1f25;color:#c9c9d0}#msg i{width:10px;height:10px;border-radius:3px;flex:none;background:#55555e}#msg span{flex:1}#msg b{font-weight:600;color:#f4f4f5}#msg .big{color:#ffd166}#msg .big b{color:#ffd166}#msg .bad{color:#ff8b8f}#dbg{margin-top:12px}</style>
@@ -182,6 +182,7 @@ header .stat b{display:block;font:400 9px/1.8 var(--arc);color:#fff}
 #leftbox{text-align:center;font:400 9px/1.8 var(--arc);color:#35d0ff;min-height:16px;text-transform:uppercase}
 #leftbox b{font-weight:400}
 #barrow{display:flex;align-items:center;gap:8px;font:400 9px var(--arc);margin:4px 0 10px}
+#nextico{flex:none;width:20px;height:20px;margin:-3px 0}#nextico[hidden]{display:none}#nextico svg{display:block;width:100%;height:100%}
 #bar{flex:1;height:14px;margin:0;border:2px solid #35d0ff;border-radius:0;padding:2px;position:relative;background:none;overflow:hidden}
 #bar::after{content:'';position:absolute;left:37%;top:0;bottom:0;width:1px;background:#fff;opacity:.8}
 #fill{height:100%;border-radius:0;background:repeating-linear-gradient(90deg,#4dff91 0 8px,transparent 8px 11px);box-shadow:none}
@@ -303,7 +304,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=101,START=5;
+const BUILD=102,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -661,7 +662,7 @@ function fresh(){
 }
 
 function audio(){
-  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()?.catch?.(()=>{})}catch(e){}
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()?.catch?.(()=>{})}catch(e){}
   return ac;
 }
 function tone(f,at,len,vol,type='square',to,out){
@@ -723,7 +724,7 @@ function setAudio(fx,tunes){
   syncMusic();soundIcon();
 }
 // browsers only allow sound after a touch
-document.addEventListener?.('pointerdown',()=>{if(music)syncMusic();if(music||sound)audio()});
+['pointerdown','pointerup','touchend','click','keydown'].forEach(e=>document.addEventListener?.(e,()=>{if(music)syncMusic();if(music||sound)audio()},true));
 document.addEventListener?.('visibilitychange',syncMusic);
 // one line per thing that happened this move
 function say(text,pts='',cls='',color=''){
@@ -822,10 +823,18 @@ function hud(){
   $('fill').style.width=Math.max(0,Math.min(100,daily?left/MODES[mode].limit*100:(score-base)/goal()*100))+'%';
   $('fill').style.background=daily&&cell?`repeating-linear-gradient(90deg,#4dff91 0 ${cell-2}px,transparent ${cell-2}px ${cell}px)`:'';
   if(timed)clockBar();
+  nextUnlock();
   const all=G.flat().filter(Boolean),avg=all.reduce((n,g)=>n+g.hp,0)/(all.length||1);
   if(debug())$('stats').textContent=`b${BUILD} · tier ${tier} · avg ${avg.toFixed(1)} · moves ${moves}
 cleared/move ${(cleared/(moves||1)).toFixed(1)} · goal ${score-base}/${goal()}
 events stopped ${defused} · fired ${fired}`;
+}
+function nextUnlock(){
+  const box=$('nextico');
+  const next=mode==='endless'&&[...GUIDE['Power-ups'](),...GUIDE.Blocks()].filter(e=>e[2]>level).sort((a,b)=>a[2]-b[2])[0];
+  box.hidden=!next;
+  const key=next?next[1]+style+(document.body.className||''):'';
+  if(box.dataset.key!==key){box.dataset.key=key;box.innerHTML=next?art(spec(next[0])):''}
 }
 function state(){return {run,freeze,combo,mode,day,rs,left,over,tainted,score,level,base,fired,defused,tier,moves,cleared,hints,spent,hintedAt,bestChain,bigMove,boards,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:x.sink?[0,1,1,'sink']:x.inf?[0,1,1,'inf']:x.sick?[0,1,1,'sick']:[])]))}}
 const dayStore=m=>m==='pro'?'glintPro':'glintDaily';
