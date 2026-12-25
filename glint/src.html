@@ -290,6 +290,9 @@ nav button,#card #mbar button,#card .styles button{min-width:0;overflow:hidden}
 #card button.style.on span{color:#1b0833}
 #screen.settings #card button#shut{position:static;box-shadow:0 0 12px #ff3fae;margin-top:14px}
 #screen.settings #card button#shut+*{margin-top:auto}#screen.settings #card button#reset{margin:8px 0 0;background:none;border:2px solid #5b4a7a;color:#c3b4dc}
+.bbox{position:fixed;z-index:9;translate:-50% -50%;pointer-events:none;white-space:nowrap;padding:8px 9px 6px;background:#14062a;border:3px solid #ffe14d;box-shadow:4px 4px 0 #ff3b8d;font:400 14px/1.2 'Press Start 2P',ui-monospace,monospace;color:#ffe14d;animation:bbox .9s ease-out both}
+@keyframes bbox{0%{opacity:0;scale:.5}10%{opacity:1;scale:1.15}18%{scale:1}65%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-18px)}}
+@media(prefers-reduced-motion:reduce){.bbox{animation:none}}
 </style>
 </main>
 <script>
@@ -301,7 +304,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=105,START=5;
+const BUILD=106,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -375,7 +378,7 @@ function stoneArt(g){
   const crack=g.hp<2?'<path d="M14 3l6 11-5 8 9 7-3 9M20 14l10 3" fill="none" stroke="#14062a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>':'';
   return '<svg viewBox="0 0 40 40"><rect x="1.5" y="1.5" width="37" height="37" rx="7" fill="#77718c"/><path d="M5 33h30M5 7h30" stroke="#a9a3bd" stroke-width="2.5" stroke-linecap="round"/>'+crack+'</svg>';
 }
-const isBonus=g=>g.ev==='x2'||g.ev==='x3'||g.ev==='time',isTimes=g=>g.ev==='x2'||g.ev==='x3',SINK_COST=250,TIME_BONUS=3;
+const isBonus=g=>g.ev==='x2'||g.ev==='x3'||g.ev==='time'||g.ev==='present',isTimes=g=>g.ev==='x2'||g.ev==='x3',SINK_COST=250,TIME_BONUS=3;
 const ANCHOR=`<g transform="translate(20 20.750)" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cy="-10" r="3.5"/><path d="M0 -6V12M-7 -2H7M-11 3Q-10 12 0 12Q10 12 11 3"/></g>`;
 function makeBonus(g){const three=R()<.3;g.shift=false;g.arrow=null;g.ev=three?'x3':'x2';g.fuse=three?4:6;g.hp=1}
 function makeSink(g){g.shift=false;g.arrow=null;g.sink=true;g.hp=1}
@@ -512,6 +515,7 @@ function art(g,lost=0){
   const hits=g.s?'':style==='segments'?pieces(g,lost):style==='shapes'?shape(g)+mark:mark+(g.hp>1?num(g.hp,g.ev?31:27.5):'');
   if(g.inf)return svg(tile+`<path d="M20 20c-3-4-5-6-7.5-6a6 6 0 0 0 0 12c2.500 0 4.500-2 7.500-6s5-6 7.500-6a6 6 0 0 1 0 12c-2.500 0-4.500-2-7.500-6z" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linejoin="round"/>`);
   if(g.sink)return svg(tile+ANCHOR);
+  if(g.ev==='present')return svg(tile+`<g stroke="${INK}" stroke-width="2.500" stroke-linejoin="round"><rect x="10" y="19" width="20" height="15" fill="#fff"/><rect x="8" y="14" width="24" height="6" fill="#fff"/><path d="M20 14V34" fill="none"/><path d="M20 14c-9-1-8-9-3-7q3 2 3 7c0-5 1-6 3-7c5-2 6 6-3 7z" fill="#fff"/></g>`);
   if(isBonus(g))return svg(tile+(g.ev==='time'?`<path d="M12.5 16.5h15M12.5 34.5h15" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><path d="M14.5 17.5h11c0 5-4 6-4 8s4 3 4 8h-11c0-5 4-6 4-8s-4-3-4-8z" fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M17 31.5l3-3 3 3z" fill="${INK}"/>`:`<text x="20" y="31" font-size="21" font-weight="800" text-anchor="middle" fill="#fff" stroke="${INK}" stroke-width="4" paint-order="stroke">\u00d7${g.ev[1]}</text>`)+`<path d="M1.5 8.5q0-7 7-7H18v7q0 5-5 5H1.5z" fill="#fff"/><text x="9.5" y="11.8" font-size="10" font-weight="800" text-anchor="middle" fill="${INK}">${g.fuse}</text>`);
   return svg(tile+hits+arrowMark(g)+sym+ev+(bars?`<path d="${bars}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`:''));
 }
@@ -739,6 +743,38 @@ let newTurn=false;
 const wipe=()=>newTurn=true,clearLog=()=>{$('msg').innerHTML='';newTurn=false};
 let cheered=-9,beaten=false,burstTimer;
 // over a level card with something to read, the burst sits below the words, smaller if need be
+// a bonus gets its line in the log and a small arcade box where it happened
+let spot=[50,40];
+function cheerUp(text,pts,cls,color){
+  say(text,pts,cls,color);
+  if(!board.getBoundingClientRect)return;
+  const r=board.getBoundingClientRect(),up=document.querySelectorAll?.('.bbox').length||0,d=document.createElement('div');
+  d.className='bbox';d.textContent=pts;
+  d.style.left=r.left+r.width*Math.max(14,Math.min(86,spot[0]))/100+'px';
+  d.style.top=r.top+r.height*Math.max(10,Math.min(90,spot[1]))/100-up*38+'px';
+  d.style.animationDelay=up*90+'ms';
+  document.body?.appendChild(d);setTimeout(()=>d.remove(),900+up*90);
+}
+// a few things worth finding
+const HOLIDAYS=['01-01','02-14','03-07','07-04','10-31','12-24','12-25','12-26','12-31'];
+const holiday=()=>HOLIDAYS.includes(dayKey().slice(5));
+let corners=[],hats=[],lucky=0,presented=false;
+function dropPresent(){
+  const open=plain();if(!open.length)return;const g=open[R()*open.length|0][0];
+  g.shift=false;g.ev='present';g.fuse=1;g.hp=1;g.el.innerHTML=art(g);presented=true;
+  say('A holiday gift tile has arrived. Match it to open it.','','big');
+}
+function openPresent(){
+  const pick=R()*3|0,power=pick===1&&grantPower();
+  if(power)cheerUp('Gift: you got '+POWERS[power.s][0],'GIFT!','big');
+  else if(pick===2&&clocked()){left+=3;cheerUp('Gift: extra '+timeUnit(),'+3 '+timeUnit(),'big')}
+  else{score+=370;cheerUp('Gift: bonus points','+370','big')}
+}
+// 2, 3 and 4 side by side in one line, either way round
+const straight=cells=>{
+  const h=[...new Set(cells.map(([r,c])=>G[r][c]))].map(g=>g.s||g.inf||g.sink||isBonus(g)?'-':g.hp).join(' ');
+  return /(^| )(2 3 4|4 3 2)( |$)/.test(h);
+};
 function placeBurst(){
   const d=$('burst');if(!d)return;
   d.style.top=d.style.scale=d.style.visibility='';
@@ -846,7 +882,7 @@ function nextUnlock(){
   const key=next?next[1]+style+(document.body.className||''):'';
   if(box.dataset.key!==key){box.dataset.key=key;box.innerHTML=next?art(spec(next[0])):''}
 }
-function state(){return {run,freeze,combo,mode,day,rs,left,over,tainted,score,level,base,fired,defused,tier,moves,cleared,hints,spent,hintedAt,bestChain,bigMove,boards,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:x.sink?[0,1,1,'sink']:x.inf?[0,1,1,'inf']:x.sick?[0,1,1,'sick']:[])]))}}
+function state(){return {run,corners,hats,lucky,presented,freeze,combo,mode,day,rs,left,over,tainted,score,level,base,fired,defused,tier,moves,cleared,hints,spent,hintedAt,bestChain,bigMove,boards,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:x.sink?[0,1,1,'sink']:x.inf?[0,1,1,'inf']:x.sick?[0,1,1,'sick']:[])]))}}
 const dayStore=m=>m==='pro'?'glintPro':'glintDaily';
 const slot=()=>isDaily()?dayStore(mode):'glint';
 function save(){try{localStorage[slot()]=JSON.stringify(state())}catch(e){}}
@@ -871,6 +907,7 @@ async function clear(hits,chain){
   const firing=[...hits.keys()].map(k=>{const [r,c]=k.split(',').map(Number);return G[r][c]}).filter(g=>g.s&&g.s!=='stone'&&g.s!=='wild');
   if(firing.length){firing.forEach(g=>g.el.classList.add('firing'));await wait(450)}
   beep(chain);
+  if(hits.size){const at=[...hits.keys()].map(k=>k.split(',').map(Number));spot=[1,0].map(i=>(at.reduce((t,p)=>t+p[i],0)/at.length+.5)/N*100)}
   // a block is hit once however many of its cells are caught
   const struck=new Map();
   hits.forEach((d,k)=>{const [r,c]=k.split(',').map(Number),g=G[r][c];struck.set(g,Math.max(d,struck.get(g)||0))});
@@ -898,9 +935,19 @@ async function clear(hits,chain){
     turning.forEach(g=>{g.el.innerHTML=art(g);g.el.classList.replace('flipout','flipin');setTimeout(()=>g.el.classList.remove('flipin'),420)});
   }
   const secs=TIME_BONUS*gone.filter(g=>g.ev==='time').length;
-  if(secs){left+=secs;say('Hourglass bonus','+'+secs+' '+timeUnit(),'big');burst(timeBurst('+'))}
+  if(secs){left+=secs;cheerUp('Hourglass bonus','+'+secs+' '+timeUnit(),'big');burst(timeBurst('+'))}
+  const buzzer=gone.some(g=>g.ev&&g.ev!=='present'&&g.fuse===1),presents=gone.filter(g=>g.ev==='present').length,colors=new Set(gone.map(g=>g.t).filter(t=>t>=0));
+  [[0,0],[0,N-1],[N-1,0],[N-1,N-1]].forEach(([r,c],i)=>{if(gone.includes(G[r][c]))corners[i]=moves});
   gone.forEach(g=>{if(g.ev&&!isBonus(g)&&!g.sick)defused++;g.el.remove();cleared+=size(g);G.forEach(row=>row.forEach((x,c)=>{if(x===g)row[c]=null}))});
+  for(const t of colors)if(!G.some(row=>row.some(x=>x&&x.t===t))){score+=500;cheerUp('Clean sweep: one color gone','+500','big',PIECES[t])}
+  if(buzzer){const again=score-was.score;score+=again;cheerUp('Buzzer beater: double points','+'+again,'big')}
   refill();
+  if([0,1,2,3].every(i=>corners[i]!==undefined&&moves-corners[i]<5)){
+    corners=[];const g=grantPower();
+    if(g)cheerUp('Four corners: you got '+POWERS[g.s][0],'CORNERS!','big');
+    else{score+=200;cheerUp('Four corners bonus','+200','big')}
+  }
+  for(let i=0;i<presents;i++)openPresent();
   hud();await wait(210);
   if(defused>was.defused)say('Countdown stopped','','big');
   return {pts:score-was.score,broken:cleared-was.cleared};
@@ -988,18 +1035,19 @@ async function settle(chain,moved=[]){
     // every tile in the line on its last hit
     let ones=0;
     for(const {cells} of found)if(cells.every(([r,c])=>!G[r][c].s&&!G[r][c].inf&&G[r][c].hp===1))ones+=(50+25*(cells.length-3))*chain;
-    if(ones){score+=ones;say('All ones bonus','+'+ones,'big',color)}
+    if(ones){score+=ones;cheerUp('All ones bonus','+'+ones,'big',color)}
     // three or more tiles showing the same number, as in cards. Ones have their own bonus above
     for(const {cells} of found){
       const count={};
       new Set(cells.map(([r,c])=>G[r][c])).forEach(g=>{if(!g.s&&!g.inf&&!g.sink&&!isBonus(g)&&g.hp>1)count[g.hp]=(count[g.hp]||0)+1});
       for(const [n,k] of Object.entries(count))if(k>2){
-        const kind=10*n*k*chain;score+=kind;say(['Three','Four','Five','Six','Seven','Eight'][Math.min(k,8)-3]+' '+n+'s bonus','+'+kind,'big',color);
+        const kind=10*n*k*chain;score+=kind;cheerUp(['Three','Four','Five','Six','Seven','Eight'][Math.min(k,8)-3]+' '+n+'s bonus','+'+kind,'big',color);
       }
     }
+    for(const {cells} of found)if(straight(cells)){const run=200*chain;score+=run;cheerUp('Straight: 2, 3, 4','+'+run,'big',color)}
     for(const {cells} of found)if(cells.length>3){
       const extra=[50,150,300,500,800][Math.min(cells.length,8)-4]*chain;
-      score+=extra;say(cells.length+' in a row bonus','+'+extra,'big',color);
+      score+=extra;cheerUp(cells.length+' in a row bonus','+'+extra,'big',color);
     }
     for(const {cells} of found)for(const [r,c] of cells)for(const [y,x] of [[r-1,c],[r+1,c],[r,c-1],[r,c+1]])if(G[y]?.[x]?.s==='stone')add(hits,y,x);
     const made=new Set();
@@ -1026,7 +1074,7 @@ async function settle(chain,moved=[]){
       const all=[...a.cells,...b.cells];
       // an arm of four or more has already paid
       if(a.cells.length>3||b.cells.length>3||all.some(p=>made.has(p.join())))continue;
-      const extra=50*chain;score+=extra;say('T shape bonus','+'+extra,'big',color);
+      const extra=50*chain;score+=extra;cheerUp('T shape bonus','+'+extra,'big',color);
       const p=[k.split(',').map(Number),...all].find(free);if(!p)continue;
       const g=G[p[0]][p[1]],h=!ends(a.cells).includes(k);
       taken.push(g);made.add(p.join());hits.delete(p.join());
@@ -1160,7 +1208,7 @@ async function flyStar(){
 function levelUp(){
   const oldTier=tier;
   starsHeld=G.flat().filter(x=>x&&isPower(x)).length;
-  if(starsHeld){score+=starsHeld*STAR_POINTS;say(starsHeld+(starsHeld>1?' unused power-ups':' unused power-up'),'+'+starsHeld*STAR_POINTS,'big')}
+  if(starsHeld){score+=starsHeld*STAR_POINTS;cheerUp(starsHeld+(starsHeld>1?' unused power-ups':' unused power-up'),'+'+starsHeld*STAR_POINTS,'big')}
   base=score;level++;
   const shut=Object.keys(NEED).filter(locked);
   if(!tainted)reached(level);
@@ -1382,7 +1430,7 @@ async function tickEvents(notes){
   if(freeze>0){freeze--;return}
   let rises=0,spins=0;const due=[];
   for(const g of new Set(G.flat())){
-    if(!g.ev)continue;
+    if(!g.ev||g.ev==='present')continue;
     if(--g.fuse<=0){g.fuse=0;due.push(g)}
     g.el.innerHTML=art(g);
   }
@@ -1453,14 +1501,14 @@ async function sinkCheck(){
     found.forEach(g=>g.el.classList.add('firing'));await wait(600);
     found.forEach(g=>{g.el.classList.add('pop');G[N-1][G[N-1].indexOf(g)]=null});
     if(sunk){score=Math.max(Math.min(base,score),score-SINK_COST*sunk);say('Anchor hit the bottom','-'+SINK_COST*sunk,'bad')}
-    if(freed){const each=level===SPECIAL_LEVEL?SPECIAL_LEVEL:INF_POINTS;score+=each*freed;cleared+=freed;say('Infinity tile cleared','+'+each*freed,'big')}
+    if(freed){const each=level===SPECIAL_LEVEL?SPECIAL_LEVEL:INF_POINTS;score+=each*freed;cleared+=freed;cheerUp('Infinity tile cleared','+'+each*freed,'big')}
     await wait(190);found.forEach(g=>g.el.remove());refill();await wait(210);await settle(2);
   }
 }
 async function after(before,startScore){
   const notes=[],n=cleared-before,was={defused,fired};
   if(isDaily())left--;
-  if(n>=5){const bonus=n*n*5;score+=bonus;say('Multi-break bonus: '+n+' tiles','+'+bonus,'big')}
+  if(n>=5){const bonus=n*n*5;score+=bonus;cheerUp('Multi-break bonus: '+n+' tiles','+'+bonus,'big')}
   await sinkCheck();
   await tickEvents(notes);
   await sinkCheck();
@@ -1468,7 +1516,7 @@ async function after(before,startScore){
   combo=moveChain>1?combo+1:0;
   if(combo>1){
     const mult=1+.5*Math.min(combo-1,4),bonus=Math.round(Math.max(0,score-startScore)*(mult-1)/10)*10;
-    score+=bonus;say('Combo \u00d7'+mult,'+'+bonus,'big');
+    score+=bonus;cheerUp('Combo \u00d7'+mult,'+'+bonus,'big');
   }
   if(lv()>=BONUS_LEVEL&&moves>=2&&!G.flat().some(isTimes)&&R()<.25)dropBonus();
   if(clocked()&&moves>=2&&!G.flat().some(g=>g.ev==='time')&&R()<.25)dropTime();
@@ -1477,8 +1525,10 @@ async function after(before,startScore){
   const gain=stopped*({daily:1,pro:1,timed:5}[mode]||0);
   const cost=isDaily()?rose*2:mode==='timed'?rose*5:0;
   const u=mode==='timed'?' seconds':' moves';
-  if(gain){left+=gain;say('Countdown bonus','+'+gain+u,'big')}
+  if(gain){left+=gain;cheerUp('Countdown bonus','+'+gain+u,'big')}
   if(cost){left-=cost;say('Penalty','-'+cost+u,'bad');if(mode==='timed')burst('-'+cost+'SEC')}
+  if((score%1000===370||score%100===37)&&score!==lucky){score+=370;lucky=score;cheerUp('Lucky 37','+370','big')}
+  if(holiday()&&!presented&&moves>=1&&!over)dropPresent();
   if(n)say('<b>Move total: '+n+' broken</b>','+'+Math.max(0,score-startScore));
   bigMove=Math.max(bigMove,score-startScore);strip.push(n);cheer(n,score-startScore,moveChain,topScore(mode));
   const oldTier=score-base>=goal()?levelUp():null;
@@ -1526,7 +1576,14 @@ async function move(a,b){
     const tone=other.t<0?rnd():other.t;
     G.forEach((row,r)=>row.forEach((g,c)=>{if(g===A||g===B)add(hits,r,c,g.s==='prism'?9:3);else if(both||g.t===tone){g.zapped=true;add(hits,r,c,3)}}));
     const res=await clear(hits,1);say(wave+(res.broken?', '+res.broken+' broke':''),'+'+res.pts,'big',PIECES[tone]);await settle(2);await after(before,startScore);
-  }else if(runs().length){moves++;await settle(1,[a.join(),b.join()]);await after(before,startScore)}
+  }else if(runs().length){
+    moves++;
+    // the same color three moves running
+    hats=[...hats,runs().map(x=>G[x.cells[0][0]][x.cells[0][1]].t)].slice(-3);
+    const hat=hats.length===3&&hats[0].find(t=>t>=0&&hats[1].includes(t)&&hats[2].includes(t));
+    await settle(1,[a.join(),b.join()]);
+    if(typeof hat==='number'){hats=[];score+=150;cheerUp('Hat trick: same color 3 moves running','+150','big',PIECES[hat])}
+    await after(before,startScore)}
   else{sfx('nope');A.dirty=B.dirty=false;swapData(a,b);place(A,...a);place(B,...b);await wait(190)}
   busy=false;
 }
@@ -1612,7 +1669,7 @@ const tap=(id,fn)=>$(id).onclick=fn;
 let freeze=0,combo=0,extra=null,run,boards=0;
 function reset(m){
   freeze=combo=0;mode=m;left=MODES[m].limit;over=false;tainted=false;sel=null;
-  score=0;level=1;base=0;tier=START;moves=cleared=fired=defused=0;run=newId();
+  score=0;level=1;base=0;tier=START;moves=cleared=fired=defused=0;run=newId();corners=[];hats=[];lucky=0;presented=false;
   hints=spent=bigMove=boards=0;beaten=false;cheered=-9;hintedAt=-1;bestChain=1;strip=[];
 }
 // one-step tutorial: show one real swap on their own board, then let them make it
@@ -1674,7 +1731,7 @@ function loadState(s){
   reset(MODES[s.mode]?s.mode:'endless');
   left=s.left||0;over=!!s.over;tainted=!!s.tainted;day=s.day||'';
   run=s.run||NO_RUN;fired=s.fired||0;defused=s.defused||0;score=s.score;level=s.level;base=s.base;tier=s.tier||START;moves=s.moves||0;cleared=s.cleared||0;
-  hints=s.hints||0;spent=s.spent||0;hintedAt=s.hintedAt??-1;bestChain=s.bestChain||1;bigMove=s.bigMove||0;strip=s.strip||[];boards=s.boards||0;freeze=s.freeze||0;combo=s.combo||0;
+  hints=s.hints||0;spent=s.spent||0;hintedAt=s.hintedAt??-1;bestChain=s.bestChain||1;bigMove=s.bigMove||0;strip=s.strip||[];boards=s.boards||0;corners=(s.corners||[]).map(x=>x??undefined);hats=s.hats||[];lucky=s.lucky||0;presented=!!s.presented;freeze=s.freeze||0;combo=s.combo||0;
   const joined={};
   G=s.g.map(r=>r.map(([t,k,h,ev,f,sh,at,id,w,hh,arrow])=>{
     if(id&&joined[id])return joined[id];
@@ -1916,7 +1973,7 @@ function keepBest(d){
 }
 const HELP={
   Basics:[['Match 3','All lose hits until the weakest breaks'],['Match 4','Same, plus a blaster'],['Match 5 or an L','Same, plus a random power-up'],['Each hit removed','10 points'],['Second color','The next hit turns it that color'],['Hints','25, 50, 75, 100...']],
-  Scoring:[['4+ in a row or a T','50 to 800 extra'],['Line of all 1s','50 points or more'],['3+ of one number','10 \u00d7 the number, per tile'],['Break 5+ at once','Big bonus'],['Chain reaction','Points \u00d72, \u00d73\u2026'],['Unused power-ups','+100 each level'],['Infinity to bottom','200 points'],['Combos','Cascades on back to back moves, up to \u00d73'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
+  Scoring:[['4+ in a row or a T','50 to 800 extra'],['Line of all 1s','50 points or more'],['3+ of one number','10 \u00d7 the number, per tile'],['2, 3, 4 in a line','200 points'],['Same color 3 moves running','150 points'],['Clear a whole color','500 points'],['Stop a countdown on its last turn','Double points'],['Break 5+ at once','Big bonus'],['Chain reaction','Points \u00d72, \u00d73\u2026'],['Unused power-ups','+100 each level'],['Infinity to bottom','200 points'],['Combos','Cascades on back to back moves, up to \u00d73'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
   Modes:[['Daily Challenge','Best try counts'],['Top scores','Enter 3 initials'],['Endless Play','Most points'],['Survival Mode','Most moves before you are stuck'],['Countdown','Most points in 90s']]};
 // [picture, name, the level it arrives, what it does]
 const GUIDE={
