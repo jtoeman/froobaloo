@@ -304,6 +304,7 @@ nav button,#card #mbar button,#card .styles button{min-width:0;overflow:hidden}
 .ach i{font-style:normal;font-size:18px}.ach span{flex:1}.ach small{white-space:nowrap;font-size:11px}
 .ach.got{color:#fff;box-shadow:inset 0 0 0 2px #ffe14d}.ach.got i{color:#ffe14d}
 #awards{margin:6px 0;color:#ffe14d}
+.bbox.top{z-index:60}
 </style>
 </main>
 <script>
@@ -315,7 +316,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=115,START=5;
+const BUILD=116,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
