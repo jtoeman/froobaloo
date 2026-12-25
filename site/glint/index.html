@@ -318,7 +318,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=111,START=5;
+const BUILD=112,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -2166,7 +2166,46 @@ document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState=
 function tally(){rpc('glint_count',{p_mode:mode}).catch(()=>{})}
 async function post(m,score,stage,d,id,as){
   if(!(score>0))return false;
-  try{await rpc('glint_submit',{p_device:scoreId(),p_mode:m,p_day:d||dayKey(),p_name:as||myName||'AAA',p_score:score,p_stage:stage||1,...(RUN_ROWS?{p_run:id||NO_RUN}:{})});table(m).at=0;return true}catch(e){return false}
+  const x={m,score,stage:stage||1,d:d||dayKey(),id:id||NO_RUN,name:as||myName||'AAA'};
+  hold(x);
+  return send(x);
+}
+// a score is noted until the server has it, so one made offline goes up when the connection returns
+const waitKey=x=>x.m+'|'+(x.id===NO_RUN?x.d:x.id);
+const unsent=()=>{try{return JSON.parse(localStorage.glintUnsent)||{}}catch(e){return {}}};
+const saveUnsent=all=>{try{localStorage.glintUnsent=JSON.stringify(all)}catch(e){}};
+function hold(x){
+  const all=unsent(),old=all[waitKey(x)];
+  if(old&&old.score>x.score)return;
+  all[waitKey(x)]=x;saveUnsent(all);
+}
+function sent(x){
+  const all=unsent(),held=all[waitKey(x)];
+  if(held&&held.score<=x.score&&held.name===x.name){delete all[waitKey(x)];saveUnsent(all)}
+}
+async function send(x){
+  // all-time lists take today's date if the run waited too long; a daily only counts for its own day
+  const late=!isDaily(x.m)&&Math.abs(Date.parse(dayKey())-Date.parse(x.d))>864e5;
+  try{await rpc('glint_submit',{p_device:scoreId(),p_mode:x.m,p_day:late?dayKey():x.d,p_name:x.name,p_score:x.score,p_stage:x.stage,...(RUN_ROWS?{p_run:x.id}:{})});sent(x);table(x.m).at=0;return true}
+  catch(e){
+    // the server said no: asking again will not help
+    if(/^4\d\d$/.test(e.message))sent(x);
+    return false;
+  }
+}
+let flushing=false;
+async function flush(){
+  if(flushing||!WEB)return;
+  flushing=true;
+  for(const x of Object.values(unsent()))if(!await send(x)&&unsent()[waitKey(x)])break;
+  flushing=false;
+}
+if(WEB){
+  addEventListener('online',flush);
+  document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)flush()});
+  setTimeout(flush,1500);
+  // keep a copy of the game for playing with no connection
+  globalThis.navigator?.serviceWorker?.register('/sw.js').catch(()=>{});
 }
 var NO_RUN='00000000-0000-0000-0000-000000000000';
 // the score table holds one row per run; dailies still keep one per player
