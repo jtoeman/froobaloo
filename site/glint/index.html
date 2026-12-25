@@ -315,7 +315,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=107,START=5;
+const BUILD=108,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -775,6 +775,9 @@ const hebrew=d=>{try{const p=new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'nume
 const within=(d,month,day,days)=>{for(let i=0;i<days;i++){const [m,n]=hebrew(new Date(d.getFullYear(),d.getMonth(),d.getDate()-i,12));if(m===month&&n===day)return true}return false};
 const easter=y=>{const a=y%19,b=y/100|0,c=y%100,h=(19*a+b-(b/4|0)-((b-((b+8)/25|0)+1)/3|0)+15)%30,l=(32+2*(b%4)+2*(c/4|0)-h-c%4)%7,m=(a+11*h+22*l)/451|0,n=h+l-7*m+114;return (n/31|0)+'-'+(n%31+1)};
 // no simple rule for Diwali, so its main day is listed
+const islamic=d=>{try{const p=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{day:'numeric',month:'numeric'}).formatToParts(d),v=t=>+p.find(x=>x.type===t).value;return [v('month'),v('day')]}catch(e){return [0,0]}};
+// the Lunar New Year and Holi are listed too
+const listed=dates=>d=>dates.includes(d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate());
 const DIWALI=['2026-11-8','2027-10-29','2028-10-17','2029-11-5','2030-10-26','2031-11-14','2032-11-2','2033-10-22','2034-11-10','2035-10-30'];
 const md=d=>(d.getMonth()+1)+'-'+d.getDate(),on=(...days)=>d=>days.includes(md(d));
 const nth=(month,weekday,n)=>d=>d.getMonth()===month-1&&d.getDay()===weekday&&Math.ceil(d.getDate()/7)===n;
@@ -820,22 +823,83 @@ const HOLIDAYS=[
     `<g ${O}><path d="M20 14q0-4 3-5" fill="none"/><ellipse cx="20" cy="23" rx="12" ry="9.500" fill="#ff8a1f"/><path d="M14 20l3-2l1 4zM26 20l-3-2l-1 4zM14 26q6 5 12 0l-3 1l-1.500-1.500L20 27l-1.500-1.500L17 27z" fill="${INK}"/></g>`],
   ['Thirty-Seven Day Medal',on('3-7'),['#14062a','#ffd23f','#ff3b8d'],
     `<g ${O}><circle cx="20" cy="21" r="12" fill="#ffd23f"/></g><text x="20" y="25.500" font-size="13" font-weight="800" text-anchor="middle" fill="${INK}">37</text>`],
+  ["Founder's Birthday Cake",on('3-3'),['#14062a','#ffd23f','#ff3b8d'],
+    `<g ${O}><path d="M10 22h20v9H10z" fill="#ff8fd0"/><path d="M10 22q2.500 4 5 0t5 0t5 0t5 0v-3H10z" fill="#fff"/><path d="M14 19v-6M20 19v-6M26 19v-6" stroke="#1ea7ff" stroke-width="2.400" fill="none"/></g><g fill="#ffb000"><circle cx="14" cy="10.500" r="1.800"/><circle cx="20" cy="10.500" r="1.800"/><circle cx="26" cy="10.500" r="1.800"/></g>`],
+  ['Lunar New Year Red Envelope',listed(['2027-2-6','2028-1-26','2029-2-13','2030-2-3','2031-1-23','2032-2-11','2033-1-31','2034-2-19','2035-2-8']),['#ffd23f','#c8102e','#ffd23f'],
+    `<g ${O}><path d="M12 10h16v22H12z" fill="#d7141f"/><path d="M12 10l8 8l8-8" fill="#f2384a"/><circle cx="20" cy="19" r="3.800" fill="#ffd23f"/></g>`],
+  ['Eid al-Fitr Lantern',d=>{const [m,n]=islamic(d);return m===10&&n<3},['#fff','#0f6b5c','#ffd23f'],
+    `<g ${O}><path d="M20 7v4" fill="none"/><path d="M14 15l6-5l6 5z" fill="#c9a227"/><path d="M14 15h12l-2 13h-8z" fill="#ffe27a"/><path d="M15 28h10v4H15z" fill="#c9a227"/><path d="M20 15v13" fill="none"/></g>`],
+  ['Eid al-Adha Crescent',d=>{const [m,n]=islamic(d);return m===12&&n>=10&&n<13},['#ffd23f','#0f3d6b','#ffd23f'],
+    `<circle cx="20" cy="20.700" r="14" fill="#0f3d6b"/><path d="M22 10a11 11 0 1 0 0 21a9 9 0 0 1 0-21z" fill="#ffd23f" ${O}/><path d="M26 16l1.200 2.800l3 .300l-2.300 2l.700 3l-2.600-1.600l-2.600 1.600l.700-3l-2.300-2l3-.300z" fill="#fff"/>`],
+  ['Holi Color Splash',listed(['2027-3-22','2028-3-11','2029-3-1','2030-3-20','2031-3-10','2032-3-27','2033-3-16','2034-3-5','2035-3-23']),['#fff','#d6249f','#ffd23f'],
+    `<g ${O}><circle cx="15" cy="17" r="6.500" fill="#ff3b8d"/><circle cx="26" cy="18" r="5.500" fill="#1ea7ff"/><circle cx="18" cy="27" r="5.500" fill="#2ee66b"/><circle cx="26.500" cy="27" r="4" fill="#ffd23f"/></g><g fill="#b45cff"><circle cx="21" cy="11" r="2"/><circle cx="10" cy="25" r="1.800"/><circle cx="31" cy="23" r="1.500"/></g>`],
+  ['Kwanzaa Kinara',d=>(d.getMonth()===11&&d.getDate()>=26)||md(d)==='1-1',['#fff','#14062a','#2e9e44'],
+    `<g stroke-width="2.200" stroke-linecap="round" fill="none"><path d="M10 26v-9M13.300 26v-9M16.600 26v-9" stroke="#d7141f"/><path d="M20 26V14" stroke="#14062a"/><path d="M23.400 26v-9M26.700 26v-9M30 26v-9" stroke="#2e9e44"/></g><g fill="#ffb000">${[10,13.3,16.6,23.4,26.7,30].map(x=>`<circle cx="${x}" cy="14" r="1.500"/>`).join('')}<circle cx="20" cy="11" r="1.800"/></g><path d="M8 26h24l-3 5H11z" fill="#8a5a2b" ${O}/>`],
+  ['Memorial Day Poppy',d=>d.getMonth()===4&&d.getDay()===1&&d.getDate()>24,['#fff','#a80f24','#fff'],
+    `<g ${O} fill="#e0142f"><circle cx="20" cy="14.500" r="6.500"/><circle cx="26" cy="21" r="6.500"/><circle cx="20" cy="27" r="6.500"/><circle cx="14" cy="21" r="6.500"/><circle cx="20" cy="21" r="4" fill="#14062a"/></g>`],
+  ['Labor Day Hard Hat',nth(9,1,1),['#14062a','#ffd23f','#1b3c8f'],
+    `<g ${O} fill="#ffd23f"><path d="M11 27q0-15 9-15t9 15z"/><path d="M8 27h24v4H8z"/><path d="M17.500 12.500h5v8h-5z"/></g>`],
+  ['Veterans Day Medal',on('11-11'),['#fff','#1b3c8f','#c9a227'],
+    `<g ${O}><path d="M14 8h12l-3 11h-6z" fill="#c8102e"/><path d="M18 8h4v11h-4z" fill="#fff"/><circle cx="20" cy="25" r="8" fill="#e8b923"/></g><path d="M20 20l1.500 3.500l3.500.300l-2.700 2.400l.800 3.600l-3.100-2l-3.100 2l.800-3.600l-2.700-2.400l3.500-.300z" fill="#fff"/>`],
+  ["Indigenous Peoples' Day Feather",nth(10,1,2),['#fff','#8a3b1f','#35c2b0'],
+    `<g ${O}><path d="M11 31Q10 17 29 9q3 17-18 22z" fill="#35c2b0"/><path d="M9 33L27 13" fill="none"/></g><path d="M15 22l5 1M19 17l5 1M14 27l5 1" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/>`],
+  ['Earth Day Globe',on('4-22'),['#fff','#1565c0','#2ee66b'],
+    `<circle cx="20" cy="20.700" r="12" fill="#1ea7ff" ${O}/><path d="M11 16q5-6 9-4q1 4-4 5t-1 5t-4 1zM22 22q5-4 9-1q-1 7-7 10q-2-3-1-5z" fill="#2ee66b"/>`],
+  ['Pi Day Pie',on('3-14'),['#3d2400','#f2c879','#7b2fbf'],
+    `<g ${O}><ellipse cx="20" cy="22" rx="12.500" ry="10" fill="#f2c879"/></g><path d="M13 18.500h14M17 18.500q0 6-2.500 9M23 18.500v7q0 2 2.500 1.500" fill="none" stroke="#7b2fbf" stroke-width="2.800" stroke-linecap="round"/>`],
+  ['May the Fourth Light Blade',on('5-4'),['#fff','#14062a','#35d0ff'],
+    `<circle cx="20" cy="20.700" r="14" fill="#14062a"/><path d="M17 24L30 11" stroke="#35d0ff" stroke-width="6" stroke-linecap="round" opacity=".55"/><path d="M17 24L30 11" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/><path d="M10 31l7-7" stroke="#b9b4c9" stroke-width="4.500" stroke-linecap="round"/><path d="M14 23.500l4 4" stroke="#ffd23f" stroke-width="2"/>`],
+  ['Groundhog Day Groundhog',on('2-2'),['#fff','#6b4a2b','#bfe3ff'],
+    `<g ${O} fill="#a9713d"><circle cx="12.500" cy="14" r="3.500"/><circle cx="27.500" cy="14" r="3.500"/><ellipse cx="20" cy="21.500" rx="11" ry="10"/><ellipse cx="20" cy="25.500" rx="6" ry="4.500" fill="#f2d3a8"/></g><g fill="${INK}"><circle cx="15.500" cy="19" r="1.600"/><circle cx="24.500" cy="19" r="1.600"/><ellipse cx="20" cy="23.500" rx="2" ry="1.500"/></g><path d="M18.500 27h3v3.500h-3z" fill="#fff" ${O}/>`],
+  ['Pirate Day Flag',on('9-19'),['#fff','#14062a','#e0142f'],
+    `<path d="M10 11h21v18H10z" fill="#14062a"/><path d="M10 10v23" stroke="${INK}" stroke-width="2.400" stroke-linecap="round"/><g fill="#fff"><circle cx="20.500" cy="18" r="4.500"/><path d="M18 21h5v3h-5z"/></g><path d="M15 23l11 4M26 23l-11 4" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/><g fill="#14062a"><circle cx="18.800" cy="18" r="1.200"/><circle cx="22.200" cy="18" r="1.200"/></g>`],
+  ['Glint Birthday Gem',d=>md(d)==='12-23'&&d.getFullYear()>2026,['#14062a','#7ef9ff','#ff3b8d'],
+    `<g ${O}><path d="M13 12h14l6 7l-13 14L7 19z" fill="#7ef9ff"/><path d="M7 19h26M13 12l3 7l4 14l4-14l3-7" fill="none"/></g>`],
+  ['Glint Anniversary Trophy',d=>{const a=since();return !!a&&a.slice(5)===dayKey(d).slice(5)&&+a.slice(0,4)<d.getFullYear()},['#14062a','#ffd23f','#7b2fbf'],
+    `<g ${O} fill="#ffd23f"><path d="M13 11h14v6q0 8-7 8t-7-8z"/><path d="M13 13H9q0 7 5 7M27 13h4q0 7-5 7" fill="none"/><path d="M18 25h4v4h-4z"/><path d="M13 29h14v3.500H13z"/></g>`],
 ].map(([name,when,colors,icon])=>({name,when,colors,icon}));
+// what each gift takes to unlock, sized to fit inside one daily game
+const UNLOCK={"Christmas Present":['tiles',25],'Hanukkah Menorah':['moves',8],'Passover Matzah':['tiles',18],'Purim Hamantasch':['four'],
+  'Rosh Hashana Apple and Honey':['points',500],'Diwali Diya Lamp':['chain',3],'Easter Egg':['big',6],'Dr. King Day Dove':['moves',10],
+  'Valentine Heart':['chain',2],'Juneteenth Freedom Star':['points',600],"St. Patrick's Shamrock":['four'],'Flag Day Banner':['tiles',30],
+  'Fourth of July Firework':['big',7],'Thanksgiving Pie':['tiles',40],'Canada Day Maple Leaf':['points',700],"Mother's Day Bouquet":['chain',2],
+  "Father's Day Necktie":['four'],"New Year's Toast":['points',1000],'Halloween Pumpkin':['tiles',31],'Thirty-Seven Day Medal':['points',370],
+  "Founder's Birthday Cake":['points',333],'Lunar New Year Red Envelope':['points',888],'Eid al-Fitr Lantern':['tiles',30],
+  'Eid al-Adha Crescent':['moves',10],'Holi Color Splash':['big',6],'Kwanzaa Kinara':['moves',7],'Memorial Day Poppy':['moves',10],
+  'Labor Day Hard Hat':['tiles',35],'Veterans Day Medal':['points',800],"Indigenous Peoples' Day Feather":['tiles',20],
+  'Earth Day Globe':['chain',2],'Pi Day Pie':['points',314],'May the Fourth Light Blade':['chain',3],'Groundhog Day Groundhog':['moves',12],
+  'Pirate Day Flag':['four'],'Glint Birthday Gem':['points',1200],'Glint Anniversary Trophy':['moves',10]};
+const GOAL_TEXT={tiles:n=>'break '+n+' tiles',points:n=>'score '+n+' points',moves:n=>'make '+n+' moves',
+  chain:n=>'set off a '+n+'-step chain reaction',big:n=>'break '+n+' tiles in one move',four:()=>'match 4 in a row'};
+const since=()=>{try{return localStorage.glintSince||''}catch(e){return ''}};
+let from=null,hadFour=false;
+// pick today's gift and say what it takes
+function setQuest(){
+  const today=holidaysOn();if(!today.length)return;
+  const gift=today.find(h=>h.name.startsWith('Founder'))||today[R()*today.length|0],[kind,n]=UNLOCK[gift.name];
+  present=gift.name;from={score,cleared,moves};
+  say('Gift to unlock: '+present+'. To get it, '+GOAL_TEXT[kind](n)+'.','','big');
+}
+function giftEarned(broke){
+  const q=UNLOCK[present];if(!q||!from)return false;
+  const [kind,n]=q;
+  return kind==='tiles'?cleared-from.cleared>=n:kind==='points'?score-from.score>=n:kind==='moves'?moves-from.moves>=n:kind==='chain'?moveChain>=n:kind==='big'?broke>=n:hadFour;
+}
 const holidaysOn=(d=new Date())=>HOLIDAYS.filter(h=>h.when(d));
 const holiday=()=>holidaysOn().length>0;
 const giftNamed=n=>HOLIDAYS.find(h=>h.name===n)||HOLIDAYS[0];
 let corners=[],hats=[],lucky=0,presented=false,present='';
 function dropPresent(){
-  const open=plain(),today=holidaysOn();if(!open.length||!today.length)return;const g=open[R()*open.length|0][0];
-  const gift=today[R()*today.length|0];present=gift.name;
+  const open=plain();if(!open.length||!present)return;const g=open[R()*open.length|0][0],gift=giftNamed(present);
   g.shift=false;g.ev='present';g.fuse=1;g.hp=1;g.el.innerHTML=art(g);presented=true;
-  say('A '+present+' has arrived. Match it to open it.','','big');
+  say('Unlocked! Your '+present+' is on the board. Match it to open it.','','big');
   popBox(present.toUpperCase(),gift.colors,2200);
 }
 function openPresent(){
-  const pick=R()*3|0,power=pick===1&&grantPower(),gift=giftNamed(present);
+  const pick=R()*3|0,power=pick===1&&!present.startsWith('Founder')&&grantPower(),gift=giftNamed(present);
   let text='bonus points',pts='+370';
-  if(power){text='you got '+POWERS[power.s][0];pts='GIFT!'}
+  if(present.startsWith('Founder')){score+=333;const g=grantPower();text=g?'333 points and '+POWERS[g.s][0]:'333 points';pts='+333'}
+  else if(power){text='you got '+POWERS[power.s][0];pts='GIFT!'}
   else if(pick===2&&clocked()){left+=3;text='extra '+timeUnit();pts='+3 '+timeUnit()}
   else score+=370;
   say(gift.name+': '+text,pts,'big');popBox(pts,gift.colors);
@@ -955,7 +1019,7 @@ function nextUnlock(){
   const key=next?next[1]+style+(document.body.className||''):'';
   if(box.dataset.key!==key){box.dataset.key=key;box.innerHTML=next?art(spec(next[0])):''}
 }
-function state(){return {run,corners,hats,lucky,presented,present,freeze,combo,mode,day,rs,left,over,tainted,score,level,base,fired,defused,tier,moves,cleared,hints,spent,hintedAt,bestChain,bigMove,boards,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:x.sink?[0,1,1,'sink']:x.inf?[0,1,1,'inf']:x.sick?[0,1,1,'sick']:[])]))}}
+function state(){return {run,corners,hats,lucky,presented,present,from,freeze,combo,mode,day,rs,left,over,tainted,score,level,base,fired,defused,tier,moves,cleared,hints,spent,hintedAt,bestChain,bigMove,boards,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:x.sink?[0,1,1,'sink']:x.inf?[0,1,1,'inf']:x.sick?[0,1,1,'sick']:[])]))}}
 const dayStore=m=>m==='pro'?'glintPro':'glintDaily';
 const slot=()=>isDaily()?dayStore(mode):'glint';
 function save(){try{localStorage[slot()]=JSON.stringify(state())}catch(e){}}
@@ -1119,6 +1183,7 @@ async function settle(chain,moved=[]){
       }
     }
     for(const {cells} of found)if(straight(cells)){const run=200*chain;score+=run;cheerUp('Straight: 2, 3, 4','+'+run,'big',color)}
+    if(found.some(f=>f.cells.length>3))hadFour=true;
     for(const {cells} of found)if(cells.length>3){
       const extra=[50,150,300,500,800][Math.min(cells.length,8)-4]*chain;
       score+=extra;cheerUp(cells.length+' in a row bonus','+'+extra,'big',color);
@@ -1602,7 +1667,8 @@ async function after(before,startScore){
   if(gain){left+=gain;cheerUp('Countdown bonus','+'+gain+u,'big')}
   if(cost){left-=cost;say('Penalty','-'+cost+u,'bad');if(mode==='timed')burst('-'+cost+'SEC')}
   if((score%1000===370||score%100===37)&&score!==lucky){score+=370;lucky=score;cheerUp('Lucky 37','+370','big')}
-  if(holiday()&&!presented&&moves>=1&&!over)dropPresent();
+  if(!presented&&!over){if(!present)setQuest();else if(giftEarned(n))dropPresent()}
+  hadFour=false;
   if(n)say('<b>Move total: '+n+' broken</b>','+'+Math.max(0,score-startScore));
   bigMove=Math.max(bigMove,score-startScore);strip.push(n);cheer(n,score-startScore,moveChain,topScore(mode));
   const oldTier=score-base>=goal()?levelUp():null;
@@ -1743,7 +1809,7 @@ const tap=(id,fn)=>$(id).onclick=fn;
 let freeze=0,combo=0,extra=null,run,boards=0;
 function reset(m){
   freeze=combo=0;mode=m;left=MODES[m].limit;over=false;tainted=false;sel=null;
-  score=0;level=1;base=0;tier=START;moves=cleared=fired=defused=0;run=newId();corners=[];hats=[];lucky=0;presented=false;present='';
+  score=0;level=1;base=0;tier=START;moves=cleared=fired=defused=0;run=newId();corners=[];hats=[];lucky=0;presented=false;present='';from=null;hadFour=false;
   hints=spent=bigMove=boards=0;beaten=false;cheered=-9;hintedAt=-1;bestChain=1;strip=[];
 }
 // one-step tutorial: show one real swap on their own board, then let them make it
@@ -1798,14 +1864,15 @@ function start(m){
   reset(m);day=isDaily(m)?dayKey():'';rs=seedOf(m==='pro'?day+'pro':day);
   leave?.();leave=null;endCoach();fresh();draw();clearLog();if(clocked())dropTime();
   screen.hidden=true;hud();save();played(false);
-  if(!taught)startCoach();else say('Good luck!');
+  if(!taught)startCoach();else{say('Good luck!');setQuest()}
+  try{localStorage.glintSince=localStorage.glintSince||dayKey()}catch(e){}
   if(clocked()&&!localStorage.glintHourglass){say('Match the hourglass in time: +'+TIME_BONUS+' '+timeUnit()+', or -'+TIME_BONUS,'','big');try{localStorage.glintHourglass='1'}catch(e){}}
 }
 function loadState(s){
   reset(MODES[s.mode]?s.mode:'endless');
   left=s.left||0;over=!!s.over;tainted=!!s.tainted;day=s.day||'';
   run=s.run||NO_RUN;fired=s.fired||0;defused=s.defused||0;score=s.score;level=s.level;base=s.base;tier=s.tier||START;moves=s.moves||0;cleared=s.cleared||0;
-  hints=s.hints||0;spent=s.spent||0;hintedAt=s.hintedAt??-1;bestChain=s.bestChain||1;bigMove=s.bigMove||0;strip=s.strip||[];boards=s.boards||0;corners=(s.corners||[]).map(x=>x??undefined);hats=s.hats||[];lucky=s.lucky||0;presented=!!s.presented;present=s.present||'';freeze=s.freeze||0;combo=s.combo||0;
+  hints=s.hints||0;spent=s.spent||0;hintedAt=s.hintedAt??-1;bestChain=s.bestChain||1;bigMove=s.bigMove||0;strip=s.strip||[];boards=s.boards||0;corners=(s.corners||[]).map(x=>x??undefined);hats=s.hats||[];lucky=s.lucky||0;presented=!!s.presented;present=s.present||'';from=s.from||null;freeze=s.freeze||0;combo=s.combo||0;
   const joined={};
   G=s.g.map(r=>r.map(([t,k,h,ev,f,sh,at,id,w,hh,arrow])=>{
     if(id&&joined[id])return joined[id];
