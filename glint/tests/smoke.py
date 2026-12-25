@@ -49,7 +49,7 @@ try:
         pg.click('#again');pg.wait_for_timeout(300);check(pg.evaluate("screen.hidden&&left===37"),'Try again starts a fresh 37')
         check(pg.evaluate("(()=>{start('endless');return ['virus','rad','virus2','rad2'].every(ev=>{const g=plain()[5][0];g.ev=ev;return fixed(g)})})()"),'virus and radiation cannot be swiped')
         pg.evaluate("menu()");pg.evaluate("loadState(todays('daily'));endScreen(true)") if pg.evaluate("!!todays('daily')&&todays('daily').over") else None
-        for js in ("collection()","help('Basics')","help('Blocks')","help('Tutorial')","settings()","menu()"): pg.evaluate(js);pg.wait_for_timeout(150)
+        for js in ("collection()","help('Basics')","help('Tiles')","help('Tutorial')","settings()","menu()"): pg.evaluate(js);pg.wait_for_timeout(150)
         check(pg.evaluate("!!document.getElementById('lup')")==(kind=='artifact'),'level-skip button only in the artifact')
         pg.evaluate("settings()");was=pg.evaluate("PIECES.join()");pg.click('#assist')
         check(pg.evaluate("PIECES.join()")!=was,'assist changes colors');pg.click('#assist');check(pg.evaluate("PIECES.join()")==was,'assist off restores them')

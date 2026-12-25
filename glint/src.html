@@ -320,7 +320,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=117,START=5;
+const BUILD=119,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -357,7 +357,7 @@ const STONE_LEVEL=20,ARROW_LEVEL=22,ONEWAY_LEVEL=25,INF_LEVEL=13,INF_POINTS=200,
 const germ=g=>g.ev==='virus'||g.ev==='rad'||g.ev==='virus2'||g.ev==='rad2',hard=g=>germ(g)&&g.ev.endsWith('2'),isRad=g=>g.ev.startsWith('rad');
 const stoneGem=()=>gem(-1,'stone',2);
 const fixed=g=>big(g)||g.s==='stone'||germ(g);
-const stuckText=(A,B)=>A.s==='stone'||B.s==='stone'?"Stone doesn't move. Match next to it":germ(A)||germ(B)?"Virus and radiation tiles can't be swiped. Match them":"Big blocks don't move. Swipe tiles next to them";
+const stuckText=(A,B)=>A.s==='stone'||B.s==='stone'?"Stone doesn't move. Match next to it":germ(A)||germ(B)?"Virus and radiation tiles can't be swiped. Match them":"Big tiles don't move. Swipe tiles next to them";
 // an arrow tile may only travel the way it points, whichever tile was swiped
 const way=(a,b)=>b[0]<a[0]?'u':b[0]>a[0]?'d':b[1]<a[1]?'l':'r';
 const arrowOk=(a,b)=>{const A=G[a[0]][a[1]],B=G[b[0]][b[1]];return (!A.arrow||allows(A.arrow,way(a,b)))&&(!B.arrow||allows(B.arrow,way(b,a)))};
@@ -373,13 +373,15 @@ const POWERS={
   bomb:['Bomb','Tap it to blast the 3x3 around it.'],
   bolt:['Lightning','Tap it to strike 8 random tiles.'],
   wild:['Wild','Matches any color. Swipe it into a line.'],
-  freeze:['Freeze','Tap it to stop every countdown for 3 moves.']};
-const isPower=g=>!!POWERS[g.s],isTap=g=>g.s==='bomb'||g.s==='bolt'||g.s==='freeze';
+  freeze:['Freeze','Tap it to stop every countdown for 3 moves.'],
+  medic:['Medic','Tap it to turn 5 random tricky tiles back into ordinary ones.']};
+const isPower=g=>!!POWERS[g.s],isTap=g=>g.s==='bomb'||g.s==='bolt'||g.s==='freeze'||g.s==='medic';
 function powerIcon(k){
   const line=(d,c,w=3)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
   if(k==='prism')return `<path d="M20 7l3.500 9.200 9.800.500-7.700 6.200 2.600 9.500L20 27l-8.200 5.400 2.600-9.500-7.700-6.200 9.800-.500z" fill="${INK}"/>`;
   if(k==='bomb')return `<circle cx="18.500" cy="22" r="11" fill="${INK}"/><circle cx="14.500" cy="18.500" r="2.500" fill="#fff"/>`+line('M25 14.500l3.500-3.500',INK,4)+line('M31 8.500l1.500-2M32.500 12h2.500M28.500 6.500V5','#ff5a1f',2.500);
   if(k==='bolt')return `<path d="M23 3L9 23h9l-3 14 17-22h-10z" fill="#ffd21f" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  if(k==='medic')return `<circle cx="20" cy="20" r="14" fill="#e03131" stroke="${INK}" stroke-width="2"/><path d="M16.500 11h7v5.500H29v7h-5.500V29h-7v-5.500H11v-7h5.500z" fill="#fff"/>`;
   if(k==='freeze')return line('M20 6v28M8 13l24 14M32 13L8 27M16 8l4 4 4-4M16 32l4-4 4 4M8 19l5-2-1-6M32 21l-5 2 1 6M32 19l-5-2 1-6M8 21l5 2-1 6','#0a78d6',2.6);
   const at=i=>[20+14*Math.cos((i*60-90)*Math.PI/180),20+14*Math.sin((i*60-90)*Math.PI/180)].map(n=>n.toFixed(1)).join(' ');
   return PIECES.map((c,i)=>`<path d="M20 20L${at(i)}A14 14 0 0 1 ${at(i+1)}z" fill="${c}"/>`).join('')+`<circle cx="20" cy="20" r="14" fill="none" stroke="${INK}" stroke-width="2"/>`;
@@ -996,9 +998,9 @@ function cheer(broken,pts,chain,wasBest){
 // game styles. "limit" is the starting moves, life or seconds
 const MODES={
   daily:{name:'Daily Basic',desc:'37 moves, get the high score',limit:37,label:'moves left'},
-  pro:{name:'Daily Pro',desc:'Every block from the start',limit:37,label:'moves left'},
+  pro:{name:'Daily Pro',desc:'Every tile from the start',limit:37,label:'moves left'},
   endless:{name:'Endless Play',desc:'',limit:0,label:''},
-  survival:{name:'Survival Mode',desc:'Play until you are blocked',limit:0,label:''},
+  survival:{name:'Survival Mode',desc:'Play until you are stuck',limit:0,label:''},
   timed:{name:'Countdown',desc:'Top score in 90 seconds',limit:90,label:'seconds'}};
 // each hint in a run costs one base price more than the last
 const hintCost=()=>25*(hints+1);
@@ -1062,17 +1064,36 @@ function arrivals(){
 }
 function nextUnlock(){
   const box=$('nextico');
-  const next=mode==='endless'&&[...GUIDE['Power-ups'](),...GUIDE.Blocks()].filter(e=>e[2]>level).sort((a,b)=>a[2]-b[2])[0];
+  const next=mode==='endless'&&[...GUIDE['Power-ups'](),...GUIDE.Tiles()].filter(e=>e[2]>level).sort((a,b)=>a[2]-b[2])[0];
   box.hidden=!next;
   const key=next?next[1]+style+(document.body.className||''):'';
   if(box.dataset.key!==key){box.dataset.key=key;box.innerHTML=next?art(spec(next[0])):''}
 }
-function state(){return {pw,newAwards,run,corners,hats,lucky,presented,present,from,freeze,combo,mode,day,rs,left,over,tainted,score,level,base,fired,defused,tier,moves,cleared,hints,spent,hintedAt,bestChain,bigMove,boards,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:x.sink?[0,1,1,'sink']:x.inf?[0,1,1,'inf']:x.sick?[0,1,1,'sick']:[])]))}}
+function state(){return {pw,newAwards,badSwaps,sunkRun,run,corners,hats,lucky,presented,present,from,freeze,combo,mode,day,rs,left,over,tainted,score,level,base,fired,defused,tier,moves,cleared,hints,spent,hintedAt,bestChain,bigMove,boards,strip,g:G.map(r=>r.map(x=>[x.t,x.s,x.hp,x.ev,x.fuse,x.shift?x.next+1:0,x.at||0,...(big(x)?[x.id,wide(x),tall(x)]:x.arrow?[0,1,1,x.arrow]:x.sink?[0,1,1,'sink']:x.inf?[0,1,1,'inf']:x.sick?[0,1,1,'sick']:[])]))}}
 const dayStore=m=>m==='pro'?'glintPro':'glintDaily';
 const slot=()=>isDaily()?dayStore(mode):'glint';
 function save(){try{localStorage[slot()]=JSON.stringify(state())}catch(e){}}
 const read=k=>{try{return JSON.parse(localStorage[k])||null}catch(e){return null}};
 
+// what the Medic can fix: anything that is more than a plain colored tile (bonuses are left alone)
+const isBad=g=>g.s==='stone'||(!g.s&&(germ(g)||g.inf||g.sink||g.arrow||g.shift||big(g)||(!!g.ev&&!isBonus(g))));
+function treat(n=5){
+  const bad=blocks().filter(([g])=>isBad(g));let done=0;
+  while(done<n&&bad.length){
+    const [g,r,c]=bad.splice(R()*bad.length|0,1)[0];done++;
+    const fresh=[];
+    if(big(g)){
+      // a big tile breaks into ordinary ones of its color
+      for(let y=0;y<tall(g);y++)for(let x=0;x<wide(g);x++){const m=gem(g.t,null,1);m.arrow=null;G[r+y][c+x]=m;make(m,r+y,c+x);fresh.push(m)}
+      g.el.remove();
+    }else{
+      if(g.s==='stone'){g.s=null;g.t=rnd();g.hp=1}
+      g.ev=null;g.fuse=0;g.arrow=null;g.shift=false;g.sink=false;g.inf=false;g.el.innerHTML=art(g);fresh.push(g);
+    }
+    fresh.forEach(m=>{m.el.classList.add('hint');setTimeout(()=>m.el.classList.remove('hint'),1200)});
+  }
+  return done;
+}
 // Deal damage to a map of "r,c" -> hits, firing any specials caught in it, then drop new tiles
 const add=(m,r,c,d=1)=>{const k=r+','+c;m.set(k,Math.max(d,m.get(k)||0))};
 async function clear(hits,chain){
@@ -1085,6 +1106,7 @@ async function clear(hits,chain){
     if(g.s==='col'){sweep([[0,c],[N-1,c]]);for(let i=0;i<N;i++)add(hits,i,c)}
     if(g.s==='bomb'&&!g.used){g.used=true;say('Bomb!','','big');for(let y=r-1;y<=r+1;y++)for(let x=c-1;x<=c+1;x++)if(G[y]?.[x])add(hits,y,x,3)}
     if(g.s==='bolt'&&!g.used){g.used=true;say('Lightning!','','big');const all=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(y!==r||x!==c)all.push([y,x]);for(let i=0;i<8&&all.length;i++){const [y,x]=all.splice(R()*all.length|0,1)[0];G[y][x].zapped=true;add(hits,y,x,3)}}
+    if(g.s==='medic'&&!g.used){g.used=true;const n=treat();say(n?'Medic fixed '+n+(n>1?' tiles':' tile'):'Medic found nothing to fix','','big')}
     if(g.s==='freeze'&&!g.used){g.used=true;freeze=4;say('Countdowns frozen for 3 moves','','big')}
     if(g.s==='prism'&&!g.used){g.used=true;const t=rnd();say('Star caught: 3 hits to one color','','big',PIECES[t]);G.forEach((row,y)=>row.forEach((x,X)=>{if(x.t===t){x.zapped=true;add(hits,y,X,3)}}))}
   }
@@ -1359,7 +1381,7 @@ function dropBig(w,h){
 }
 let gift=null,starsHeld=0;
 const STAR_POINTS=100;
-const POWER_AT={prism:3,bomb:7,wild:11,bolt:15,freeze:19};
+const POWER_AT={prism:3,bomb:7,wild:11,medic:14,bolt:15,freeze:19};
 const powerKinds=()=>Object.keys(POWER_AT).filter(k=>lv()>=POWER_AT[k]);
 const randomPower=()=>{const k=powerKinds();return k[R()*k.length|0]};
 function makePower(g,k){g.shift=false;g.arrow=null;g.t=-1;g.s=k;g.hp=1;g.el.innerHTML=art(g)}
@@ -1533,6 +1555,11 @@ function demos(){
       const fr=cls=>f('z',0,0,{s:'freeze',t:-1,hp:1},cls),cd=n=>f('c',2,0,{t:P,hp:2,ev:'heal',fuse:n}),m=t=>f('m',1,0,{t});
       return {cols:3,rows:1,frames:[[fr(),m(O),cd(3)],[fr(),m(O),cd(2)],[fr('flash'),m(O),cd(2)],[m(B),cd(2)],[m(G2),cd(2)],[m(O),cd(2)]]};
     }
+    if(k==='medic'){
+      const md=cls=>f('z',0,0,{s:'medic',t:-1,hp:1},cls),st=(o,cls)=>f('s',1,0,o,cls),vi=(o,cls)=>f('v',2,0,o,cls);
+      const a=[md(),st({s:'stone',t:-1}),vi({t:P,hp:1,ev:'virus',fuse:6})],b=[st({t:B,hp:1}),vi({t:P,hp:1})];
+      return {cols:3,rows:1,frames:[a,a,[md('flash'),st({s:'stone',t:-1},'flash'),vi({t:P,hp:1,ev:'virus',fuse:6},'flash')],b,b,b]};
+    }
     const at=k==='bomb'?4:k==='bolt'?0:3,target=k==='bomb'?cells.map((_,i)=>i):k==='bolt'?[0,2,4,5,7]:[1,3,5,8];
     const grid=state=>cells.map(([x,y],i)=>{
       const hit=target.includes(i)||i===at;
@@ -1585,9 +1612,9 @@ function levelModal(oldTier){
   if(level===SINK_LEVEL)add.push([d.sink(),'Anchor tiles','Match it before it sinks to the bottom row, or lose '+SINK_COST+' points.']);
   if(level===4)add.push([d.heal(),'Heal tiles','Break one before its countdown ends, or it toughens its neighbors.']);
   if(level===8)add.push([d.rise(),'Rising floor tiles','Break one in time, or a new row pushes up and '+rise+'.']);
-  if(level===9)add.push([d.bigDemo(1,2),'1x2 blocks','One block, two tiles in a line. It stays put, so swipe a neighbor to match it.']);
-  if(level===WIDE_LEVEL)add.push([d.bigDemo(2,1),'2x1 blocks','The same idea, lying down.']);
-  if(level===STONE_LEVEL)add.push([d.stone(),'Stone blocks','No color and no swiping. Match right next to one twice to break it.']);
+  if(level===9)add.push([d.bigDemo(1,2),'1x2 tiles','One tile that counts as two in a line. It stays put, so swipe a neighbor to match it.']);
+  if(level===WIDE_LEVEL)add.push([d.bigDemo(2,1),'2x1 tiles','The same idea, lying down.']);
+  if(level===STONE_LEVEL)add.push([d.stone(),'Stone tiles','No color and no swiping. Match right next to one twice to break it.']);
   if(level===ARROW_LEVEL)add.push([d.arrow('v'),'Two-way arrows','Swipe them only along their arrows: up and down, or left and right.']);
   if(level===ONEWAY_LEVEL)add.push([d.arrow('u'),'One-way arrows','These only swipe the way the arrow points.']);
   if(level===INF_LEVEL)add.push([d.inf(),'Infinity tiles','Matching never breaks one. Clear under it until it reaches the bottom for +'+INF_POINTS+', or hit it with a star or lightning.']);
@@ -1598,13 +1625,13 @@ function levelModal(oldTier){
   if(level===VIRUS2_LEVEL)add.push([d.virus2(),'Hardened virus tiles',"The thick base means two matches, and so does what it infects. It can't be swiped."]);
   if(level===RAD2_LEVEL)add.push([d.rad2(),'Hardened radioactive tiles',"Radioactive, on a thick base: two matches, and so does what it infects. It can't be swiped."]);
   if(level===SPREAD3_LEVEL)add.push([d.faster(),'Faster spread','Virus and radiation tiles now infect 3 tiles instead of 2.']);
-  if(level===26)add.push([d.bigDemo(2,2),'2x2 blocks','Two tiles in any row or column it sits in, and four times the points.']);
+  if(level===26)add.push([d.bigDemo(2,2),'2x2 tiles','Two tiles in any row or column it sits in, and four times the points.']);
   const blocks=add.length; // anything after this is a tougher rule, not a new block
   if(r.max>was.max)add.push([d.ticking(r.max,r.fuse),r.max+' countdowns at once','More to keep an eye on.']);
   if(r.fuse<was.fuse)add.push([d.ticking(1,r.fuse),'Shorter countdowns','You now get '+r.fuse+' moves.']);
   if(tier>oldTier)add.push([d.tough(),'Tougher tiles','New tiles can take up to '+tier+' hits.']);
   if(mode==='pro')add.length=0;
-  show(`<h2>Level ${level-1} complete</h2>`+(add.length?(blocks?`<p class="sub unlock">New block unlocked: ${add.slice(0,blocks).map(a=>a[1]).join(', ')}</p>`:`<p class="sub">Harder now</p>`):'')+
+  show(`<h2>Level ${level-1} complete</h2>`+(add.length?(blocks?`<p class="sub unlock">New tile unlocked: ${add.slice(0,blocks).map(a=>a[1]).join(', ')}</p>`:`<p class="sub">Harder now</p>`):'')+
     add.map(([,h,t],i)=>`<div class="new"><div>${i<blocks?'':`<b>${h}</b>`}<small>${t}</small></div><div class="demo" aria-hidden="true"></div></div>`).join('')+
     (opened?`<p class="sub unlock">${opened}</p>`:'')+
     (starsHeld?`<p class="stars" style="visibility:hidden">${starsHeld} unused power-up${starsHeld>1?'s':''}: <b>+${starsHeld*STAR_POINTS}</b></p>`:'')+
@@ -1690,7 +1717,7 @@ async function sinkCheck(){
     const sunk=found.filter(g=>g.sink).length,freed=found.length-sunk;
     found.forEach(g=>g.el.classList.add('firing'));await wait(600);
     found.forEach(g=>{g.el.classList.add('pop');G[N-1][G[N-1].indexOf(g)]=null});
-    if(sunk){score=Math.max(Math.min(base,score),score-SINK_COST*sunk);say('Anchor hit the bottom','-'+SINK_COST*sunk,'bad')}
+    if(sunk){sunkRun+=sunk;if(sunkRun>=3)earn('anchors');score=Math.max(Math.min(base,score),score-SINK_COST*sunk);say('Anchor hit the bottom','-'+SINK_COST*sunk,'bad')}
     if(freed){earn('inf');const each=level===SPECIAL_LEVEL?SPECIAL_LEVEL:INF_POINTS;score+=each*freed;cleared+=freed;cheerUp('Infinity tile cleared','+'+each*freed,'big')}
     await wait(190);found.forEach(g=>g.el.remove());refill();await wait(210);await settle(2);
   }
@@ -1743,15 +1770,15 @@ async function move(a,b){
     busy=false;return;
   }
   const star=starOk(A,B);
-  if(!coach&&!star&&(fixed(A)||fixed(B))){wipe();say(stuckText(A,B));return}
-  if(!coach&&!star&&!arrowOk(a,b)){wipe();say('Arrow tiles only swipe the way they point');return}
+  if(!coach&&!star&&(fixed(A)||fixed(B))){wipe();say(stuckText(A,B));slip();return}
+  if(!coach&&!star&&!arrowOk(a,b)){wipe();say('Arrow tiles only swipe the way they point');slip();return}
   if(coach){
     // only the swap being shown counts until they have done it once
     const k=[a.join(),b.join()];
     if(!k.includes(coach.a)||!k.includes(coach.b))return;
     endCoach(true);
   }
-  if(A.s!=='prism'&&B.s!=='prism'&&inLine(a,b)){wipe();say("Can't swap inside a line");return}
+  if(A.s!=='prism'&&B.s!=='prism'&&inLine(a,b)){wipe();say("Can't swap inside a line");slip();return}
   busy=true;wipe();
   const before=cleared,startScore=score;moveChain=1;
   // a big or poisoned tile stays put: the star jumps onto it
@@ -1763,6 +1790,7 @@ async function move(a,b){
   if(A.s==='prism'||B.s==='prism'){
     moves++;
     const hits=new Map(),other=A.s==='prism'?B:A,both=A.s===B.s;
+    if(both)earn('double');
     [A,B].forEach(g=>{if(g.s==='prism')g.used=true});A.dirty=B.dirty=false;
     const wave=both?'Double star: 3 hits to everything':'Star: 3 hits to every tile of one color';
     const tone=other.t<0?rnd():other.t;
@@ -1776,7 +1804,7 @@ async function move(a,b){
     await settle(1,[a.join(),b.join()]);
     if(typeof hat==='number'){hats=[];score+=150;cheerUp('Hat trick: same color 3 moves running','+150','big',PIECES[hat])}
     await after(before,startScore)}
-  else{sfx('nope');A.dirty=B.dirty=false;swapData(a,b);place(A,...a);place(B,...b);await wait(190)}
+  else{slip();sfx('nope');A.dirty=B.dirty=false;swapData(a,b);place(A,...a);place(B,...b);await wait(190)}
   busy=false;
 }
 
@@ -1861,7 +1889,7 @@ const tap=(id,fn)=>$(id).onclick=fn;
 let freeze=0,combo=0,extra=null,run,boards=0;
 function reset(m){
   freeze=combo=0;mode=m;left=MODES[m].limit;over=false;tainted=false;sel=null;
-  score=0;level=1;base=0;tier=START;moves=cleared=fired=defused=0;run=newId();corners=[];hats=[];lucky=0;presented=false;present='';from=null;hadFour=false;pw=false;newAwards=[];
+  score=0;level=1;base=0;tier=START;moves=cleared=fired=defused=0;run=newId();corners=[];hats=[];lucky=0;presented=false;present='';from=null;hadFour=false;pw=false;newAwards=[];badSwaps=sunkRun=0;
   hints=spent=bigMove=boards=0;beaten=false;cheered=-9;hintedAt=-1;bestChain=1;strip=[];
 }
 // one-step tutorial: show one real swap on their own board, then let them make it
@@ -1923,7 +1951,7 @@ function start(m){
 function loadState(s){
   reset(MODES[s.mode]?s.mode:'endless');
   left=s.left||0;over=!!s.over;tainted=!!s.tainted;day=s.day||'';
-  run=s.run||NO_RUN;pw=!!s.pw;newAwards=s.newAwards||[];fired=s.fired||0;defused=s.defused||0;score=s.score;level=s.level;base=s.base;tier=s.tier||START;moves=s.moves||0;cleared=s.cleared||0;
+  run=s.run||NO_RUN;pw=!!s.pw;newAwards=s.newAwards||[];badSwaps=s.badSwaps||0;sunkRun=s.sunkRun||0;fired=s.fired||0;defused=s.defused||0;score=s.score;level=s.level;base=s.base;tier=s.tier||START;moves=s.moves||0;cleared=s.cleared||0;
   hints=s.hints||0;spent=s.spent||0;hintedAt=s.hintedAt??-1;bestChain=s.bestChain||1;bigMove=s.bigMove||0;strip=s.strip||[];boards=s.boards||0;corners=(s.corners||[]).map(x=>x??undefined);hats=s.hats||[];lucky=s.lucky||0;presented=!!s.presented;present=s.present||'';from=s.from||null;freeze=s.freeze||0;combo=s.combo||0;
   const joined={};
   G=s.g.map(r=>r.map(([t,k,h,ev,f,sh,at,id,w,hh,arrow])=>{
@@ -1956,12 +1984,12 @@ let opened='';
 function reached(l){try{if(l>furthest())localStorage.glintFurthest=l}catch(e){}}
 // level 37 sits in the collection as a mystery: what it does is left for them to find out
 const MYSTERY=[{svg:'<svg viewBox="0 0 40 40"><rect x="1.500" y="1.500" width="37" height="37" rx="7" fill="#ffe14d"/><text x="20" y="27" font-size="19" font-weight="800" text-anchor="middle" font-family="Chakra Petch,system-ui" fill="#14062a">37</text></svg>'},'Mystery bonus level',37,'Level 37. You made it.'];
-const entries=()=>[...GUIDE.Blocks(),...GUIDE['Power-ups'](),MYSTERY].sort((a,b)=>a[2]-b[2]);
+const entries=()=>[...GUIDE.Tiles(),...GUIDE['Power-ups'](),MYSTERY].sort((a,b)=>a[2]-b[2]);
 const found=()=>{const f=furthest();return entries().filter(e=>e[2]<=f).length};
 const demoFor=n=>{const d=demos(),power=Object.keys(POWERS).find(k=>POWERS[k][0]===n);
   if(power)return d.power(power);
-  return {'Color shifter':d.shifter,'Bonus tile':d.bonus,'Hourglass tile':()=>d.bonus('time'),'Anchor':d.sink,'Heal tile':d.heal,'Rising floor':d.rise,'1x2 block':()=>d.bigDemo(1,2),
-    '2x1 block':()=>d.bigDemo(2,1),'2x2 block':()=>d.bigDemo(2,2),'Stone':d.stone,'Two-way arrow':()=>d.arrow('v'),'One-way arrow':()=>d.arrow('u'),
+  return {'Color shifter':d.shifter,'Bonus tile':d.bonus,'Hourglass tile':()=>d.bonus('time'),'Anchor':d.sink,'Heal tile':d.heal,'Rising floor':d.rise,'1x2 tile':()=>d.bigDemo(1,2),
+    '2x1 tile':()=>d.bigDemo(2,1),'2x2 tile':()=>d.bigDemo(2,2),'Stone':d.stone,'Two-way arrow':()=>d.arrow('v'),'One-way arrow':()=>d.arrow('u'),
     'Infinity tile':d.inf,'Stone maker':d.petrify,'Virus':d.virus,'Radioactive':d.rad,'Hardened virus':d.virus2,'Hardened radioactive':d.rad2,'Spin tile':d.turn}[n]?.()};
 function giftList(){
   const mine=myGifts(),next=nextDates(),today=dayKey(),year=new Date().getFullYear();
@@ -1973,7 +2001,7 @@ function giftList(){
     rest.map(h=>`<div class="gift"><span>?</span><b>${h.name==='Glint Anniversary Trophy'&&!since()?'1 year after your first game':when(next[h.name])}</b></div>`).join('')+'</div>';
 }
 // achievements. Progress stays on the device, like the rest of the player's stats
-const ACH_TIERS=['Easy','Medium','Hard','Legendary','Unpossible'];
+const ACH_TIERS=['Easy','Medium','Hard','Legendary','Unpossible','Mystery'],MYSTERY_TIER=5;
 // [id, tier, name, the running total it counts, the figure to reach]
 const ACH=[
   ['c3',0,'Make a 3 combo'],['m4',0,'Match 4'],['power',0,'Use a power-up'],['daily',0,'Finish a Daily Challenge'],['timed',0,'Finish a game in Countdown'],
@@ -1986,9 +2014,20 @@ const ACH=[
   ['g49',3,'Collect all 49 gifts','gifts',49],['s250k',3,'250,000 in one game'],['t20k',3,'20,000-point turn'],['n37',3,'Break 37 tiles in one turn'],
   ['c10',4,'10 combo'],['s500k',4,'500,000 in one game'],['d365',4,'365-day streak','days',365],['all5',4,'Hold #1 in all five modes at once'],['c15',4,'15 combo'],
   ['s1m',4,'1,000,000 in one game'],['t50k',4,'50,000-point turn'],['daily15k',4,'Score 15,000 in a Daily'],['timed200k',4,'Score 200,000 in Countdown'],['surv3700',4,'Survive 3,700 moves'],
-  ['l100',4,'Reach level 100'],['b370k',4,'Break 370,000 tiles total','tiles',370000],['king37',4,'Hold #1 in the Daily 37 days running','king',37],['pure',4,'100,000 with no hints or power-ups']];
+  ['l100',4,'Reach level 100'],['b370k',4,'Break 370,000 tiles total','tiles',370000],['king37',4,'Hold #1 in the Daily 37 days running','king',37],['pure',4,'100,000 with no hints or power-ups'],
+  // mystery: named only once earned
+  ['m37',5,'The 37th Minute'],['photo',5,'Photo Finish'],['butter',5,'Butterfingers'],['hoard',5,'Hoarder'],['zero',5,'Patient Zero'],
+  ['anchors',5,'Anchors Away'],['double',5,'Double Trouble'],['mirror',5,'Backwards Too'],['gasp',5,'Last Gasp'],['rtfm',5,'RTFM']];
 // pw: a power-up went off this run. newAwards: what this run has earned, for the end screen
-let pw=false,newAwards=[];
+let pw=false,newAwards=[],badSwaps=0,sunkRun=0;
+// reads the same both ways once the final zero is set aside, like 12,210
+const mirrored=v=>{const t=String(v).replace(/0$/,'');return v>=1000&&t===[...t].reverse().join('')};
+function slip(){if(++badSwaps>=10)earn('butter')}
+function readHelp(tab){
+  const a=achData();if(a.done.rtfm)return;
+  a.helped=[...new Set([...(a.helped||[]),tab])];achSave(a);
+  if(HELP_TABS.every(t=>a.helped.includes(t)))earn('rtfm');
+}
 // which collection tabs hold something not looked at yet
 const NEW_STAR='<i class="newstar" role="img" aria-label="new">\u2605</i>';
 const tabCount=t=>t==='Gifts'?Object.keys(myGifts()).length:entries().filter(e=>e[2]<=furthest()&&isBonusEntry(e)===(t==='Bonuses')).length;
@@ -2039,6 +2078,11 @@ function awardTurn(broke,pts){
   }
   if(!a.modes.includes(mode))a.modes.push(mode);
   achSave(a);
+  {const t=new Date();if(t.getMinutes()===37&&t.getHours()%12===3)earn('m37')}
+  {const all=[...new Set(G.flat())].filter(Boolean);
+  if(all.filter(g=>g.s==='row'||g.s==='col'||POWERS[g.s]).length>=5)earn('hoard');
+  if(all.filter(germ).length>=10)earn('zero')}
+  if(isDaily()&&left<=0&&broke>=10)earn('gasp');
   reach(moveChain,[[3,'c3'],[5,'c5'],[6,'c6'],[7,'c7'],[10,'c10'],[15,'c15']]);
   reach(pts,[[1000,'t1k'],[5000,'t5k'],[20000,'t20k'],[50000,'t50k']]);
   reach(broke,[[37,'n37']]);
@@ -2054,11 +2098,13 @@ function awardEnd(){
   if(tainted)return;
   if(isDaily()){earn('daily');if(!hints)earn('nohint')}
   if(mode==='timed')earn('timed');
+  if(mirrored(rank()))earn('mirror');
 }
 // once a finished run has been placed in the table
 async function awardBoard(m,v,rows){
   if(tainted)return;
   if(rows.length<10||v>=Number(rows[9].score))earn('top10');
+  if(isDaily(m)){const other=rows.find(x=>!x.me);if(other&&Math.abs(v-Number(other.score))<=10)earn('photo')}
   if(!rows.length||v<Number(rows[0].score))return;
   earn('first');
   if(m==='daily'){
@@ -2084,8 +2130,8 @@ function awardList(){
   return `<p>${got} of ${ACH.length} achievements earned.</p>`+ACH_TIERS.map((t,i)=>{
     const list=ACH.filter(x=>x[1]===i);
     return `<h3 class="tier">${t} <small>${list.filter(x=>a.done[x[0]]).length}/${list.length}</small></h3>`+list.map(([id,,n,k,goal])=>{
-      const on=a.done[id];
-      return `<div class="ach${on?' got':''}"><i>${on?'\u2605':'\u2606'}</i><span>${n}</span><small>${on||(k?Math.min(achCount(a,k),goal).toLocaleString('en-US')+' / '+goal.toLocaleString('en-US'):'')}</small></div>`;
+      const on=a.done[id],shown=i===MYSTERY_TIER&&!on?'???':n;
+      return `<div class="ach${on?' got':''}"><i>${on?'\u2605':'\u2606'}</i><span>${shown}</span><small>${on||(k?Math.min(achCount(a,k),goal).toLocaleString('en-US')+' / '+goal.toLocaleString('en-US'):'')}</small></div>`;
     }).join('');
   }).join('');
 }
@@ -2155,7 +2201,7 @@ const playButton=m=>locked(m)?`<button id="hplay" class="locked" disabled>Level 
   :`<button id="hplay" class="main">${waiting(m)?.moves?'Resume':'Play now'}</button>`;
 function menu(){
   quit('menu');dropBanners();
-  const r=read('glint'),resume=r&&!r.over&&MODES[r.mode]&&(r.moves>0||r.mode==='endless');
+  const r=read('glint'),resume=r&&!r.over&&MODES[r.mode]&&!locked(r.mode)&&(r.moves>0||r.mode==='endless');
   const lock=(m,cls,label)=>`<button class="${cls} locked" disabled>${label}<small>Level ${NEED[m]}</small></button>`;
   const half=(m,label)=>{if(locked(m))return lock(m,'daily',label);const d=todays(m),on=d&&!d.over;return `<button class="daily${on?' live':''}" id="go_${m}">${on?'Resume ':''}${label}</button>`};
   const fresher=locked('daily'),order=Object.entries(MODES).filter(([k])=>!isDaily(k));
@@ -2366,17 +2412,17 @@ const GUIDE={
     [{s:'row'},'Line blaster',0,'Match 4, or a T shape, to make one. Match it again to clear its row or column.'],
     ...Object.entries(POWERS).map(([k,[n,d]])=>[{s:k,t:-1,hp:1},n,POWER_AT[k],d]),
     [{ev:'x2',hp:1,fuse:6},'Bonus tile',BONUS_LEVEL,'Match it in time: double points (6 moves) or triple (4 moves).']],
-  'Blocks':()=>[
+  'Tiles':()=>[
     [{ev:'time',hp:1,fuse:6},'Hourglass tile',1,'Countdown and Daily Challenge. Match it in time for +'+TIME_BONUS+' (seconds or moves), or lose '+TIME_BONUS+'.'],
     [{hp:3},'Numbered tile',1,'The number is how many hits it still needs.'],
     [{hp:2,shift:true,at:1,next:2},'Color shifter',2,'The next hit turns it the second color.'],
     [{ev:'heal',fuse:6},'Heal tile',4,'Break it in time, or its neighbors get tougher.'],
     [{ev:'rise',fuse:6},'Rising floor',8,'Break it in time, or a new row pushes up.'],
-    [{w:1,h:2},'1x2 block',9,'Counts as two tiles. It cannot be swiped.'],
+    [{w:1,h:2},'1x2 tile',9,'Counts as two tiles. It cannot be swiped.'],
     [{inf:true,hp:1},'Infinity tile',INF_LEVEL,'Matching never breaks it. Get it to the bottom row for '+INF_POINTS+' points, or destroy it with a star or lightning.'],
     [{ev:'spin',fuse:6},'Spin tile',TURN_LEVEL,'Break it in time, or the board turns.'],
     [{sink:true,hp:1},'Anchor',SINK_LEVEL,'Match it before the bottom row, or lose '+SINK_COST+' points.'],
-    [{w:2,h:1},'2x1 block',WIDE_LEVEL,'Counts as two tiles. It cannot be swiped.'],
+    [{w:2,h:1},'2x1 tile',WIDE_LEVEL,'Counts as two tiles. It cannot be swiped.'],
     [{s:'stone',t:-1},'Stone',STONE_LEVEL,'Match right next to it twice to break it.'],
     [{arrow:'h'},'Two-way arrow',ARROW_LEVEL,'Swipes only along its arrows.'],
     [{arrow:'r'},'One-way arrow',ONEWAY_LEVEL,'Swipes only the way it points.'],
@@ -2385,9 +2431,9 @@ const GUIDE={
     [{ev:'rad',fuse:10},'Radioactive',RAD_LEVEL,'When its countdown ends it infects 2 random tiles (3 from level '+SPREAD3_LEVEL+'), then turns normal. It can\'t be swiped. One match clears it.'],
     [{ev:'virus2',fuse:10},'Hardened virus',VIRUS2_LEVEL,"The thick base means two matches, and so does what it infects. It can't be swiped."],
     [{ev:'rad2',fuse:10},'Hardened radioactive',RAD2_LEVEL,"Radioactive, on a thick base: two matches, and so does what it infects. It can't be swiped."],
-    [{w:2,h:2},'2x2 block',26,'Two tiles in any line, four times the points.']]};
+    [{w:2,h:2},'2x2 tile',26,'Two tiles in any line, four times the points.']]};
 const guide=tab=>GUIDE[tab]().map(([o,n,l,d])=>`<div class="new entry"><span class="ico">${art(spec(o))}</span><div><b>${n}</b>${l>1?` <em>Level ${l}</em>`:''}<small>${d}</small></div></div>`).join('')+(tab==='Power-ups'?'<p class="sub">Once unlocked, you get a random one each level, for 5 or more in a row, or for an L shape.</p>':'');
-const HELP_TABS=['Basics','Scoring','Modes','Power-ups','Blocks','Tutorial'];
+const HELP_TABS=['Basics','Scoring','Modes','Power-ups','Tiles','Tutorial'];
 function help(tab){
   if(tab==='Tutorial')track('Opened Tutorial',{auto_opened:false});
   const body=tab==='Tutorial'
@@ -2397,6 +2443,7 @@ function help(tab){
 ${body}<button class="main" id="shut">Got it</button>`);
   if(tab==='Tutorial')tap('showme',()=>{screen.hidden=true;startCoach()});
   HELP_TABS.forEach(k=>tap('tab_'+k,()=>help(k)));
+  readHelp(tab);
   screen.classList.add('help');screen.scrollTop=0;
   tap('shut',()=>screen.hidden=true);
 }
