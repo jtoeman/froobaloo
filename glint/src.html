@@ -305,6 +305,10 @@ nav button,#card #mbar button,#card .styles button{min-width:0;overflow:hidden}
 .ach.got{color:#fff;box-shadow:inset 0 0 0 2px #ffe14d}.ach.got i{color:#ffe14d}
 #awards{margin:6px 0;color:#ffe14d}
 .bbox.top{z-index:60}
+#card #tabs button,#card #mbar #coll{position:relative;overflow:visible!important}
+.newstar{position:absolute;top:-13px;right:-8px;z-index:2;font:normal 30px/1 system-ui,sans-serif;color:#ffe14d;-webkit-text-stroke:5px #ff2e9a;paint-order:stroke fill;filter:drop-shadow(0 0 6px #ff2e9a);pointer-events:none;animation:newstar 1.2s ease-in-out infinite alternate}
+@keyframes newstar{to{transform:scale(1.25) rotate(12deg)}}
+@media(prefers-reduced-motion:reduce){.newstar{animation:none}}
 </style>
 </main>
 <script>
@@ -316,7 +320,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=116,START=5;
+const BUILD=117,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -758,6 +762,8 @@ let cheered=-9,beaten=false,burstTimer;
 // over a level card with something to read, the burst sits below the words, smaller if need be
 // a bonus gets its line in the log and a small arcade box where it happened
 let spot=[50,40];
+// a banner from the game does not follow the player to another screen
+function dropBanners(){document.querySelectorAll?.('.bbox.top').forEach?.(d=>d.remove())}
 function popBox(text,colors,ms=900,top=false){
   if(!reactions||!board.getBoundingClientRect)return;
   const r=board.getBoundingClientRect(),up=document.querySelectorAll?.(top?'.bbox.top':'.bbox:not(.top)').length||0,d=document.createElement('div');
@@ -1984,6 +1990,7 @@ const ACH=[
 // pw: a power-up went off this run. newAwards: what this run has earned, for the end screen
 let pw=false,newAwards=[];
 // which collection tabs hold something not looked at yet
+const NEW_STAR='<i class="newstar" role="img" aria-label="new">\u2605</i>';
 const tabCount=t=>t==='Gifts'?Object.keys(myGifts()).length:entries().filter(e=>e[2]<=furthest()&&isBonusEntry(e)===(t==='Bonuses')).length;
 const tabNew=t=>{const a=achData();return t==='Achievements'?!!a.unseen:tabCount(t)>(a.seen?.[t]??Infinity)};
 function markSeen(t){
@@ -2087,8 +2094,8 @@ const BONUS_NAMES=['Line blaster','Bonus tile','Hourglass tile',...Object.values
 const isBonusEntry=e=>e===MYSTERY||BONUS_NAMES.includes(e[1]);
 const COLL_TABS=['Tiles','Bonuses','Gifts','Achievements'];
 function collection(tab='Tiles'){
-  markSeen(tab);
-  const tabs=`<div id="tabs" class="quad">${COLL_TABS.map(k=>`<button id="ctab_${k}" class="${k===tab?'on':''}">${k}${tabNew(k)?' \u2605':''}</button>`).join('')}</div>`;
+  markSeen(tab);dropBanners();
+  const tabs=`<div id="tabs" class="quad">${COLL_TABS.map(k=>`<button id="ctab_${k}" class="${k===tab?'on':''}">${k}${tabNew(k)?NEW_STAR:''}</button>`).join('')}</div>`;
   const wire=()=>{screen.classList.add('help');screen.scrollTop=0;tap('cback',menu);COLL_TABS.forEach(k=>tap('ctab_'+k,()=>collection(k)))};
   if(tab==='Achievements'){show(tabs+awardList()+'<button class="main" id="cback">Back</button>');wire();return}
   if(tab==='Gifts'){show(tabs+giftList()+'<button class="main" id="cback">Back</button>');wire();return}
@@ -2147,7 +2154,7 @@ function playMode(m){
 const playButton=m=>locked(m)?`<button id="hplay" class="locked" disabled>Level ${NEED[m]}</button>`
   :`<button id="hplay" class="main">${waiting(m)?.moves?'Resume':'Play now'}</button>`;
 function menu(){
-  quit('menu');
+  quit('menu');dropBanners();
   const r=read('glint'),resume=r&&!r.over&&MODES[r.mode]&&(r.moves>0||r.mode==='endless');
   const lock=(m,cls,label)=>`<button class="${cls} locked" disabled>${label}<small>Level ${NEED[m]}</small></button>`;
   const half=(m,label)=>{if(locked(m))return lock(m,'daily',label);const d=todays(m),on=d&&!d.over;return `<button class="daily${on?' live':''}" id="go_${m}">${on?'Resume ':''}${label}</button>`};
@@ -2159,7 +2166,7 @@ function menu(){
       ?`<button class="mode${r.moves?' live':''}" id="resume">${r.moves?'Resume ':''}${m.name}</button>`
       :`<button class="mode${fresher?' first':''}" id="go_${k}">${m.name}</button>`).join('');
   show('<h2>Glint</h2>'+(fresher?modes+daybox:daybox+modes)+
-    `<div id="mbar">${WEB?'<a id="hubback" href="/" aria-label="froobaloo.com"><img src="/favicon.svg" alt=""></a>':''}<button id="high">High scores</button><button id="coll">Collection${COLL_TABS.some(tabNew)?' \u2605':''}</button><button id="msnd" aria-label="Sound"></button><button id="mgear" aria-label="Settings">${$('gear').innerHTML}</button></div>`);
+    `<div id="mbar">${WEB?'<a id="hubback" href="/" aria-label="froobaloo.com"><img src="/favicon.svg" alt=""></a>':''}<button id="high">High scores</button><button id="coll">Collection${COLL_TABS.some(tabNew)?NEW_STAR:''}</button><button id="msnd" aria-label="Sound"></button><button id="mgear" aria-label="Settings">${$('gear').innerHTML}</button></div>`);
   soundIcon();tap('msnd',toggleAll);
   tap('mgear',()=>settings(menu));
   screen.classList.add('menu');
