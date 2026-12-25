@@ -53,6 +53,10 @@ h1{margin:0 0 6px;font-size:22px;letter-spacing:6px;text-align:center}
 .g svg{width:100%;height:100%;display:block}
 .g.sel svg{scale:.82;outline:3px solid #fff;border-radius:8px}
 .g.hit{scale:.8}
+.g.flipout{z-index:4}.g.flipout>svg{animation:flipout .14s ease-in forwards}
+.g.flipin{z-index:4}.g.flipin>svg{animation:flipin .4s ease-out;overflow:visible}
+@keyframes flipout{to{transform:scale(0,1.15);filter:brightness(1.8)}}
+@keyframes flipin{0%{transform:scale(0,1.15) rotate(0);filter:brightness(1.8)}55%{transform:scale(1.3) rotate(6deg);filter:brightness(1.35) drop-shadow(0 0 7px #fff)}100%{transform:none;filter:none}}
 .g.hint svg{animation:wob .5s ease-in-out 4 alternate}
 .g.stuck{z-index:3}.g.stuck svg{animation:stuck .7s ease-in-out infinite alternate;overflow:visible}
 @keyframes stuck{from{scale:1;filter:drop-shadow(0 0 2px #fff)}to{scale:1.1;filter:drop-shadow(0 0 10px #ffe14d) drop-shadow(0 0 5px #fff)}}
@@ -289,7 +293,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=99,START=5;
+const BUILD=100,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -854,9 +858,16 @@ async function clear(hits,chain){
     board.appendChild(f);setTimeout(()=>f.remove(),800);
   }
   await wait(190);
-  const flipped=hurt.filter(shiftColor).length;
+  const turned=new Set(hurt.filter(shiftColor)),flipped=turned.size;
   if(flipped)say(flipped>1?flipped+' tiles shifted color':'A tile shifted color');
-  hurt.forEach(g=>{g.el.innerHTML=art(g);g.el.classList.remove('hit')});
+  const still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const turning=still?[]:hurt.filter(g=>turned.has(g));
+  hurt.forEach(g=>{if(!turning.includes(g))g.el.innerHTML=art(g);g.el.classList.remove('hit')});
+  // a color change flips the tile over: edge on, swap the face, then open out with a flash
+  if(turning.length){
+    turning.forEach(g=>g.el.classList.add('flipout'));await wait(140);
+    turning.forEach(g=>{g.el.innerHTML=art(g);g.el.classList.replace('flipout','flipin');setTimeout(()=>g.el.classList.remove('flipin'),420)});
+  }
   const secs=TIME_BONUS*gone.filter(g=>g.ev==='time').length;
   if(secs){left+=secs;say('Time bonus','+'+secs+' seconds','big');burst('+'+secs+'SEC')}
   gone.forEach(g=>{if(g.ev&&!isBonus(g)&&!g.sick)defused++;g.el.remove();cleared+=size(g);G.forEach(row=>row.forEach((x,c)=>{if(x===g)row[c]=null}))});
