@@ -335,7 +335,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=122,START=5;
+const BUILD=123,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -367,7 +367,7 @@ function shiftColor(g){
   g.shift=g.hp>1&&R()<shiftOdds();if(g.shift)g.at=1+(R()*(g.hp-1)|0);
   return true;
 }
-const STONE_LEVEL=20,ARROW_LEVEL=22,ONEWAY_LEVEL=25,INF_LEVEL=13,INF_POINTS=200,BONUS_LEVEL=5,SINK_LEVEL=12,SPECIAL_LEVEL=37,DIRS=['u','r','d','l'],MAXSTONE=4,PETRIFY_LEVEL=28,VIRUS_LEVEL=30,VIRUS_FUSE=10,SPREAD_FUSE=6,MAXVIRUS=16,RAD_LEVEL=33,VIRUS2_LEVEL=40,RAD2_LEVEL=43,SPREAD3_LEVEL=46;
+const STONE_LEVEL=20,ARROW_LEVEL=22,ONEWAY_LEVEL=25,INF_LEVEL=13,INF_POINTS=200,BONUS_LEVEL=5,SINK_LEVEL=12,SPECIAL_LEVEL=37,DIRS=['u','r','d','l'],MAXSTONE=3,MAXARROW=5,PETRIFY_LEVEL=28,VIRUS_LEVEL=30,VIRUS_FUSE=10,SPREAD_FUSE=6,MAXVIRUS=16,RAD_LEVEL=33,VIRUS2_LEVEL=40,RAD2_LEVEL=43,SPREAD3_LEVEL=46;
 // virus and radiation tiles go in one match; the hardened ones (ev ends in 2) need two
 const germ=g=>g.ev==='virus'||g.ev==='rad'||g.ev==='virus2'||g.ev==='rad2',hard=g=>germ(g)&&g.ev.endsWith('2'),isRad=g=>g.ev.startsWith('rad');
 const stoneGem=()=>gem(-1,'stone',2);
@@ -447,15 +447,20 @@ function dropSink(show){
 }
 // plain single tiles, safe to turn into something else
 const plain=()=>{const out=[];G.forEach((row,r)=>row.forEach((g,c)=>{if(!big(g)&&!g.s&&!g.ev&&!g.arrow&&!g.sink&&!g.inf)out.push([g,r,c])}));return out};
+const stoneRoom=()=>MAXSTONE-G.flat().filter(x=>x&&x.s==='stone').length,arrowRoom=()=>MAXARROW-(G||[]).flat().filter(x=>x&&x.arrow).length;
+// countdown timers: never shorter than the level's setting, sometimes up to two moves longer
+const spice=f=>f+(R()*3|0);
 function dropStones(n,show){
+  n=Math.min(n,stoneRoom());
   while(n-->0){const open=plain();if(!open.length)return;const [g,r,c]=open[R()*open.length|0];G[r][c]=stoneGem();if(show){g.el.remove();make(G[r][c],r,c)}}
 }
 function dropArrows(n){
+  n=Math.min(n,arrowRoom());
   while(n-->0){const open=plain();if(!open.length)return;const g=open[R()*open.length|0][0];g.arrow=newArrow();g.el.innerHTML=art(g)}
 }
 const gem=(t,s=null,hp=rollHp())=>{
   const shift=!s&&hp>1&&R()<shiftRate();
-  return {shift,at:shift?1+(R()*(hp-1)|0):0,next:shift?nextColor(t):0,t,s,hp:s&&s!=='stone'?1:hp,arrow:!s&&lv()>=ARROW_LEVEL&&R()<.08?newArrow():null,dirty:false,ev:null,fuse:0,id:nextId++,el:null};
+  return {shift,at:shift?1+(R()*(hp-1)|0):0,next:shift?nextColor(t):0,t,s,hp:s&&s!=='stone'?1:hp,arrow:!s&&lv()>=ARROW_LEVEL&&R()<.08&&arrowRoom()>0?newArrow():null,dirty:false,ev:null,fuse:0,id:nextId++,el:null};
 };
 
 // color vision assist adds the shapes; off unless the player turns it on
@@ -689,7 +694,8 @@ function proBoard(){
   if(g=take(true))makeSink(g);
   for(let i=0;i<2;i++){if(g=take(true))makeInf(g);if(g=take()){const [,r,c]=plain().find(x=>x[0]===g);G[r][c]=stoneGem()}}
   if(g=take())makeBonus(g);
-  for(const [ev,fuse] of [['heal',6],['rise',7],['spin',8],['petrify',9],['virus',VIRUS_FUSE],['rad',12],['virus2',14],['rad2',16]])if(g=take()){g.shift=false;g.ev=ev;g.fuse=fuse;g.hp=germ(g)&&!hard(g)?1:2}
+  for(const [ev,fuse] of [['heal',6],['rise',7],['spin',8],['petrify',9],['virus',VIRUS_FUSE],['rad',12],['virus2',14],['rad2',16]])if(g=take()){g.shift=false;g.ev=ev;g.fuse=germ({ev})?fuse:spice(fuse);g.hp=germ(g)&&!hard(g)?1:2}
+  G.flat().forEach(x=>{if(x.arrow){x.arrow=null}});
   for(const a of ['h','v','u','r'])if(g=take()){g.shift=false;g.arrow=a}
   for(const k of ['prism','bomb'])if(g=take()){g.shift=false;g.arrow=null;g.t=-1;g.s=k;g.hp=1}
 }
@@ -1404,7 +1410,7 @@ async function turnBoard(){
   }
   board.offsetHeight;board.classList.remove('still');board.style.transition='';
 }
-function dropSpin(){const open=plain();if(!open.length)return;const g=open[R()*open.length|0][0];g.shift=false;g.ev='spin';g.fuse=rules(level).fuse;g.hp=2;g.el.innerHTML=art(g)}
+function dropSpin(){const open=plain();if(!open.length)return;const g=open[R()*open.length|0][0];g.shift=false;g.ev='spin';g.fuse=spice(rules(level).fuse);g.hp=2;g.el.innerHTML=art(g)}
 function dropBig(w,h){
   for(let n=0;n<60;n++){
     const r=R()*(N-h+1)|0,c=R()*(N-w+1)|0,old=[];
@@ -1466,17 +1472,22 @@ function levelUp(){
   track('Stage Cleared',{mode,style,stage:level-1,moves});
   tier=Math.max(tier,tierAt(level));
   if(mode!=='pro'){
-  if(level===4)dropCountdown('heal',rules(level).fuse);
-  if(level===8)dropCountdown('rise',rules(level).fuse);
+  if(level===4)dropCountdown('heal',spice(rules(level).fuse));
+  if(level===8)dropCountdown('rise',spice(rules(level).fuse));
   if(level===BONUS_LEVEL)dropBonus();
   if(level===SINK_LEVEL)dropSink(true);
   if(level===STONE_LEVEL)dropStones(2,true);
   if(level===ARROW_LEVEL)dropArrows(4);
-  if(level===ONEWAY_LEVEL){const open=plain();for(let i=0;i<3&&open.length;i++){const [g]=open.splice(R()*open.length|0,1)[0];g.arrow=DIRS[R()*4|0];g.el.innerHTML=art(g)}}
+  if(level===ONEWAY_LEVEL){
+    // new one-way arrows where there is room, otherwise some two-way ones narrow to one way
+    const open=plain();let want=3;
+    for(let room=arrowRoom();want&&room>0&&open.length;want--,room--){const [g]=open.splice(R()*open.length|0,1)[0];g.arrow=DIRS[R()*4|0];g.el.innerHTML=art(g)}
+    for(const g of G.flat().filter(x=>HEADS[x.arrow]).slice(0,want)){g.arrow=HEADS[g.arrow][R()*2|0];g.el.innerHTML=art(g)}
+  }
   if(sizesAt(level)>sizesAt(level-1))dropBig(...SIZES[sizesAt(level)-1]);
   if(level===TURN_LEVEL)dropSpin();
   if(level===INF_LEVEL)dropInf(2,true);
-  if(level===PETRIFY_LEVEL)dropCountdown('petrify',rules(level).fuse+1);
+  if(level===PETRIFY_LEVEL)dropCountdown('petrify',spice(rules(level).fuse+1));
   if(level===VIRUS_LEVEL)dropCountdown('virus',VIRUS_FUSE);
   if(level===RAD_LEVEL)dropCountdown('rad',VIRUS_FUSE);
   if(level===VIRUS2_LEVEL)dropCountdown('virus2',VIRUS_FUSE);
@@ -1723,7 +1734,7 @@ async function tickEvents(notes){
   const rule=rules(level);
   if(rule.kinds.length&&moves>=2&&live<rule.max&&R()<.35&&open.length){
     const g=open[R()*open.length|0];
-    g.shift=false;g.ev=rule.kinds[R()*rule.kinds.length|0];g.fuse=rule.fuse;g.hp=2;g.el.innerHTML=art(g);
+    g.shift=false;g.ev=rule.kinds[R()*rule.kinds.length|0];g.fuse=spice(rule.fuse);g.hp=2;g.el.innerHTML=art(g);
   }
   if(lv()>=VIRUS_LEVEL&&!sickCount()&&R()<.12){const kinds=['virus','rad','virus2','rad2'].slice(0,1+(lv()>=RAD_LEVEL)+(lv()>=VIRUS2_LEVEL)+(lv()>=RAD2_LEVEL));dropCountdown(kinds[R()*kinds.length|0],VIRUS_FUSE)}
 }
@@ -1733,7 +1744,7 @@ function beside(g){
   return [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].filter(([y,x])=>{const n=G[y]?.[x];return n&&!big(n)&&!n.s&&!n.sink&&!n.inf&&!isBonus(n)});
 }
 function petrify(g){
-  const hit=beside(g);
+  const hit=shuffle(beside(g)).slice(0,Math.max(0,stoneRoom()));
   hit.forEach(([y,x])=>{G[y][x].el.remove();G[y][x]=stoneGem();make(G[y][x],y,x)});
   return hit.length;
 }
