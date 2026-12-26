@@ -328,7 +328,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=125,START=5;
+const BUILD=126,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -981,7 +981,7 @@ function openPresent(){
   let text='bonus points',pts='+370';
   if(present.startsWith('Founder')){score+=333;const g=grantPower();text=g?'333 points and '+POWERS[g.s][0]:'333 points';pts='+333'}
   else if(power){text='you got '+POWERS[power.s][0];pts='GIFT!'}
-  else if(pick===2&&clocked()){left+=3;text='extra '+timeUnit();pts='+3 '+timeUnit()}
+  else if(pick===2&&clocked()){if(left<=1)earn('clutch');left+=3;text='extra '+timeUnit();pts='+3 '+timeUnit()}
   else score+=370;
   say(gift.name+': '+text,pts,'big');popBox(pts,gift.colors);
 }
@@ -1179,7 +1179,7 @@ async function clear(hits,chain){
   }
   const secs=TIME_BONUS*gone.filter(g=>g.ev==='time').length;
   // in a daily the move that caught the hourglass has not been charged yet
-  if(secs){left+=secs;if(left-(isDaily()?1:0)>MODES[mode].limit)earn('extra');cheerUp('Hourglass bonus','+'+secs+' '+timeUnit(),'big');burst(timeBurst('+'))}
+  if(secs){if(left<=1)earn('clutch');left+=secs;if(left-(isDaily()?1:0)>MODES[mode].limit)earn('extra');cheerUp('Hourglass bonus','+'+secs+' '+timeUnit(),'big');burst(timeBurst('+'))}
   const buzzer=gone.some(g=>g.ev&&g.ev!=='present'&&g.fuse===1),presents=gone.filter(g=>g.ev==='present').length,colors=new Set(gone.map(g=>g.t).filter(t=>t>=0));
   [[0,0],[0,N-1],[N-1,0],[N-1,N-1]].forEach(([r,c],i)=>{if(gone.includes(G[r][c]))corners[i]=moves});
   gone.forEach(g=>{if(g.ev&&!isBonus(g)&&!g.sick){defused++;if(germ(g))earn('virus')}g.el.remove();cleared+=size(g);G.forEach(row=>row.forEach((x,c)=>{if(x===g)row[c]=null}))});
@@ -1798,6 +1798,7 @@ async function sinkCheck(){
     await wait(190);found.forEach(g=>g.el.remove());refill();await wait(210);await settle(2);
   }
 }
+const FATAL_MS=2800;
 async function after(before,startScore){
   const notes=[],n=cleared-before,was={defused,fired};
   if(isDaily())left--;
@@ -1818,7 +1819,7 @@ async function after(before,startScore){
   const gain=stopped*({daily:1,pro:1,timed:5}[mode]||0);
   const cost=isDaily()?rose*2:mode==='timed'?rose*5:0;
   const u=mode==='timed'?' seconds':' moves';
-  if(gain){left+=gain;cheerUp('Countdown bonus','+'+gain+u,'big')}
+  if(gain){if(left<=(isDaily()?0:1))earn('clutch');left+=gain;cheerUp('Countdown bonus','+'+gain+u,'big')}
   if(cost){left-=cost;say('Penalty','-'+cost+u,'bad');if(mode==='timed')burst('-'+cost+'SEC')}
   if((score%1000===370||score%100===37)&&score!==lucky){score+=370;lucky=score;cheerUp('Lucky 37','+370','big')}
   if(!presented&&!over){if(!present)setQuest();else if(giftEarned(n))dropPresent()}
@@ -1831,7 +1832,16 @@ async function after(before,startScore){
   if(blocked&&!done){say('No moves left. Fresh board');burst("No moves left, here's a fresh board!",2200,true);await wait(1500);boards++;fresh();draw();if(clocked())dropTime()}
   hud();save();
   if(done){say('No moves left','','bad');await wait(900);finish()}
-  else if(mode!=='endless'&&mode!=='survival'&&left<=0)finish();
+  else if(mode!=='endless'&&mode!=='survival'&&left<=0){
+    const missed=notes.filter(x=>x[0]==='Hourglass ran out').length*TIME_BONUS,lost=missed+cost;
+    if(lost&&left+lost>0){
+      const why=missed&&cost?'PENALTIES':cost?'FLOOR ROSE':'HOURGLASS MISSED',board0=G;
+      burst(why+'<br>-'+lost+(mode==='timed'?' SEC':' MOVES'),FATAL_MS,true);
+      await wait(FATAL_MS);
+      if(G!==board0)return;
+    }
+    finish();
+  }
   if(oldTier!==null&&!over){if(isDaily())arrive();else levelModal(oldTier)}
 }
 async function move(a,b){
@@ -2134,7 +2144,7 @@ const ACH=[
   ['b5k',2,'Break 5,000 tiles total','tiles',5000],['first',2,'Take #1 in any mode'],['g10',2,'Collect 10 gifts','gifts',10],
   ['c7',3,'7 combo'],['s100k',3,'100,000 in one game'],['b25k',3,'Break 25,000 tiles total','tiles',25000],['d100',3,'100-day streak','days',100],['l37',3,'Reach level 37'],
   ['g49',3,'Collect all 49 gifts','gifts',49],['s250k',3,'250,000 in one game'],['t20k',3,'20,000-point turn'],['n37',3,'Break 37 tiles in one turn'],
-  ['extra',4,'Get more time or moves than you started with'],['c10',4,'10 combo'],['s500k',4,'500,000 in one game'],['d365',4,'365-day streak','days',365],['all5',4,'Hold #1 in all five modes at once'],['c15',4,'15 combo'],
+  ['extra',4,'Get more time or moves than you started with'],['clutch',4,'Add time or moves with only 1 second or move left'],['c10',4,'10 combo'],['s500k',4,'500,000 in one game'],['d365',4,'365-day streak','days',365],['all5',4,'Hold #1 in all five modes at once'],['c15',4,'15 combo'],
   ['s1m',4,'1,000,000 in one game'],['t50k',4,'50,000-point turn'],['daily15k',4,'Score 15,000 in a Daily'],['timed200k',4,'Score 200,000 in Countdown'],['surv3700',4,'Survive 3,700 moves'],
   ['l100',4,'Reach level 100'],['b370k',4,'Break 370,000 tiles total','tiles',370000],['king37',4,'Hold #1 in the Daily 37 days running','king',37],['pure',4,'100,000 with no hints or power-ups'],
   // mystery: named only once earned
