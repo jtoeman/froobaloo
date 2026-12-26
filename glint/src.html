@@ -2417,9 +2417,11 @@ async function share(){
     text=`Match-3 With a Twist\nI scored ${d.score} on the Glint ${MODES[mode].name}. Can you beat it?\n${DARE_URL}${mode}.${mode==='timed'?seed:day}.${d.score}.${d.id}`;
     dareCount('sent',d);track('Challenge Sent',{mode,challenge_id:d.id,target:d.score});
   }
-  track('Share Clicked',{mode,score:rank()});
-  try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e.name==='AbortError')return}
-  try{await navigator.clipboard.writeText(text);b.textContent='Copied';return}catch(e){}
+  // Share Tapped on the press; Share Completed when the sheet closes without a cancel or the copy works.
+  const props={mode,score:rank()};
+  track('Share Tapped',props);
+  try{if(navigator.share){await navigator.share({text});track('Share Completed',{...props,method:'share_sheet'});return}}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text);b.textContent='Copied';track('Share Completed',{...props,method:'clipboard'});return}catch(e){}
   if(!$('manual')){const t=document.createElement('textarea');t.id='manual';t.value=text;t.readOnly=true;b.after(t);t.select();b.textContent='Copy the text below'}
 }
 // color just the figures in a line of text
