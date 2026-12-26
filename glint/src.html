@@ -193,7 +193,7 @@ nav button{border:2px solid #35d0ff;border-radius:4px;background:#1b0833;color:#
 nav button[hidden]{display:none}
 nav button{flex:1;min-width:0}
 nav #help{border-color:#ff3fae;box-shadow:0 0 10px #ff3fae}
-#screen{background:#1b0833f7;overflow-y:auto}
+#screen{background:#1b0833;overflow-y:auto}
 #card{margin:auto}#screen.help #card{margin-top:0}
 #card h2{font:400 15px/1.6 var(--arc);color:#ffe14d}
 #card .score{font:400 34px/1.4 var(--arc);color:#ffe14d;text-shadow:3px 3px 0 #ff2e9a}
@@ -319,6 +319,7 @@ nav button,#card #mbar button,#card .styles button{min-width:0;overflow:hidden}
 #card #mbar #high .newstar{top:1px;right:2px;font-size:11px;-webkit-text-stroke-width:2px}
 /* settings in the arcade face, like the rest */
 #card button.style span{font:inherit}
+nav button,#card #mbar button,#msg #gameover button{font:400 9px/1.6 var(--arc)}
 #screen.settings #card .sub{font:400 10px/1.6 var(--arc);color:#35d0ff;text-transform:uppercase}
 .ach[data-why],#card .gift.got{cursor:pointer}
 #card .why{margin:0;padding:8px 10px;border-radius:8px;background:#14062a;color:#ffe14d;font-size:14px;line-height:1.4;text-align:left}
@@ -335,7 +336,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=127,START=5;
+const BUILD=128,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -2130,13 +2131,14 @@ const demoFor=n=>{const d=demos(),power=Object.keys(POWERS).find(k=>POWERS[k][0]
   return {'Color shifter':d.shifter,'Bonus tile':d.bonus,'Hourglass tile':()=>d.bonus('time'),'Diagonal blaster':()=>d.blaster('d1'),'Plus blaster':()=>d.blaster('plus'),'Anchor':d.sink,'Heal tile':d.heal,'Rising floor':d.rise,'1x2 tile':()=>d.bigDemo(1,2),
     '2x1 tile':()=>d.bigDemo(2,1),'2x2 tile':()=>d.bigDemo(2,2),'Stone':d.stone,'Two-way arrow':()=>d.arrow('v'),'One-way arrow':()=>d.arrow('u'),
     'Infinity tile':d.inf,'Stone maker':d.petrify,'Robber':d.rob,'Virus':d.virus,'Radioactive':d.rad,'Hardened virus':d.virus2,'Hardened radioactive':d.rad2,'Spin tile':d.turn}[n]?.()};
+const niceDate=k=>new Date(k+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
 function giftList(fresh=new Set()){
   const mine=myGifts(),next=nextDates(),today=dayKey(),year=new Date().getFullYear();
   const when=d=>!d?'Date to come':dayKey(d)===today?'Today':d.toLocaleDateString('en-US',{month:'short',day:'numeric',...(d.getFullYear()===year?{}:{year:'numeric'})});
   const got=HOLIDAYS.filter(h=>mine[h.name]),rest=HOLIDAYS.filter(h=>!mine[h.name]).sort((a,b)=>(next[a.name]||9e15)-(next[b.name]||9e15));
   const ico=h=>`<svg viewBox="4 4.700 32 32"><circle cx="20" cy="20.700" r="15" fill="#fff" stroke="${INK}" stroke-width="1.600"/>${h.icon}</svg>`;
   return `<p>${got.length} of ${HOLIDAYS.length} collected. Play on the day to earn one. Tap yours to read about it.</p><div class="gifts">`+
-    got.map(h=>`<div class="gift got" data-gift="${h.name}" role="button" tabindex="0">${fresh.has(h.name)?NEW_STAR:''}${ico(h)}<b>${h.name}</b><small>${new Date(mine[h.name]+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</small></div>`).join('')+
+    got.map(h=>`<div class="gift got" data-gift="${h.name}" role="button" tabindex="0">${fresh.has(h.name)?NEW_STAR:''}${ico(h)}<b>${h.name}</b><small>${niceDate(mine[h.name])}</small></div>`).join('')+
     rest.map(h=>`<div class="gift"><span>?</span><b>${h.name==='Glint Anniversary Trophy'&&!since()?'1 year after your first game':when(next[h.name])}</b></div>`).join('')+'</div>';
 }
 // achievements. Progress stays on the device, like the rest of the player's stats
@@ -2285,7 +2287,7 @@ function awardList(fresh=new Set()){
     const list=ACH.filter(x=>x[1]===i);
     return `<h3 class="tier">${t} <small>${list.filter(x=>a.done[x[0]]).length}/${list.length}</small></h3>`+list.map(([id,,n,k,goal])=>{
       const on=a.done[id],shown=i===MYSTERY_TIER&&!on?'???':n;
-      return `<div class="ach${on?' got':''}"${on&&WHY[id]?` data-why="${id}" role="button" tabindex="0"`:''}><i>${on?'\u2605':'\u2606'}</i><span>${shown}${fresh.has(id)?inStar:''}</span><small>${on||(k?Math.min(achCount(a,k),goal).toLocaleString('en-US')+' / '+goal.toLocaleString('en-US'):'')}</small></div>`;
+      return `<div class="ach${on?' got':''}"${on&&WHY[id]?` data-why="${id}" role="button" tabindex="0"`:''}><i>${on?'\u2605':'\u2606'}</i><span>${shown}${fresh.has(id)?inStar:''}</span><small>${on?niceDate(on):(k?Math.min(achCount(a,k),goal).toLocaleString('en-US')+' / '+goal.toLocaleString('en-US'):'')}</small></div>`;
     }).join('');
   }).join('');
 }
@@ -2322,7 +2324,7 @@ async function highScores(m='daily',back=null){
   track('Screen Viewed',{screen:'high_scores',mode:m});
   try{localStorage.removeItem('glintBoard')}catch(e){}
   const live=read('glint'),me=++asked;
-  show('<h2>High scores</h2><div id="tabs">'+Object.entries(MODES).map(([k])=>`<button data-m="${k}"${k===m?' class="on"':''} style="flex:1;width:auto">${{daily:'Basic',pro:'Pro',endless:'Endless',survival:'Survive',timed:'Timed'}[k]}</button>`).join('')+'</div>'+
+  show('<h2>High scores</h2><div id="tabs">'+Object.entries(MODES).map(([k])=>`<button data-m="${k}"${k===m?' class="on"':''} style="flex:1;width:auto">${{daily:'Basic',pro:'Pro',endless:'Endless',survival:'Survival',timed:'Countdown'}[k]}</button>`).join('')+'</div>'+
     `<p id="lstat"></p><table id="ltable" style="min-height:330px"></table>`+`<div class="duo" id="hrow">${playButton(m)}<button id="hback">Back</button></div>`);
   tap('hplay',()=>playMode(m));
   screen.classList.add('help');
@@ -2433,8 +2435,8 @@ function endScreen(back){
   const v=rank(),short=Math.max(0,goal()-(score-base)),st=streakNow(),daily=isDaily();
   show(`<h2>${MODES[mode].name}<br>${back?'today':mode==='endless'?'retired':'game over'}</h2><div class="score">${v}${unit(mode)}</div>${dare?`<p class="dare">${v>dare.score?'You beat the challenge of '+dare.score+'!':v===dare.score?'You tied the challenge of '+dare.score:(dare.score-v)+' short of '+dare.score+'. Try again'}</p>`:''}
 ${back?`<p id="gap">${topScore(mode)===null?'':nums(gapText(topScore(mode)))}</p>`:`<p>${nums(lastLine)}</p>${mode==='timed'?'':`<p class="near">You were <b>${short}</b> points from stage <b>${level+1}</b></p>`}`}
-<table><tr><td>Stage reached</td><td>${level}</td></tr><tr><td>Tiles broken</td><td>${cleared}</td></tr><tr><td>Biggest move</td><td>${bigMove} points</td></tr><tr><td>Highest combo</td><td>${bestChain>1?'+'+bestChain:'None'}</td></tr><tr><td>Countdowns stopped</td><td>${defused}</td></tr><tr><td>Fresh boards</td><td>${boards}</td></tr><tr><td>Hints</td><td>${hints}${spent?' (-'+spent+')':''}</td></tr>${st?`<tr><td>Day streak</td><td>${st}</td></tr>`:''}</table>
 ${!tainted&&!back?`<p id="inote"></p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"></div>`:''}
+<table><tr><td>Stage reached</td><td>${level}</td></tr><tr><td>Tiles broken</td><td>${cleared}</td></tr><tr><td>Biggest move</td><td>${bigMove} points</td></tr><tr><td>Highest combo</td><td>${bestChain>1?'+'+bestChain:'None'}</td></tr><tr><td>Countdowns stopped</td><td>${defused}</td></tr><tr><td>Fresh boards</td><td>${boards}</td></tr><tr><td>Hints</td><td>${hints}${spent?' (-'+spent+')':''}</td></tr>${st?`<tr><td>Day streak</td><td>${st}</td></tr>`:''}</table>
 <div id="endnav"><button${back?'':' class="main"'} id="share">${dareable()?'Challenge a friend':'Share result'}</button><div class="pair"><button id="scores">High scores${boardStar()}</button><button id="coll">Collection${COLL_TABS.some(tabNew)?NEW_STAR:''}</button></div><div class="pair"><button${back?' class="main"':''} id="again">${back?'Try again':'Play again'}</button><button id="modes">Menu</button></div></div>`);
   if(back&&WEB){const m=mode;readTable(m).then(()=>{const e=$('gap');if(e&&mode===m)e.innerHTML=nums(gapText(topScore(m)))}).catch(()=>{})}
   leave=null;tap('share',()=>{leave?.();share()});
@@ -2578,7 +2580,7 @@ function keepBest(d){
 const HELP={
   Basics:[['Match 3','All lose hits until the weakest breaks'],['Match 4','Same, plus a blaster'],['Match 5 or an L','Same, plus a random power-up'],['Each hit removed','10 points'],['Second color','The next hit turns it that color'],['Hints','25, 50, 75, 100...']],
   Scoring:[['4+ in a row or a T','50 to 800 extra'],['Line of all 1s','50 points or more'],['3+ of one number','10 \u00d7 the number, per tile'],['2, 3, 4 in a line','200 points'],['Same color 3 moves running','150 points'],['Clear a whole color','500 points'],['Stop a countdown on its last turn','Double points'],['Break 5+ at once','Big bonus'],['Chain reaction','Points \u00d72, \u00d73\u2026'],['Unused power-ups','+100 each level'],['Infinity to bottom','200 points'],['Combos','Cascades on back to back moves, up to \u00d73'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
-  Modes:[['Daily Challenge','Best try counts'],['Top scores','Enter 3 initials'],['Endless Play','Most points'],['Survival Mode','Most moves before you are stuck'],['Countdown','Most points in 90s']]};
+  Modes:[['Daily Challenge','Best try counts'],['High scores','Enter 3 initials'],['Endless Play','Most points'],['Survival Mode','Most moves before you are stuck'],['Countdown','Most points in 90s']]};
 // [picture, name, the level it arrives, what it does]
 const GUIDE={
   'Power-ups':()=>[
@@ -2615,7 +2617,7 @@ function help(tab){
   const body=tab==='Tutorial'
     ?`${lesson(1)}<button class="main" id="showme">Show me a move</button>`
     :GUIDE[tab]?guide(tab):`<table>${HELP[tab].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`;
-  show(`<div id="tabs">${HELP_TABS.map(k=>`<button id="tab_${k}" class="${k===tab?'on':''}">${k}</button>`).join('')}</div>
+  show(`<div id="tabs">${HELP_TABS.map(k=>`<button id="tab_${k}" class="${k===tab?'on':''}">${k==='Power-ups'?'Bonuses':k}</button>`).join('')}</div>
 ${body}<button class="main" id="shut">Got it</button>`);
   if(tab==='Tutorial')tap('showme',()=>{screen.hidden=true;startCoach()});
   HELP_TABS.forEach(k=>tap('tab_'+k,()=>help(k)));
