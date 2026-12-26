@@ -325,7 +325,14 @@ nav button,#card #mbar button,#card .styles button{min-width:0;overflow:hidden}
 #streak{margin:-6px 0 12px;color:#ffe14d;font-weight:700;font-size:14px}
 .dare{color:#ffe14d;font-weight:800;font-size:18px}
 #card #endnav{position:sticky;bottom:0;z-index:3;background:#1b0833;box-shadow:0 14px 0 8px #1b0833;padding-top:4px}
-#endnav>button,#endnav .pair button{margin-top:6px}#endnav #coll{position:relative;overflow:visible}
+#endnav>button,#endnav .pair button{margin-top:6px}#endnav #coll,#endnav #scores,#card #mbar #high{position:relative;overflow:visible!important}
+#card #mbar #high .newstar{top:1px;right:2px;font-size:11px;-webkit-text-stroke-width:2px}
+/* settings in the arcade face, like the rest */
+#card button.style span{font:inherit}
+#screen.settings #card .sub{font:400 10px/1.6 var(--arc);color:#35d0ff;text-transform:uppercase}
+.ach[data-why],#card .gift.got{cursor:pointer}
+#card .why{margin:0;padding:8px 10px;border-radius:8px;background:#14062a;color:#ffe14d;font-size:14px;line-height:1.4;text-align:left}
+#card .ach+.why{margin:-2px 0 7px}#card .gifts .why{grid-column:1/-1;text-align:center}
 #card .gift small{display:block;color:var(--dim);font-size:11px}
 </style>
 </main>
@@ -338,7 +345,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=126,START=5;
+const BUILD=127,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -2138,8 +2145,8 @@ function giftList(fresh=new Set()){
   const when=d=>!d?'Date to come':dayKey(d)===today?'Today':d.toLocaleDateString('en-US',{month:'short',day:'numeric',...(d.getFullYear()===year?{}:{year:'numeric'})});
   const got=HOLIDAYS.filter(h=>mine[h.name]),rest=HOLIDAYS.filter(h=>!mine[h.name]).sort((a,b)=>(next[a.name]||9e15)-(next[b.name]||9e15));
   const ico=h=>`<svg viewBox="4 4.700 32 32"><circle cx="20" cy="20.700" r="15" fill="#fff" stroke="${INK}" stroke-width="1.600"/>${h.icon}</svg>`;
-  return `<p>${got.length} of ${HOLIDAYS.length} collected. Play on the day to earn one.</p><div class="gifts">`+
-    got.map(h=>`<div class="gift got">${fresh.has(h.name)?NEW_STAR:''}${ico(h)}<b>${h.name}</b><small>${new Date(mine[h.name]+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</small></div>`).join('')+
+  return `<p>${got.length} of ${HOLIDAYS.length} collected. Play on the day to earn one. Tap yours to read about it.</p><div class="gifts">`+
+    got.map(h=>`<div class="gift got" data-gift="${h.name}" role="button" tabindex="0">${fresh.has(h.name)?NEW_STAR:''}${ico(h)}<b>${h.name}</b><small>${new Date(mine[h.name]+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</small></div>`).join('')+
     rest.map(h=>`<div class="gift"><span>?</span><b>${h.name==='Glint Anniversary Trophy'&&!since()?'1 year after your first game':when(next[h.name])}</b></div>`).join('')+'</div>';
 }
 // achievements. Progress stays on the device, like the rest of the player's stats
@@ -2267,13 +2274,28 @@ function awardPast(){
   for(const [n,id] of [[15,'l15'],[37,'l37'],[100,'l100']])if(f>=n)earn(id,true);
   for(const [n,id] of [[10,'g10'],[49,'g49']])if(gifts>=n)earn(id,true);
 }
+const WHY={"m37":"You made a move at 3:37 on the clock.","photo":"Your daily score landed within 10 points of another top player.","butter":"You tried 10 swaps that did not work in one game.","hoard":"You had 5 power-ups or blasters on the board at once.","zero":"You had 10 infected tiles on the board at once.","anchors":"3 anchors hit the bottom in one game.","double":"You swapped two stars into each other.","mirror":"Your score read the same backwards, ignoring the final zero.","gasp":"You broke 10 or more tiles on the last move of a daily.","rtfm":"You opened every help tab."};
+const ABOUT={"Christmas Present":"Christmas celebrates the birth of Jesus.","Hanukkah Menorah":"Hanukkah is the Jewish Festival of Lights.","Passover Matzah":"Passover marks the Jewish exodus from Egypt.","Purim Hamantasch":"Purim celebrates how Queen Esther saved the Jewish people.","Rosh Hashana Apple and Honey":"Rosh Hashana is the Jewish New Year.","Diwali Diya Lamp":"Diwali is a festival of lights celebrated by Hindus, Sikhs and Jains.","Easter Egg":"Easter is when Christians celebrate the resurrection of Jesus.","Dr. King Day Dove":"This US holiday honors Dr. Martin Luther King Jr.","Valentine Heart":"Valentine's Day is a day for love.","Juneteenth Freedom Star":"Juneteenth marks the end of slavery in the United States.","St. Patrick's Shamrock":"March 17 honors Ireland's patron saint.","Flag Day Banner":"June 14 marks the adoption of the US flag.","Fourth of July Firework":"July 4 is US Independence Day.","Thanksgiving Pie":"Thanksgiving is the US day of giving thanks.","Canada Day Maple Leaf":"July 1 is Canada's national day.","Mother's Day Bouquet":"Mother's Day celebrates moms.","Father's Day Necktie":"Father's Day celebrates dads.","New Year's Toast":"A toast to the start of a new year.","Halloween Pumpkin":"Halloween is a night for costumes, candy and pumpkins.","Thirty-Seven Day Medal":"March 7 is written 3/7, a nod to Glint's favorite number.","Founder's Birthday Cake":"March 3 is the birthday of Glint's founder.","Lunar New Year Red Envelope":"Lunar New Year begins the year on the traditional Asian calendar.","Eid al-Fitr Lantern":"Eid al-Fitr celebrates the end of Ramadan.","Eid al-Adha Crescent":"Eid al-Adha is the Muslim Festival of Sacrifice.","Holi Color Splash":"Holi is the Hindu festival of colors.","Kwanzaa Kinara":"Kwanzaa celebrates African American heritage and culture.","Memorial Day Poppy":"Memorial Day honors US service members who died.","Labor Day Hard Hat":"Labor Day celebrates working people.","Veterans Day Medal":"Veterans Day honors everyone who served in the US military.","Indigenous Peoples' Day Feather":"This day honors Native peoples and their cultures.","Earth Day Globe":"April 22 is a day to look after the planet.","Pi Day Pie":"3/14 matches the first digits of pi.","May the Fourth Light Blade":"May 4 is known as Star Wars Day.","Groundhog Day Groundhog":"On February 2 a groundhog predicts how long winter lasts.","Pirate Day Flag":"September 19 is Talk Like a Pirate Day.","Glint Birthday Gem":"December 23 is the birthday of Glint.","Glint Anniversary Trophy":"One year since your first game of Glint.","Mar10 Gold Coin":"MAR10 looks like MARIO, so gamers celebrate March 10.","Arcade Day Joystick":"A day to celebrate arcade games.","Puzzle Day Piece":"A day for people who love puzzles.","Video Game Day Gamepad":"September 12 is Video Games Day.","Alien Day Saucer":"April 26 is a nod to LV-426, the moon in Alien.","Towel Day Towel":"Fans carry a towel to honor The Hitchhiker's Guide to the Galaxy.","Star Voyage Day Rocket":"Star Trek first aired on September 8, 1966.","Time Travel Day Clock":"October 21 is the future date in Back to the Future Part II.","Wizard Day Wand":"July 31 is the birthday of Harry Potter.","Superhero Day Mask":"A day for capes, masks and comic book heroes.","October Third Notebook":"Mean Girls fans celebrate October 3.","Festivus Pole":"Festivus is the made-up holiday from Seinfeld."};
+// tap for the one-line story, tap again to put it away; grid rows of three take it underneath
+function explain(){
+  const open=(el,after,text)=>{
+    const was=el.classList.contains('told');
+    card.querySelectorAll('.why').forEach(x=>x.remove());card.querySelectorAll('.told').forEach(x=>x.classList.remove('told'));
+    if(was)return;
+    el.classList.add('told');after.insertAdjacentHTML('afterend','<p class="why" role="status"></p>');after.nextElementSibling.textContent=text;
+    after.nextElementSibling.scrollIntoView({block:'nearest'});
+  };
+  card.querySelectorAll('.ach[data-why]').forEach(el=>{el.onclick=()=>open(el,el,WHY[el.dataset.why]);el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.onclick()}}});
+  const gifts=[...card.querySelectorAll('.gift')];
+  gifts.forEach((el,i)=>{if(!el.dataset.gift)return;el.onclick=()=>open(el,gifts[Math.min(gifts.length-1,i-i%3+2)],ABOUT[el.dataset.gift]);el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.onclick()}}});
+}
 function awardList(fresh=new Set()){
   const a=achData(),got=ACH.filter(x=>a.done[x[0]]).length;
   return `<p>${got} of ${ACH.length} achievements earned.</p>`+ACH_TIERS.map((t,i)=>{
     const list=ACH.filter(x=>x[1]===i);
     return `<h3 class="tier">${t} <small>${list.filter(x=>a.done[x[0]]).length}/${list.length}</small></h3>`+list.map(([id,,n,k,goal])=>{
       const on=a.done[id],shown=i===MYSTERY_TIER&&!on?'???':n;
-      return `<div class="ach${on?' got':''}"><i>${on?'\u2605':'\u2606'}</i><span>${shown}${fresh.has(id)?inStar:''}</span><small>${on||(k?Math.min(achCount(a,k),goal).toLocaleString('en-US')+' / '+goal.toLocaleString('en-US'):'')}</small></div>`;
+      return `<div class="ach${on?' got':''}"${on&&WHY[id]?` data-why="${id}" role="button" tabindex="0"`:''}><i>${on?'\u2605':'\u2606'}</i><span>${shown}${fresh.has(id)?inStar:''}</span><small>${on||(k?Math.min(achCount(a,k),goal).toLocaleString('en-US')+' / '+goal.toLocaleString('en-US'):'')}</small></div>`;
     }).join('');
   }).join('');
 }
@@ -2285,8 +2307,8 @@ function collection(tab='Tiles',back=menu){
   const fresh=new Set(newOn(tab));markSeen(tab);dropBanners();
   const tabs=`<div id="tabs" class="quad">${COLL_TABS.map(k=>`<button id="ctab_${k}" class="${k===tab?'on':''}">${k}${tabNew(k)?NEW_STAR:''}</button>`).join('')}</div>`;
   const wire=()=>{screen.classList.add('help');screen.scrollTop=0;tap('cback',back);COLL_TABS.forEach(k=>tap('ctab_'+k,()=>collection(k,back)))};
-  if(tab==='Achievements'){show(tabs+awardList(fresh)+'<button class="main" id="cback">Back</button>');wire();return}
-  if(tab==='Gifts'){show(tabs+giftList(fresh)+'<button class="main" id="cback">Back</button>');wire();return}
+  if(tab==='Achievements'){show(tabs+awardList(fresh)+'<button class="main" id="cback">Back</button>');wire();explain();return}
+  if(tab==='Gifts'){show(tabs+giftList(fresh)+'<button class="main" id="cback">Back</button>');wire();explain();return}
   track('Screen Viewed',{screen:'collection'});
   const f=furthest(),all=entries().filter(e=>isBonusEntry(e)===(tab==='Bonuses'));
   show(tabs+`<p>${all.filter(e=>e[2]<=f).length} of ${all.length} ${tab.toLowerCase()} discovered. Tap one to see it work.</p>`+all.map(([o,n,l],i)=>l<=f
@@ -2308,6 +2330,7 @@ function collection(tab='Tiles',back=menu){
 let asked=0;
 async function highScores(m='daily',back=null){
   track('Screen Viewed',{screen:'high_scores',mode:m});
+  try{localStorage.removeItem('glintBoard')}catch(e){}
   const live=read('glint'),me=++asked;
   show('<h2>High scores</h2><div id="tabs">'+Object.entries(MODES).map(([k])=>`<button data-m="${k}"${k===m?' class="on"':''} style="flex:1;width:auto">${{daily:'Basic',pro:'Pro',endless:'Endless',survival:'Survive',timed:'Timed'}[k]}</button>`).join('')+'</div>'+
     `<p id="lstat"></p><table id="ltable" style="min-height:330px"></table>`+`<div class="duo" id="hrow">${playButton(m)}<button id="hback">Back</button></div>`);
@@ -2355,12 +2378,12 @@ function menu(){
       ?`<button class="mode${r.moves?' live':''}" id="resume">${r.moves?'Resume ':''}${m.name}</button>`
       :`<button class="mode${fresher?' first':''}" id="go_${k}">${m.name}</button>`).join('');
   show('<h2>Glint</h2>'+streakLine()+(fresher?modes+daybox:daybox+modes)+
-    `<div id="mbar">${WEB?'<a id="hubback" href="/" aria-label="froobaloo.com"><img src="/favicon.svg" alt=""></a>':''}<button id="high">High scores</button><button id="coll">Collection${COLL_TABS.some(tabNew)?NEW_STAR:''}</button><button id="msnd" aria-label="Sound"></button><button id="mgear" aria-label="Settings">${$('gear').innerHTML}</button></div>`);
+    `<div id="mbar">${WEB?'<a id="hubback" href="/" aria-label="froobaloo.com"><img src="/favicon.svg" alt=""></a>':''}<button id="high">High scores${boardStar()}</button><button id="coll">Collection${COLL_TABS.some(tabNew)?NEW_STAR:''}</button><button id="msnd" aria-label="Sound"></button><button id="mgear" aria-label="Settings">${$('gear').innerHTML}</button></div>`);
   soundIcon();tap('msnd',toggleAll);
   tap('mgear',()=>settings(menu));
   screen.classList.add('menu');
   if(resume){tap('resume',()=>{loadState(r);played(true);screen.hidden=true;if(!taught)startCoach()})}
-  tap('high',()=>highScores());tap('coll',()=>collection());
+  tap('high',()=>highScores(onBoard()||'daily'));tap('coll',()=>collection());
   Object.keys(MODES).filter(k=>$('go_'+k)).forEach(k=>tap('go_'+k,()=>{
     const t=isDaily(k)&&todays(k);
     if(!t){start(k);return}
@@ -2422,12 +2445,12 @@ function endScreen(back){
 ${back?`<p id="gap">${topScore(mode)===null?'':nums(gapText(topScore(mode)))}</p>`:`<p>${nums(lastLine)}</p>${mode==='timed'?'':`<p class="near">You were <b>${short}</b> points from stage <b>${level+1}</b></p>`}`}
 <table><tr><td>Stage reached</td><td>${level}</td></tr><tr><td>Tiles broken</td><td>${cleared}</td></tr><tr><td>Biggest move</td><td>${bigMove} points</td></tr><tr><td>Highest combo</td><td>${bestChain>1?'+'+bestChain:'None'}</td></tr><tr><td>Countdowns stopped</td><td>${defused}</td></tr><tr><td>Fresh boards</td><td>${boards}</td></tr><tr><td>Hints</td><td>${hints}${spent?' (-'+spent+')':''}</td></tr>${st?`<tr><td>Day streak</td><td>${st}</td></tr>`:''}</table>
 ${!tainted&&!back?`<p id="inote"></p><div class="initials"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials, up to three letters" placeholder="AAA"></div>`:''}
-<div id="endnav"><button${back?'':' class="main"'} id="share">${dareable()?'Challenge a friend':'Share result'}</button><div class="pair"><button id="scores">High scores</button><button id="coll">Collection${COLL_TABS.some(tabNew)?NEW_STAR:''}</button></div><div class="pair"><button${back?' class="main"':''} id="again">${back?'Try again':'Play again'}</button><button id="modes">Menu</button></div></div>`);
+<div id="endnav"><button${back?'':' class="main"'} id="share">${dareable()?'Challenge a friend':'Share result'}</button><div class="pair"><button id="scores">High scores${boardStar()}</button><button id="coll">Collection${COLL_TABS.some(tabNew)?NEW_STAR:''}</button></div><div class="pair"><button${back?' class="main"':''} id="again">${back?'Try again':'Play again'}</button><button id="modes">Menu</button></div></div>`);
   if(back&&WEB){const m=mode;readTable(m).then(()=>{const e=$('gap');if(e&&mode===m)e.innerHTML=nums(gapText(topScore(m)))}).catch(()=>{})}
   leave=null;tap('share',()=>{leave?.();share()});
   tap('scores',()=>{
     const kept=[...card.childNodes],post=leave,m=mode;
-    highScores(m,()=>{asked++;screen.classList.remove('help');card.replaceChildren(...kept);leave=post;screen.scrollTop=0;refit()});
+    highScores(m,()=>{asked++;screen.classList.remove('help');card.replaceChildren(...kept);$('scores').querySelector('.newstar')?.remove();leave=post;screen.scrollTop=0;refit()});
   });
   tap('coll',()=>{
     const kept=[...card.childNodes],post=leave;
@@ -2463,13 +2486,19 @@ ${!tainted&&!back?`<p id="inote"></p><div class="initials"><input id="ini" maxle
   tap('again',leaving(()=>start(mode,dare)));
 }
 // a starburst when the run just finished makes the top ten
+const onBoard=()=>{try{return localStorage.glintBoard||''}catch(e){return ''}};
+const boardStar=()=>onBoard()?NEW_STAR:'';
 async function cheerBoard(){
   const m=mode,v=rank(),btn=$('again');
   if(!v||(isDaily(m)&&v<(dailyBest(m)?.score||0)))return;
   let rows;
   try{rows=await readTable(m)}catch(e){return}
   awardBoard(m,v,rows);
-  if($('again')===btn&&!screen.hidden&&(rows.length<10||v>=Number(rows[9].score)))burst('TOP<br>TEN!');
+  if(tainted||rows.length>=10&&v<Number(rows[9].score))return;
+  try{localStorage.glintBoard=m}catch(e){}
+  if($('again')!==btn||screen.hidden)return;
+  if(!$('scores').querySelector('.newstar'))$('scores').insertAdjacentHTML('beforeend',NEW_STAR);
+  burst('TOP<br>TEN!');
 }
 // high scores, shared through the Froobaloo database
 const SB='https://cssfrrckhsdilapzkaev.supabase.co/rest/v1/rpc/',SB_KEY='sb_publishable_Ik5gOL7FKCwdX_P9dSaADg_xOV5Z-Iy';
