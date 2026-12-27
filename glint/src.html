@@ -336,7 +336,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=128,START=5;
+const BUILD=129,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -543,8 +543,10 @@ function bigArt(g){
 function badge(g){
   const t=(x,v)=>`<text x="${x}" y="11.800" font-size="10" font-weight="800" text-anchor="middle" fill="${INK}">${v}</text>`;
   const icon=g.ev==='rise'?`<path d="M6.500 11.800V5.600M3.700 7.700L6.500 4.700l2.800 3" fill="none" stroke="${INK}" stroke-width="2.200"/>`:'';
+  // the stone maker wears a small copy of the stone it makes
+  if(g.ev==='petrify')return '<path d="M1.5 8.5q0-7 7-7H26v8q0 5-5 5H1.5z" fill="#fff"/><rect x="3.800" y="3.800" width="8.400" height="8.400" rx="1.800" fill="#77718c"/><path d="M5 5.700h6M5 10.300h6" stroke="#a9a3bd" stroke-width="1" stroke-linecap="round"/>'+t(19,g.fuse);
   if(g.ev==='rob')return '<path d="M1.5 8.5q0-7 7-7H27v8q0 5-5 5H1.5z" fill="#fff"/><path d="M4 5.500q3.500-2 6.500 .500q3-2.500 6.500-.500q.500 6-3.500 6q-2 0-3-2.200q-1 2.200-3 2.200q-4 0-3.500-6z" fill="'+INK+'"/><circle cx="7.500" cy="7.800" r="1.200" fill="#fff"/><circle cx="13.500" cy="7.800" r="1.200" fill="#fff"/>'+t(22,g.fuse);
-  return '<path d="M1.5 8.5q0-7 7-7H22v8q0 5-5 5H1.5z" fill="#fff"/>'+(icon?icon+t(16,g.fuse):t(11.500,(germ(g)?'':g.ev==='heal'?'+':g.ev==='spin'?'\u21bb':'\u25a0')+g.fuse));
+  return '<path d="M1.5 8.5q0-7 7-7H22v8q0 5-5 5H1.5z" fill="#fff"/>'+(icon?icon+t(16,g.fuse):t(11.500,(germ(g)?'':g.ev==='heal'?'+':g.ev==='spin'?'\u21bb':'')+g.fuse));
 }
 function art(g,lost=0){
   if(big(g))return bigArt(g);
