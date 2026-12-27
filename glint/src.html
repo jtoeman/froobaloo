@@ -336,7 +336,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=130,START=5;
+const BUILD=131,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -1148,7 +1148,7 @@ async function clear(hits,chain){
       if(g.s==='col'||g.s==='plus')sweep([[0,c],[N-1,c]]);
       blastCells(g.s,r,c).forEach(([y,x])=>add(hits,y,x));
     }
-    if(g.s==='bomb'&&!g.used){g.used=true;say('Bomb!','','big');for(let y=r-1;y<=r+1;y++)for(let x=c-1;x<=c+1;x++)if(G[y]?.[x])add(hits,y,x,3)}
+    if(g.s==='bomb'&&!g.used){g.used=true;if(++booms>=5)earn('booms');say('Bomb!','','big');for(let y=r-1;y<=r+1;y++)for(let x=c-1;x<=c+1;x++)if(G[y]?.[x])add(hits,y,x,3)}
     if(g.s==='bolt'&&!g.used){g.used=true;say('Lightning!','','big');const all=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(y!==r||x!==c)all.push([y,x]);for(let i=0;i<8&&all.length;i++){const [y,x]=all.splice(R()*all.length|0,1)[0];G[y][x].zapped=true;add(hits,y,x,3)}}
     if(g.s==='medic'&&!g.used){g.used=true;const n=treat();say(n?'Medic fixed '+n+(n>1?' tiles':' tile'):'Medic found nothing to fix','','big')}
     if(g.s==='antidote'&&!g.used){g.used=true;const sick=blocks().map(([x])=>x).filter(germ);sick.forEach(x=>{x.fuse+=5;x.el.innerHTML=art(x)});say(sick.length?'Antidote: +5 on '+sick.length+(sick.length>1?' tiles':' tile'):'Antidote found nothing to slow','','big')}
@@ -1838,7 +1838,7 @@ async function after(before,startScore){
   if(n)say('<b>Move total: '+n+' broken</b>','+'+Math.max(0,score-startScore));
   bigMove=Math.max(bigMove,score-startScore);strip.push(n);cheer(n,score-startScore,moveChain,topScore(mode));
   const oldTier=score-base>=goal()?levelUp():null;
-  judgeColor();
+  judgeColor();booms=0;
   awardTurn(n,score-startScore);
   const blocked=!findMove(),done=blocked&&mode==='survival';
   if(blocked&&!done){say('No moves left. Fresh board');burst("No moves left, here's a fresh board!",2200,true);await wait(1500);boards++;fresh();draw();if(clocked())dropTime()}
@@ -2009,7 +2009,7 @@ function dareCard(d){
 function reset(m){
   dare=null;
   freeze=combo=0;mode=m;left=MODES[m].limit;over=false;tainted=false;sel=null;
-  score=0;level=1;base=0;tier=START;moves=cleared=fired=defused=0;run=newId();corners=[];hats=[];lucky=0;presented=false;present='';from=null;hadFour=false;pw=false;newAwards=[];badSwaps=sunkRun=0;mono=null;tones=[];swiped=false;
+  score=0;level=1;base=0;tier=START;moves=cleared=fired=defused=0;run=newId();corners=[];hats=[];lucky=0;presented=false;present='';from=null;hadFour=false;pw=false;newAwards=[];badSwaps=sunkRun=0;mono=null;tones=[];swiped=false;booms=0;
   hints=spent=bigMove=boards=0;beaten=false;cheered=-9;hintedAt=-1;bestChain=1;strip=[];
 }
 // one-step tutorial: show one real swap on their own board, then let them make it
@@ -2071,7 +2071,7 @@ function start(m,d){
 function loadState(s){
   reset(MODES[s.mode]?s.mode:'endless');
   left=s.left||0;over=!!s.over;tainted=!!s.tainted;day=s.day||'';
-  run=s.run||NO_RUN;dare=s.dare||null;seed=s.seed||'';pw=!!s.pw;newAwards=s.newAwards||[];badSwaps=s.badSwaps||0;mono=s.mono||null;tones=[];swiped=false;sunkRun=s.sunkRun||0;fired=s.fired||0;defused=s.defused||0;score=s.score;level=s.level;base=s.base;tier=s.tier||START;moves=s.moves||0;cleared=s.cleared||0;
+  run=s.run||NO_RUN;dare=s.dare||null;seed=s.seed||'';pw=!!s.pw;newAwards=s.newAwards||[];badSwaps=s.badSwaps||0;mono=s.mono||null;tones=[];swiped=false;booms=0;sunkRun=s.sunkRun||0;fired=s.fired||0;defused=s.defused||0;score=s.score;level=s.level;base=s.base;tier=s.tier||START;moves=s.moves||0;cleared=s.cleared||0;
   hints=s.hints||0;spent=s.spent||0;hintedAt=s.hintedAt??-1;bestChain=s.bestChain||1;bigMove=s.bigMove||0;strip=s.strip||[];boards=s.boards||0;corners=(s.corners||[]).map(x=>x??undefined);hats=s.hats||[];lucky=s.lucky||0;presented=!!s.presented;present=s.present||'';from=s.from||null;freeze=s.freeze||0;combo=s.combo||0;
   const joined={};
   G=s.g.map(r=>r.map(([t,k,h,ev,f,sh,at,id,w,hh,arrow])=>{
@@ -2157,7 +2157,7 @@ const ACH=[
   ['b5k',2,'Break 5,000 tiles total','tiles',5000],['first',2,'Take #1 in any mode'],['g10',2,'Collect 10 gifts','gifts',10],
   ['c7',3,'7 combo'],['s100k',3,'100,000 in one game'],['b25k',3,'Break 25,000 tiles total','tiles',25000],['d100',3,'100-day streak','days',100],['l37',3,'Reach level 37'],
   ['g49',3,'Collect all 49 gifts','gifts',49],['s250k',3,'250,000 in one game'],['t20k',3,'20,000-point turn'],['n37',3,'Break 37 tiles in one turn'],
-  ['mono',4,'Match one color 5 moves running, and no other'],['extra',4,'Get more time or moves than you started with'],['clutch',4,'Add time or moves with only 1 second or move left'],['c10',4,'10 combo'],['s500k',4,'500,000 in one game'],['d365',4,'365-day streak','days',365],['all5',4,'Hold #1 in all five modes at once'],['c15',4,'15 combo'],
+  ['mono',4,'Match one color 5 moves running, and no other'],['booms',4,'Set off 5 bombs in one turn'],['extra',4,'Get more time or moves than you started with'],['clutch',4,'Add time or moves with only 1 second or move left'],['c10',4,'10 combo'],['s500k',4,'500,000 in one game'],['d365',4,'365-day streak','days',365],['all5',4,'Hold #1 in all five modes at once'],['c15',4,'15 combo'],
   ['s1m',4,'1,000,000 in one game'],['t50k',4,'50,000-point turn'],['daily15k',4,'Score 15,000 in a Daily'],['timed200k',4,'Score 200,000 in Countdown'],['surv3700',4,'Survive 3,700 moves'],
   ['l100',4,'Reach level 100'],['b370k',4,'Break 370,000 tiles total','tiles',370000],['king37',4,'Hold #1 in the Daily 37 days running','king',37],['pure',4,'100,000 with no hints or power-ups'],
   // mystery: named only once earned
@@ -2166,7 +2166,7 @@ const ACH=[
 // pw: a power-up went off this run. newAwards: what this run has earned, for the end screen
 let pw=false,newAwards=[],badSwaps=0,sunkRun=0;
 // one color and no other, move after move. tones: what this move has matched; swiped: the player made the line
-let mono=null,tones=[],swiped=false;
+let mono=null,tones=[],swiped=false,booms=0;
 function judgeColor(){
   const [t]=tones;
   // a second color ends it; a move with no line of your own neither adds nor, in the same color, breaks it
