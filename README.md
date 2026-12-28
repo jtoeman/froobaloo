@@ -35,6 +35,17 @@ paths inside a single-page game (like `/wordsummit/game/2026-10-05`) to that gam
 front door as `?__route=...`, and a small script in the game's `index.html` restores
 the real path. The list of those games lives at the top of `site/404.html`.
 
+## Offline
+
+`site/sw.js` keeps copies of the hub, Glint, Caseboard, Cryptadoodle, Sourceword and
+Wordsummit on the device, so they open with no connection. The hub page asks it to save the
+games each time it loads (at most once an hour): their files, the puzzle sheet and a week of
+Wordsummit boards. With a connection the live version always comes first. Movie League and
+The GOAT need their servers and show a short note offline. A new game, a new file a game
+needs, or a changed puzzle sheet goes in the lists at the top of `site/sw.js`.
+Caseboard's push worker imports `/sw.js`, because it controls `/caseboard/` for players
+with reminders on.
+
 ## Analytics
 
 The hub page reports to its own Amplitude project, "Froobaloo" (the games have their
