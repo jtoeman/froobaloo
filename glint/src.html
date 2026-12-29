@@ -60,6 +60,16 @@ h1{margin:0 0 6px;font-size:22px;letter-spacing:6px;text-align:center}
 @keyframes flipout{to{transform:scale(0,1.15);filter:brightness(1.8)}}
 @keyframes flipin{0%{transform:scale(0,1.15) rotate(0);filter:brightness(1.8)}55%{transform:scale(1.3) rotate(6deg);filter:brightness(1.35) drop-shadow(0 0 7px #fff)}100%{transform:none;filter:none}}
 .g.hint svg{animation:wob .5s ease-in-out 4 alternate}
+.g.newshift{z-index:4}.g.newshift>svg{animation:arrive .7s ease-out 3;overflow:visible}
+#numtip{position:absolute;left:6%;right:6%;bottom:6%;z-index:6;pointer-events:none;background:#ffe14d;color:#1b0833;border:3px solid #1b0833;border-radius:10px;padding:10px 12px;font-weight:700;font-size:15px;line-height:1.35;text-align:center;box-shadow:4px 4px 0 #14062a}
+#cheer{position:fixed;inset:0;z-index:9;pointer-events:none;display:grid;place-items:center;overflow:hidden;animation:cheerout 3.2s forwards}
+#cheer>div{display:grid;justify-items:center;gap:10px;width:min(78vw,300px);padding:20px 16px;background:#1b0833;border:4px solid;border-radius:16px;text-align:center;color:#fff;box-shadow:0 0 0 100vmax rgba(10,3,24,.6),0 0 30px #ffe14d;animation:cheerin .5s cubic-bezier(.2,1.6,.4,1)}
+#cheer em{font:400 14px/1.5 var(--arc);font-style:normal;color:#ffe14d}#cheer svg{width:120px;height:120px}#cheer b{font-size:22px}#cheer span{font-size:17px}#cheer small{opacity:.7}
+#cheer>i{position:absolute;top:-16px;width:9px;height:14px;z-index:1;animation:fall 2.2s linear forwards}
+@keyframes cheerin{from{transform:scale(.3) rotate(-8deg)}}
+@keyframes cheerout{85%{opacity:1}to{opacity:0}}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
+@media(prefers-reduced-motion:reduce){#cheer>i{display:none}#cheer>div,.g.newshift>svg{animation:none}}
 .g.stuck{z-index:3}.g.stuck svg{animation:stuck .7s ease-in-out infinite alternate;overflow:visible}
 @keyframes stuck{from{scale:1;filter:drop-shadow(0 0 2px #fff)}to{scale:1.1;filter:drop-shadow(0 0 10px #ffe14d) drop-shadow(0 0 5px #fff)}}
 .g.stuck.hint svg{animation:wob .5s ease-in-out 4 alternate}
@@ -336,7 +346,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=132,START=5;
+const BUILD=133,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -352,7 +362,7 @@ const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart
 const seedOf=k=>[...'glint'+k].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261)|0;
 let hints=0,spent=0,hintedAt=-1,bestChain=1,bigMove=0,strip=[],moveChain=1;
 let fired=0,defused=0,tier=START,moves=0,cleared=0,G=[],score=0,level=1,base=0,busy=false,sel=null,sound=false,ac,nextId=1;
-const goal=()=>550+Math.min(level,10)*275+Math.max(0,level-10)*235;
+const goal=()=>level===1?1400:level===2?1600:550+Math.min(level,10)*275+Math.max(0,level-10)*235;
 const rnd=()=>R()*6|0;
 // hits needed: 1..tier, weighted toward the low end
 const rollHp=()=>1+Math.floor(Math.pow(R(),2)*tier);
@@ -438,9 +448,17 @@ function dropDuo(n,show){
 }
 function makeBonus(g){const three=R()<.3;g.shift=false;g.arrow=null;g.ev=three?'x3':'x2';g.fuse=three?4:6;g.hp=1}
 function makeSink(g){g.shift=false;g.arrow=null;g.sink=true;g.hp=1}
+let freshShift=[];
 function dropShifter(){
-  const open=plain();if(!open.length)return;const g=open[R()*open.length|0][0];
-  g.hp=2;g.shift=true;g.at=1;g.next=nextColor(g.t);g.el.innerHTML=art(g);
+  const open=plain().filter(([,r,c])=>r>1&&r<6&&c>1&&c<6);
+  freshShift=[];
+  for(let n=4;n>0&&open.length;n--){const [g]=open.splice(R()*open.length|0,1)[0];g.hp=2;g.shift=true;g.at=1;g.next=nextColor(g.t);g.el.innerHTML=art(g);freshShift.push(g)}
+}
+function showShifters(){
+  const all=freshShift.filter(g=>g.el);freshShift=[];
+  if(!all.length)return;
+  all.forEach(g=>{g.el.classList.add('newshift');setTimeout(()=>g.el.classList.remove('newshift'),2300)});
+  say('New in the middle: color shifters. Match one and it turns its second color','','big');
 }
 // an hourglass, from level 1: seconds in Countdown, moves in the Daily Challenge
 const clocked=()=>mode==='timed'||isDaily(),timeUnit=()=>mode==='timed'?'seconds':'moves',timeBurst=sign=>sign+TIME_BONUS+(mode==='timed'?'SEC':' MOVES');
@@ -577,7 +595,7 @@ function art(g,lost=0){
   }
   const ev=g.ev?badge(g):'';
   const mark=style!=='segments'&&warned(g)?`<path d="M22 38.5h9.5q7 0 7-7V22z" fill="${PIECES[g.next]}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`:'';
-  const hits=g.s?'':style==='segments'?pieces(g,lost):style==='shapes'?shape(g)+mark:mark+(g.hp>1?num(g.hp,g.ev?31:27.5):'');
+  const hits=g.s?'':style==='segments'?pieces(g,lost):style==='shapes'?shape(g)+mark:mark+num(g.hp,g.ev?31:27.5);
   if(isDuo(g))return svg(tile+`<rect x="9.500" y="9.500" width="21" height="21" rx="5.500" fill="${PIECES[g.duo]}" stroke="${INK}" stroke-width="2.200"/>`+(assist?`<path transform="translate(13.500 13.500) scale(.65)" d="${SYMBOLS[g.duo]}" fill="${INK}"/>`:'')+sym);
   if(g.inf)return svg(tile+`<path d="M20 20c-3-4-5-6-7.5-6a6 6 0 0 0 0 12c2.500 0 4.500-2 7.500-6s5-6 7.500-6a6 6 0 0 1 0 12c-2.500 0-4.500-2-7.500-6z" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linejoin="round"/>`);
   if(g.sink)return svg(tile+ANCHOR);
@@ -1002,7 +1020,22 @@ function openPresent(){
   else if(power){text='you got '+POWERS[power.s][0];pts='GIFT!'}
   else if(pick===2&&clocked()){if(left<=1)earn('clutch');left+=3;text='extra '+timeUnit();pts='+3 '+timeUnit()}
   else score+=370;
-  say(gift.name+': '+text,pts,'big');popBox(pts,gift.colors);
+  say(gift.name+': '+text,pts,'big');celebrate(gift,text==='bonus points'?pts+' bonus points':text);
+}
+function celebrate(gift,text){
+  if(!reactions)return;
+  $('cheer')?.remove();
+  const [ink,fill,edge]=gift.colors,d=document.createElement('div');d.id='cheer';d.setAttribute('role','status');
+  const bits=Array.from({length:36},(_,i)=>`<i style="left:${(i*37)%100}%;background:${[fill,edge,'#ffe14d','#35d0ff','#ff4fa3'][i%5]};animation-delay:${(i%9)*.08}s"></i>`).join('');
+  d.innerHTML=bits+`<div style="border-color:${edge}"><em>Gift unlocked!</em><svg viewBox="4 4.700 32 32"><circle cx="20" cy="20.700" r="15" fill="#fff" stroke="${INK}" stroke-width="1.600"/>${gift.icon}</svg><b>${gift.name}</b><span>${text[0].toUpperCase()+text.slice(1)}</span><small>Saved to your Collection</small></div>`;
+  document.body.appendChild(d);sfx('win');setTimeout(()=>d.remove(),3200);
+}
+// said once, on the first match that includes a tile with more than one hit
+function numberTip(){
+  try{if(localStorage.glintNumTip)return;localStorage.glintNumTip='1'}catch(e){return}
+  const d=document.createElement('div');d.id='numtip';d.setAttribute('role','status');
+  d.textContent='Tip: every tile in a match drops by the lowest number. What is left over stays.';
+  board.appendChild(d);say(d.textContent,'','big');setTimeout(()=>d.remove(),5500);
 }
 // 2, 3 and 4 side by side in one line, either way round
 const straight=cells=>{
@@ -1301,6 +1334,7 @@ async function settle(chain,moved=[]){
     const hits=new Map(),taken=[],color=PIECES[found[0].cells.map(([y,x])=>G[y][x].t).find(t=>t>=0)];
     G.forEach(row=>row.forEach(g=>g.dirty=false));
     for(const {cells} of found){const t=cells.map(([y,x])=>G[y][x].t).find(t=>t>=0);if(t!==undefined&&!tones.includes(t))tones.push(t)}
+    if(found.some(({cells})=>cells.some(([r,c])=>!G[r][c].s&&G[r][c].hp>1)))numberTip();
     for(const {cells} of found){lens.push(cells.length);sweep(cells);cells.forEach(([r,c])=>add(hits,r,c))}
     // every tile in the line on its last hit
     let ones=0;
@@ -1458,12 +1492,14 @@ function dropInf(n,show){
 }
 const makeInf=g=>{g.inf=true;g.hp=1;g.shift=false;g.arrow=null};
 function arrive(){
+  showShifters();
   [gift,extra].forEach(g=>{if(g){g.el.classList.remove('hint');g.el.offsetWidth;g.el.classList.add('hint')}});
   beep(6);
 }
 async function flyStar(){
   const from=card.querySelector('.gift svg')?.getBoundingClientRect();
   screen.hidden=true;
+  showShifters();
   // a reshuffle can take the board it was on
   if(!gift||!G.flat().includes(gift))gift=grantPower();
   if(!gift||!from?.width||!gift.el.animate||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
@@ -2618,7 +2654,7 @@ function keepBest(d){
   if(!b||b.day!==d.day||d.score>b.score)try{localStorage[key]=JSON.stringify({day:d.day,score:d.score,level:d.level,cleared:d.cleared,hints:d.hints,spent:d.spent,bigMove:d.bigMove,bestChain:d.bestChain,defused:d.defused})}catch(e){}
 }
 const HELP={
-  Basics:[['Match 3','All lose hits until the weakest breaks'],['Match 4','Same, plus a blaster'],['Match 5 or an L','Same, plus a random power-up'],['Each hit removed','10 points'],['Second color','The next hit turns it that color'],['Hints','25, 50, 75, 100...']],
+  Basics:[['Match 3','Every tile drops by the lowest number, so at least one breaks'],['Match 4','Same, plus a blaster'],['Match 5 or an L','Same, plus a random power-up'],['Each hit removed','10 points'],['Second color','The next hit turns it that color'],['Hints','25, 50, 75, 100...']],
   Scoring:[['4+ in a row or a T','50 to 800 extra'],['Line of all 1s','50 points or more'],['3+ of one number','10 \u00d7 the number, per tile'],['2, 3, 4 in a line','200 points'],['Same color 3 moves running','150 points'],['Clear a whole color','500 points'],['Stop a countdown on its last turn','Double points'],['Break 5+ at once','Big bonus'],['Chain reaction','Points \u00d72, \u00d73\u2026'],['Unused power-ups','+100 each level'],['Infinity to bottom','200 points'],['Combos','Cascades on back to back moves, up to \u00d73'],['Stop a countdown','Extra moves or time'],['Miss a countdown','Penalty']],
   Modes:[['Daily Challenge','Best try counts'],['High scores','Enter 3 initials'],['Endless Play','Most points'],['Survival Mode','Most moves before you are stuck'],['Countdown','Most points in 90s']]};
 // [picture, name, the level it arrives, what it does]
