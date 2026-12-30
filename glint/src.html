@@ -414,7 +414,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=136,START=5;
+const BUILD=137,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -492,20 +492,23 @@ function stoneArt(g){
   const crack=g.hp<2?'<path d="M14 3l6 11-5 8 9 7-3 9M20 14l10 3" fill="none" stroke="#14062a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>':'';
   return '<svg viewBox="0 0 40 40"><rect x="1.5" y="1.5" width="37" height="37" rx="7" fill="#77718c"/><path d="M5 33h30M5 7h30" stroke="#a9a3bd" stroke-width="2.5" stroke-linecap="round"/>'+crack+'</svg>';
 }
-const DIAG_LEVEL=6,PLUS_LEVEL=18,BLAST={row:'Row',col:'Column',d1:'Diagonal',d2:'Diagonal',plus:'Plus'},isBlaster=g=>!!BLAST[g.s];
+const DIAG_LEVEL=6,PLUS_LEVEL=18,CROSS_LEVEL=35,BLAST={row:'Row',col:'Column',d1:'Diagonal',d2:'Diagonal',x:'Double diagonal',plus:'Plus'},isBlaster=g=>!!BLAST[g.s];
 // what a blaster reaches from where it sits
 function blastCells(s,r,c){
   const out=[];
   for(let i=-N;i<=N;i++){
     if(s==='row'||s==='plus')out.push([r,c+i]);
     if(s==='col'||s==='plus')out.push([r+i,c]);
-    if(s==='d1')out.push([r+i,c+i]);
-    if(s==='d2')out.push([r+i,c-i]);
+    if(s==='d1'||s==='x')out.push([r+i,c+i]);
+    if(s==='d2'||s==='x')out.push([r+i,c-i]);
   }
   return out.filter(([y,x])=>y>=0&&y<N&&x>=0&&x<N);
 }
 // a line of four makes a row or column blaster, or half the time a diagonal one once those are in
-const newBlaster=h=>lv()>=DIAG_LEVEL&&R()<.5?(R()<.5?'d1':'d2'):h?'row':'col';
+const diagonal=()=>R()<.5?'d1':'d2';
+const newBlaster=h=>lv()>=CROSS_LEVEL&&R()<.2?'x':lv()>=DIAG_LEVEL&&R()<.5?diagonal():h?'row':'col';
+// one is put on the board as its level arrives, so it is there to try
+function dropBlaster(k){const open=plain();if(!open.length)return;const [g]=open[R()*open.length|0];g.shift=false;g.hp=1;g.s=k;g.el.innerHTML=art(g)}
 const isBonus=g=>g.ev==='x2'||g.ev==='x3'||g.ev==='time'||g.ev==='present',isTimes=g=>g.ev==='x2'||g.ev==='x3',SINK_COST=250,TIME_BONUS=3;
 const ANCHOR=`<g transform="translate(20 20.750)" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cy="-10" r="3.5"/><path d="M0 -6V12M-7 -2H7M-11 3Q-10 12 0 12Q10 12 11 3"/></g>`;
 function makeDuo(g){g.shift=false;g.arrow=null;g.hp=1;g.duo=nextColor(g.t)}
@@ -668,7 +671,7 @@ function art(g,lost=0){
   const num=(t,y)=>`<text x="20" y="${y}" font-size="21" font-weight="800" text-anchor="middle" fill="${INK}">${t}</text>`;
   if(isPower(g))return svg(box('#fff')+powerIcon(g.s));
   // line blasters get two bars showing which way they fire
-  const bars={row:'M11 6.5h18M11 33.5h18',col:'M6.5 11v18M33.5 11v18',d1:'M7 7l8 8M25 25l8 8',d2:'M33 7l-8 8M15 25l-8 8',plus:'M20 6v9M20 25v9M6 20h9M25 20h9'}[g.s]||'';
+  const bars={row:'M11 6.5h18M11 33.5h18',col:'M6.5 11v18M33.5 11v18',d1:'M7 7l8 8M25 25l8 8',d2:'M33 7l-8 8M15 25l-8 8',x:'M7 7l8 8M25 25l8 8M33 7l-8 8M15 25l-8 8',plus:'M20 6v9M20 25v9M6 20h9M25 20h9'}[g.s]||'';
   const tile=box(PIECES[g.t]);
   // bottom left is clear of the countdown pill
   const sym=!assist?'':`<path transform="translate(8 32) scale(.75)" d="${SYMBOLS[g.t]}" fill="${INK}"/>`;
@@ -1641,6 +1644,9 @@ function levelUp(){
   if(level===8)dropCountdown('rise',spice(rules(level).fuse));
   if(level===BONUS_LEVEL)dropBonus();
   if(level===SINK_LEVEL)dropSink(true);
+  if(level===DIAG_LEVEL)dropBlaster(diagonal());
+  if(level===PLUS_LEVEL)dropBlaster('plus');
+  if(level===CROSS_LEVEL)dropBlaster('x');
   if(level===DUO_LEVEL)dropDuo(2,true);
   if(level===STONE_LEVEL)dropStones(2,true);
   if(level===ARROW_LEVEL)dropArrows(4);
@@ -1757,7 +1763,7 @@ function demos(){
     return {cols:3,rows:3,frames:[before,before,at('',false),at('flash',true),at('pop',true),done,done,done]};
   };
   const blaster=kind=>{
-    const hit=kind==='plus'?[1,3,4,5,7]:[0,4,8],grid=state=>[...Array(9)].map((_,i)=>{
+    const hit={plus:[1,3,4,5,7],d2:[2,4,6],x:[0,2,4,6,8]}[kind]||[0,4,8],grid=state=>[...Array(9)].map((_,i)=>{
       const on=hit.includes(i);
       return f('g'+i,i%3,i/3|0,i===4?{s:kind,t:P,hp:1}:{t:[O,B,G2,G2,P,O,B,G2,O][i],hp:1},on&&state||'');
     }).filter((_,i)=>state!=='gone'||!hit.includes(i));
@@ -1842,7 +1848,8 @@ function levelModal(oldTier){
   const rise={endless:'you lose the points',moves:'it costs 2 moves and the points',daily:'it costs 2 moves and the points',pro:'it costs 2 moves and the points',survival:'you lose the points',timed:'it costs 5 seconds and the points'}[mode];
   const add=[],r=rules(level),was=rules(level-1),d=demos();
   if(arrives)add.push([d.power(arrives),POWERS[arrives][0],POWERS[arrives][1]]);
-  if(level===DIAG_LEVEL)add.push([d.blaster('d1'),'Diagonal blasters','Some matches of 4 now make one. Match it again to clear its diagonal.']);
+  if(level===DIAG_LEVEL)add.push([d.blaster(Math.random()<.5?'d1':'d2'),'Diagonal blasters','Some matches of 4 now make one, slanting either way. Match it again to clear its diagonal.']);
+  if(level===CROSS_LEVEL)add.push([d.blaster('x'),'Double diagonal blasters','A rare match of 4 now makes one. Match it again to clear both diagonals.']);
   if(level===PLUS_LEVEL)add.push([d.blaster('plus'),'Plus blasters','A T shape now makes one. Match it again to clear its row and column.']);
   if(level===2)add.push([d.shifter(),'Color shifters','A second color means the next hit turns it that color.']);
   if(level===BONUS_LEVEL)add.push([d.bonus(),'Bonus tiles','Match one before its countdown ends for double or triple points.']);
@@ -2298,7 +2305,7 @@ const entries=()=>[...GUIDE.Tiles(),...GUIDE['Power-ups'](),MYSTERY].sort((a,b)=
 const found=()=>{const f=furthest();return entries().filter(e=>e[2]<=f).length};
 const demoFor=n=>{const d=demos(),power=Object.keys(POWERS).find(k=>POWERS[k][0]===n);
   if(power)return d.power(power);
-  return {'Color shifter':d.shifter,'Bonus tile':d.bonus,'Hourglass tile':()=>d.bonus('time'),'Diagonal blaster':()=>d.blaster('d1'),'Plus blaster':()=>d.blaster('plus'),'Anchor':d.sink,'Heal tile':d.heal,'Rising floor':d.rise,'1x2 tile':()=>d.bigDemo(1,2),
+  return {'Color shifter':d.shifter,'Bonus tile':d.bonus,'Hourglass tile':()=>d.bonus('time'),'Diagonal blaster':()=>d.blaster(Math.random()<.5?'d1':'d2'),'Double diagonal blaster':()=>d.blaster('x'),'Plus blaster':()=>d.blaster('plus'),'Anchor':d.sink,'Heal tile':d.heal,'Rising floor':d.rise,'1x2 tile':()=>d.bigDemo(1,2),
     '2x1 tile':()=>d.bigDemo(2,1),'2x2 tile':()=>d.bigDemo(2,2),'Stone':d.stone,'Two-way arrow':()=>d.arrow('v'),'One-way arrow':()=>d.arrow('u'),
     'Infinity tile':d.inf,'Stone maker':d.petrify,'Robber':d.rob,'Two-tone tile':d.duo,'Virus':d.virus,'Radioactive':d.rad,'Hardened virus':d.virus2,'Hardened radioactive':d.rad2,'Spin tile':d.turn}[n]?.()};
 const niceDate=k=>new Date(k+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
@@ -2770,7 +2777,8 @@ const HELP={
 const GUIDE={
   'Power-ups':()=>[
     [{s:'row'},'Line blaster',0,'Match 4, or a T shape, to make one. Match it again to clear its row or column.'],
-    [{s:'d1'},'Diagonal blaster',DIAG_LEVEL,'Some matches of 4 make one. Match it again to clear its diagonal.'],
+    [{s:Math.random()<.5?'d1':'d2'},'Diagonal blaster',DIAG_LEVEL,'Some matches of 4 make one, slanting either way. Match it again to clear its diagonal.'],
+    [{s:'x'},'Double diagonal blaster',CROSS_LEVEL,'A rare match of 4 makes one. Match it again to clear both diagonals.'],
     [{s:'plus'},'Plus blaster',PLUS_LEVEL,'Make a T shape. Match it again to clear its row and column.'],
     ...Object.entries(POWERS).map(([k,[n,d]])=>[{s:k,t:-1,hp:1},n,POWER_AT[k],d]),
     [{ev:'x2',hp:1,fuse:6},'Bonus tile',BONUS_LEVEL,'Match it in time: double points (6 moves) or triple (4 moves).']],
