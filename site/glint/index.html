@@ -66,6 +66,8 @@ h1{margin:0 0 6px;font-size:22px;letter-spacing:6px;text-align:center}
 .g svg{width:100%;height:100%;display:block}
 .g.sel svg{scale:.82;outline:3px solid #fff;border-radius:8px}
 .g.hit{scale:.8}
+.g.tick{z-index:3}.g.tick>svg{animation:tick .09s ease-out;overflow:visible}
+@keyframes tick{0%{transform:scale(1.22);filter:brightness(1.6)}}
 .g.arrive{z-index:4}.g.arrive>svg{animation:arrive .7s ease-out;overflow:visible}
 @keyframes arrive{0%{transform:scale(1.7) rotate(-14deg);filter:brightness(2) drop-shadow(0 0 10px #fff)}45%{transform:scale(.85) rotate(8deg)}70%{transform:scale(1.18) rotate(-4deg);filter:brightness(1.3) drop-shadow(0 0 7px #fff)}100%{transform:none;filter:none}}
 .g.flipout{z-index:4}.g.flipout>svg{animation:flipout .14s ease-in forwards}
@@ -422,7 +424,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=135,START=5;
+const BUILD=136,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -657,7 +659,7 @@ function bigArt(g){
   const large=w>40&&h>40;
   const mark=style==='shapes'?`<g transform="translate(${x-20} ${y-20.5})">${shape(g)}</g>`
     :style==='pips'?pips(g.hp,x,y,large?18:9.5,large?6.5:3.6)
-    :g.hp>1?`<text x="${x}" y="${y+(w>40&&h>40?13:8)}" font-size="${w>40&&h>40?36:23}" font-weight="800" text-anchor="middle" fill="${INK}">${g.hp}</text>`:'';
+    :`<text x="${x}" y="${y+(w>40&&h>40?13:8)}" font-size="${w>40&&h>40?36:23}" font-weight="800" text-anchor="middle" fill="${INK}">${g.hp}</text>`;
   const sym=assist?`<path transform="translate(8 ${h-8}) scale(.75)" d="${SYMBOLS[g.t]}" fill="${INK}"/>`:'';
   return `<svg viewBox="0 0 ${w} ${h}"><rect x="1.5" y="1.5" width="${w-3}" height="${h-3}" rx="9" fill="${PIECES[g.t]}"/>${mark}${sym}</svg>`;
 }
@@ -1277,6 +1279,21 @@ function treat(n=5){
 }
 // Deal damage to a map of "r,c" -> hits, firing any specials caught in it, then drop new tiles
 const add=(m,r,c,d=1)=>{const k=r+','+c;m.set(k,Math.max(d,m.get(k)||0))};
+// numbers tick down one at a time, never skipping, and all together so a big match costs no more than a small one
+async function countDown(list){
+  const steps=Math.max(0,...list.map(([,from,to])=>from-to));
+  if(!steps||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+  const each=Math.min(90,Math.round(300/steps));
+  for(let i=1;i<=steps;i++){
+    list.forEach(([g,from,to])=>{
+      if(from-i<to)return;
+      g.el.innerHTML=art({...g,hp:from-i});
+      g.el.classList.remove('tick');g.el.offsetWidth;g.el.classList.add('tick');
+    });
+    await wait(each);
+  }
+  list.forEach(([g])=>g.el.classList.remove('tick'));
+}
 async function clear(hits,chain){
   const was={score,cleared,defused};
   for(const [k] of hits){
@@ -1311,14 +1328,19 @@ async function clear(hits,chain){
   struck.forEach((d,g)=>{
     if(isDuo(g)){g.t=g.duo;g.duo=null;g.dirty=true;g.lost=0;score+=10*chain*times;peeled.push(g);hurt.push(g);g.el.classList.add('hit');struck.delete(g)}
   });
+  const counting=[];
   struck.forEach((d,g)=>{const n=!germ(g)?Math.min(d,g.hp):hard(g)?1:g.hp;g.hp-=n;
     if(level!==SPECIAL_LEVEL)score+=n*10*chain*size(g)*times;else if(g.hp<=0)score+=SPECIAL_LEVEL*size(g);
-    if(g.hp>0){hurt.push(g);g.lost=n;if(!g.s)g.el.innerHTML=art(g,n);g.el.classList.add('hit')}else{gone.push(g);g.el.classList.add('pop')}});
+    if(!g.s&&!g.sink&&!g.inf&&!germ(g)&&!isBonus(g))counting.push([g,g.hp+n,Math.max(1,g.hp)]);
+    if(g.hp>0){hurt.push(g);g.lost=n}else gone.push(g)});
   if(hits.size){
     const [r,c]=[...hits.keys()][hits.size>>1].split(',').map(Number),f=document.createElement('div');
     f.className='float';f.textContent='+'+(score-was.score);f.style.left=Math.min(c,6)*12.5+'%';f.style.top=r*12.5+'%';
     board.appendChild(f);setTimeout(()=>f.remove(),800);
   }
+  await countDown(counting);
+  hurt.forEach(g=>{if(!g.s)g.el.innerHTML=art(g,g.lost);g.el.classList.add('hit')});
+  gone.forEach(g=>g.el.classList.add('pop'));
   await wait(190);
   const turned=new Set(hurt.filter(shiftColor)),flipped=turned.size;
   if(flipped)say(flipped>1?flipped+' tiles shifted color':'A tile shifted color');
