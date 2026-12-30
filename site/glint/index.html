@@ -428,7 +428,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=138,START=5;
+const BUILD=139,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -649,7 +649,7 @@ function dice(g){
   if(assist)return pips(g.hp,mark?20:23,18,8,3.1);
   return mark?pips(g.hp,17.5,18,8.5,3.3):pips(g.hp,20,20.5,10,3.6);
 }
-let style='numbers';
+let style='pips';
 try{if(STYLES[localStorage.glintStyle])style=localStorage.glintStyle}catch(e){}
 // shapes style: sides = hits left (1 is a circle, 2 a line, then triangle up to nine sides)
 function shape(g){
@@ -1140,7 +1140,7 @@ function celebrate(gift,text){
 function numberTip(){
   try{if(localStorage.glintNumTip)return;localStorage.glintNumTip='1'}catch(e){return}
   const d=document.createElement('div');d.id='numtip';d.setAttribute('role','status');
-  d.textContent='Tip: every tile in a match drops by the lowest number. What is left over stays.';
+  d.textContent='Tip: every tile in a match drops by the lowest '+(style==='pips'?'dot count':'number')+'. What is left over stays.';
   board.appendChild(d);say(d.textContent,'','big');setTimeout(()=>d.remove(),5500);
 }
 // 2, 3 and 4 side by side in one line, either way round
@@ -2819,7 +2819,7 @@ const GUIDE={
     [{ev:'x2',hp:1,fuse:6},'Bonus tile',BONUS_LEVEL,'Match it in time: double points (6 moves) or triple (4 moves).']],
   'Tiles':()=>[
     [{ev:'time',hp:1,fuse:6},'Hourglass tile',1,'Countdown and Daily Challenge. Match it in time for +'+TIME_BONUS+' (seconds or moves), or lose '+TIME_BONUS+'.'],
-    [{hp:3},'Numbered tile',1,'The number is how many hits it still needs.'],
+    [{hp:3},'Numbered tile',1,(style==='pips'?'The dots show':'The number is')+' how many hits it still needs.'],
     [{hp:2,shift:true,at:1,next:2},'Color shifter',2,'The next hit turns it the second color.'],
     [{ev:'heal',fuse:6},'Heal tile',4,'Break it in time, or its neighbors get tougher.'],
     [{ev:'rise',fuse:6},'Rising floor',8,'Break it in time, or a new row pushes up.'],
