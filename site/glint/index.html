@@ -144,9 +144,13 @@ nav button,#dbg button{background:none;border:0;color:var(--dim);font-size:14px}
 #card .entry .ico svg{width:46px;height:46px}#card button.entry{display:flex;width:100%;border:0}#card .entry.locked{opacity:.55}#card .locked .ico{font-size:28px;text-align:center}#card .about{flex-direction:column;align-items:stretch;gap:6px}#card .entry em{font-style:normal;color:#ffe14d;margin-left:6px}
 #card .stars{color:#ffe14d;margin:10px 0 0}
 #msg{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#msg>.turn{border-top:1px solid #35d0ff55;margin-top:5px;padding-top:5px}
+#overdrop{position:fixed;z-index:4;translate:-50% -50%;pointer-events:none;white-space:nowrap;padding:18px 16px 14px;background:#14062a;border:4px solid #ffe14d;box-shadow:6px 6px 0 #ff2e9a;font:400 24px/1.2 'Press Start 2P',ui-monospace,monospace;color:#ffe14d;animation:overin .4s cubic-bezier(.2,1.6,.4,1)}
+#overdrop.down{transition:top .5s cubic-bezier(.5,0,.3,1),scale .5s;scale:.8}
+html.cab #overdrop{background:#fffaf0;border-color:#2a1a12;box-shadow:6px 6px 0 #e8771f;color:#c9361f}
+@keyframes overin{from{scale:.2;opacity:0}}
 #msg #gameover{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:100%;border:0;padding:0}
 #msg #gameover strong{font:400 20px var(--arc);color:#ffe14d;text-shadow:2px 2px 0 #ff2e9a}
-#msg #gameover button{min-width:120px;padding:4px 20px;border:0;border-radius:6px;background:#ff3fae;color:#1b0833;font-weight:700}
+#msg #gameover button{flex:none;margin-top:10px;min-height:44px;min-width:120px;padding:4px 20px;border:0;border-radius:6px;background:#ff3fae;color:#1b0833;font-weight:700}
 #card .gift{margin-top:6px}#card .gift p{color:#ffe14d;margin:6px 0}
 .gift .ico{display:block;width:54px;margin:0 auto 4px;filter:drop-shadow(0 0 10px #ffe14d);animation:glow 1s ease-in-out infinite alternate}
 .gift .ico svg{display:block;width:100%}.gift small{display:block;color:var(--dim)}
@@ -424,7 +428,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=137,START=5;
+const BUILD=138,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -2585,12 +2589,32 @@ function menu(){
   }));
 }
 let lastLine='';
+// GAME OVER lands in the middle of the board, then slides down to the space underneath
+async function overShow(){
+  const game=G,still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  clearLog();
+  if(!still&&board.getBoundingClientRect){
+    const b=board.getBoundingClientRect(),m=$('msg').getBoundingClientRect(),d=document.createElement('div');
+    d.id='overdrop';d.setAttribute('aria-hidden','true');d.textContent='GAME OVER';
+    d.style.left=b.left+b.width/2+'px';d.style.top=b.top+b.height/2+'px';
+    document.body.appendChild(d);
+    await wait(1100);
+    d.style.top=m.top+m.height*(mode==='survival'?.38:.5)+'px';d.classList.add('down');
+    await wait(550);d.remove();
+  }
+  // a new game, or a menu opened meanwhile, is left alone
+  if(G!==game||!over)return;
+  if(mode==='survival'){gameOver();return}
+  $('msg').innerHTML='<div id="gameover" role="alert"><strong>GAME OVER</strong></div>';
+  await wait(still?300:600);
+  if(G===game&&over&&screen.hidden)endScreen();
+}
 function gameOver(){
   clearLog();
   $('msg').innerHTML='<div id="gameover" role="alert"><strong>GAME OVER</strong><button id="ok">OK</button></div>';
   $('ok').onclick=()=>{clearLog();endScreen()};
 }
-function finish(){
+function finish(retired){
   if(over)return;
   const top=topScore(mode),v=rank(),prior=isDaily()?dailyBest(mode)?.score||0:0;over=true;save();board.classList.add('over');
   if(isDaily())window.Froobaloo?.markPlayed('glint');
@@ -2608,8 +2632,9 @@ function finish(){
   if(!tainted&&!isDaily())post(mode,v,level,dayKey(),run);
   if(!tainted&&isDaily()){const b=dailyBest(mode);if(b)post(mode,b.score,b.level,b.day)}
   awardEnd();
-  if(mode==='survival'){gameOver();return}
-  endScreen();
+  // retiring is the player's own call, so it goes straight to the score
+  if(retired===true){endScreen();return}
+  overShow();
 }
 const shareText=()=>`Match-3 With a Twist\nGlint ${isDaily()?MODES[mode].name+' '+day:MODES[mode].name}: ${rank()}${unit(mode)||' points'}\nStage ${level} · ${cleared} tiles · ${hints} hint${hints===1?'':'s'}\n${WEB?'https://froobaloo.com/glint/':'https://claude.ai/artifact/QKPE8YqyyRdSA8VqEXKg6Y'}`;
 async function share(){
@@ -2896,7 +2921,7 @@ $('restart').onclick=()=>{
 function askRetire(){
   if(!moves){say('Nothing to retire yet. Make a move first');return}
   show(`<h2>Retire this run?</h2><p>Your score of <b>${score}</b> is final and the run is over.</p><button class="main" id="retire">Retire</button><button id="stay">Keep playing</button>`);
-  tap('retire',()=>{screen.hidden=true;finish()});
+  tap('retire',()=>{screen.hidden=true;finish(true)});
   tap('stay',()=>{screen.hidden=true});
 }
 $('new').onclick=()=>{if(!busy){save();menu()}};
