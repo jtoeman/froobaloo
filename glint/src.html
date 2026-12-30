@@ -335,6 +335,72 @@ nav button,#card #mbar button,#msg #gameover button{font:400 9px/1.6 var(--arc)}
 #card .why{margin:0;padding:8px 10px;border-radius:8px;background:#14062a;color:#ffe14d;font-size:14px;line-height:1.4;text-align:left}
 #card .ach+.why{margin:-2px 0 7px}#card .gifts .why{grid-column:1/-1;text-align:center}
 #card .gift small{display:block;color:var(--dim);font-size:11px}
+/* settings: the look swatches */
+#card button.style.look{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 4px}
+.sw{flex:none;width:22px;height:22px;border-radius:5px;border:2px solid #14062a}
+.sw.neon{background:linear-gradient(135deg,#1b0833 50%,#ff3fae 50%)}.sw.cab{background:linear-gradient(135deg,#f6ead0 50%,#c9361f 50%)}
+/* Cabinet: cream paper, a dark board and a stripe across the top */
+html.cab{--bg:#f6ead0;--panel:#fffaf0;--ink:#2a1a12;--dim:#7b6455;--gold:#c9361f}
+html.cab,html.cab body{background:#f6ead0;color:#2a1a12}
+html.cab body::after{display:none}
+html.cab body::before{content:'';position:fixed;left:0;right:0;top:0;height:max(7px,env(safe-area-inset-top));z-index:8;pointer-events:none;background:linear-gradient(#c9361f 0 33%,#e8771f 0 66%,#f2a71b 0)}
+html.cab main{padding-top:14px}
+html.cab header .stat{color:#c9361f}
+html.cab header .stat b,html.cab #barrow,html.cab #leftbox{color:#2a1a12}
+html.cab #big,html.cab #card .score{color:#e8531f;text-shadow:3px 3px 0 #2a1a12}
+html.cab #bar{border-color:#2a1a12;background:#fffaf0}
+html.cab #bar::after{background:#2a1a12}
+html.cab #fill{background:repeating-linear-gradient(90deg,#c9361f 0 8px,transparent 8px 11px)}
+html.cab main>#board{background:#2a1a12;border-color:#2a1a12;box-shadow:4px 4px 0 #e8771f}
+html.cab main>#board.over{border-color:#8d7a6c;box-shadow:none}
+html.cab main>#msg{background:#fffaf0;border-color:#2a1a12;box-shadow:none}
+html.cab #msg div{color:#2a1a12;border-bottom-color:#2a1a1222}
+html.cab #msg b{color:#2a1a12}
+html.cab #msg .big,html.cab #msg .big b{color:#c9361f}
+html.cab #card em,html.cab #card .new em{color:#c9361f}
+html.cab #card button:not(.entry):not(.build):not(#choice):not(#reset):not(.locked){border:2px solid #2a1a12}
+html.cab #msg>.turn{border-top-color:#2a1a1255}
+html.cab #msg #gameover strong{color:#c9361f;text-shadow:none}
+html.cab #msg #gameover button{background:#c9361f;color:#fff}
+html.cab nav button,html.cab #card #mbar button,html.cab #card #mbar #hubback{background:#f2a71b;color:#2a1a12;border-color:#2a1a12;box-shadow:0 3px 0 #2a1a12}
+html.cab nav #help{border-color:#2a1a12;box-shadow:0 3px 0 #2a1a12}
+html.cab #screen{background:#f6ead0}
+html.cab #screen.menu #card h2{color:#e8531f;text-shadow:3px 3px 0 #2a1a12}
+html.cab #card h2,html.cab #card .sub,html.cab #card .sub.unlock,html.cab #card p b,html.cab #card .near,html.cab #card h3.tier,html.cab #screen.settings #card .sub,html.cab #card .stars,html.cab #card .gift p,html.cab #streak,html.cab .dare,html.cab #awards{color:#c9361f}
+html.cab #card tr.me td{color:#c9361f}
+html.cab #card td,html.cab #card #tabs{border-bottom-color:#2a1a1222}
+html.cab #card button{background:#fffaf0;color:#2a1a12}
+html.cab #card button.main{background:#c9361f;color:#fff;box-shadow:0 4px 0 #2a1a12}
+html.cab #card button.mode{background:#fffaf0;border-color:#2a1a12;box-shadow:4px 4px 0 #e8771f}
+html.cab #card button.mode.live{background:#ffe2a8}
+html.cab #card button.mode.first{background:#c9361f;border-color:#2a1a12;color:#fff}
+html.cab #card .daybox{background:#fffaf0;border-color:#2a1a12}
+html.cab #card .daybox p.dhead{color:#c9361f}
+html.cab #card .daybox .duo button{background:#f2a71b;color:#2a1a12;box-shadow:4px 4px 0 #2a1a12}
+html.cab #card .daybox .duo button.live{background:#ffe2a8}
+html.cab #card button.mode.locked,html.cab #card .daybox .duo button.locked{background:#eaddc0;color:#7b6455;border:2px dashed #a8927c;box-shadow:none}
+html.cab #card button.locked small{color:#7b6455}
+html.cab #card #tabs button,html.cab #card button.style{background:#fffaf0;border-color:#2a1a12;box-shadow:3px 3px 0 #e8771f;color:#2a1a12}
+html.cab #card #tabs button.on,html.cab #card button.style.on{background:#f2a71b;border-color:#2a1a12;color:#2a1a12}
+html.cab #card button.style.on span{color:#2a1a12}
+html.cab #screen.settings #card button#reset,html.cab #card button#choice,html.cab #card button.build{background:none;color:#7b6455;box-shadow:none}
+html.cab #screen.settings #card button#reset{border-color:#a8927c}
+html.cab #card button.scores{background:none;border-color:#2a1a12;color:#2a1a12}
+html.cab #card button.entry.open{border-color:#c9361f}
+html.cab #card button#shut,html.cab #card button#cback,html.cab #card #hrow{box-shadow:0 14px 0 8px #f6ead0}
+html.cab #screen.settings #card button#shut{box-shadow:0 4px 0 #2a1a12}
+html.cab #card #hrow,html.cab #card #endnav{background:#f6ead0}
+html.cab #card #endnav{box-shadow:0 14px 0 8px #f6ead0}
+html.cab #card .new,html.cab .ach{background:#fffaf0}
+html.cab .ach.got{color:#2a1a12;box-shadow:inset 0 0 0 2px #c9361f}
+html.cab .ach.got i{color:#c9361f}
+html.cab #card .gift{border-color:#cdb99a}
+html.cab #card .gift.got{border-color:#c9361f}
+html.cab #card .why{background:#ffe2a8;color:#2a1a12}
+html.cab #card .initials input,html.cab #card textarea{background:#fffaf0;border-color:#2a1a12;color:#2a1a12}
+html.cab #msg #coach,html.cab #coach{background:#fffaf0;border-color:#2a1a12}
+html.cab #msg #coach p,html.cab #msg #coach p:not(.big),html.cab #coach small,html.cab #coach button,html.cab .legend span{color:#2a1a12}
+html.cab #msg #coach p.big,html.cab #card p.big{color:#c9361f}
 </style>
 </main>
 <script>
@@ -346,7 +412,7 @@ const SYMBOLS=['M0-3.2a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4','M-3-3h6v6h-6z',
 // one bottom glow per tile color, shared by every tile
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+PIECES.map((c,i)=>`<linearGradient id="n${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".45" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')+'</defs></svg>');
 const svg=inner=>'<svg viewBox="0 0 40 40">'+inner+'</svg>';
-const BUILD=134,START=5;
+const BUILD=135,START=5;
 let mode='endless',day='',rs=0;
 const isDaily=(m=mode)=>m==='daily'||m==='pro';
 // the level used to decide which blocks exist: Pro has them all
@@ -488,6 +554,15 @@ const gem=(t,s=null,hp=rollHp())=>{
   return {shift,at:shift?1+(R()*(hp-1)|0):0,next:shift?nextColor(t):0,t,s,hp:s&&s!=='stone'?1:hp,arrow:!s&&lv()>=ARROW_LEVEL&&R()<.08&&arrowRoom()>0?newArrow():null,dirty:false,ev:null,fuse:0,id:nextId++,el:null};
 };
 
+const THEMES={neon:['Neon','#1b0b33'],cab:['Cabinet','#f6ead0']};
+let theme='neon';
+try{if(THEMES[localStorage.glintTheme])theme=localStorage.glintTheme}catch(e){}
+function setTheme(k){
+  theme=k;try{localStorage.glintTheme=k}catch(e){}
+  document.documentElement?.classList.toggle('cab',k==='cab');
+  document.querySelector?.('meta[name=theme-color]')?.setAttribute('content',THEMES[k][1]);
+}
+setTheme(theme);
 // color vision assist adds the shapes; off unless the player turns it on
 let assist=false;
 try{assist=localStorage.glintColorAssist==='1'}catch(e){}
@@ -544,7 +619,17 @@ const played=resumed=>(inPlay=true,setTimeout(welcome,700),track('Puzzle Started
   globalThis.addEventListener?.('pagehide',hide);
   document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='hidden')hide();else if(away){away=false;inPlay=true}});
 }
-const STYLES={numbers:'Numbers',segments:'Segments',shapes:'Shapes'};
+const STYLES={numbers:'Numbers',pips:'Pips',segments:'Segments',shapes:'Shapes'};
+const FACES=[,[4],[2,6],[2,4,6],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8],[0,2,3,4,5,6,8],[0,1,2,3,5,6,7,8],[0,1,2,3,4,5,6,7,8]];
+const pips=(n,x,y,step,r)=>(FACES[Math.min(9,n)]||[]).map(i=>`<circle class="pip" cx="${x+(i%3-1)*step}" cy="${y+((i/3|0)-1)*step}" r="${r}" fill="${INK}"/>`).join('');
+// the face moves aside for whatever else the tile is wearing
+function dice(g){
+  const mark=warned(g);
+  if(g.ev&&assist)return pips(g.hp,24,25,7,2.8);
+  if(g.ev)return pips(g.hp,mark?19:20,mark?23:25,7.5,3);
+  if(assist)return pips(g.hp,mark?20:23,18,8,3.1);
+  return mark?pips(g.hp,17.5,18,8.5,3.3):pips(g.hp,20,20.5,10,3.6);
+}
 let style='numbers';
 try{if(STYLES[localStorage.glintStyle])style=localStorage.glintStyle}catch(e){}
 // shapes style: sides = hits left (1 is a circle, 2 a line, then triangle up to nine sides)
@@ -559,7 +644,9 @@ function shape(g){
 }
 function bigArt(g){
   const w=wide(g)*40,h=tall(g)*40,x=w/2,y=h/2;
+  const large=w>40&&h>40;
   const mark=style==='shapes'?`<g transform="translate(${x-20} ${y-20.5})">${shape(g)}</g>`
+    :style==='pips'?pips(g.hp,x,y,large?18:9.5,large?6.5:3.6)
     :g.hp>1?`<text x="${x}" y="${y+(w>40&&h>40?13:8)}" font-size="${w>40&&h>40?36:23}" font-weight="800" text-anchor="middle" fill="${INK}">${g.hp}</text>`:'';
   const sym=assist?`<path transform="translate(8 ${h-8}) scale(.75)" d="${SYMBOLS[g.t]}" fill="${INK}"/>`:'';
   return `<svg viewBox="0 0 ${w} ${h}"><rect x="1.5" y="1.5" width="${w-3}" height="${h-3}" rx="9" fill="${PIECES[g.t]}"/>${mark}${sym}</svg>`;
@@ -595,7 +682,7 @@ function art(g,lost=0){
   }
   const ev=g.ev?badge(g):'';
   const mark=style!=='segments'&&warned(g)?`<path d="M22 38.5h9.5q7 0 7-7V22z" fill="${PIECES[g.next]}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`:'';
-  const hits=g.s?'':style==='segments'?pieces(g,lost):style==='shapes'?shape(g)+mark:mark+num(g.hp,g.ev?31:27.5);
+  const hits=g.s?'':style==='segments'?pieces(g,lost):style==='shapes'?shape(g)+mark:style==='pips'?mark+dice(g):mark+num(g.hp,g.ev?31:27.5);
   if(isDuo(g))return svg(tile+`<rect x="9.500" y="9.500" width="21" height="21" rx="5.500" fill="${PIECES[g.duo]}" stroke="${INK}" stroke-width="2.200"/>`+(assist?`<path transform="translate(13.500 13.500) scale(.65)" d="${SYMBOLS[g.duo]}" fill="${INK}"/>`:'')+sym);
   if(g.inf)return svg(tile+`<path d="M20 20c-3-4-5-6-7.5-6a6 6 0 0 0 0 12c2.500 0 4.500-2 7.500-6s5-6 7.500-6a6 6 0 0 1 0 12c-2.500 0-4.500-2-7.500-6z" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linejoin="round"/>`);
   if(g.sink)return svg(tile+ANCHOR);
@@ -2082,7 +2169,7 @@ function endCoach(learned){
 // the numbers are what people miss, so they are the headline: one tile worn down match by match
 const lesson=t=>{
   const tile=hp=>hp?art({t,s:null,hp,ev:null,shift:false}):'<b>\ud83d\udca5</b>';
-  const what=style==='shapes'?'shapes':style==='segments'?'pieces':'numbers';
+  const what=style==='shapes'?'shapes':style==='segments'?'pieces':style==='pips'?'pips':'numbers';
   return `<p>Match 3 or more of the same color to break them.</p>
 <p class="big">Tiles with ${what} need multiple breaks.</p>
 <div class="legend">${[3,2,1,0].map(tile).join('<span>\u2192</span>')}</div>
@@ -2727,7 +2814,7 @@ function confirmReset(back){
 }
 function settings(back){
   const icon=k=>{const was=style;style=k;const h=art({t:1,s:null,hp:4,ev:null,shift:false});style=was;return h};
-  show('<h2>Settings</h2><p class="sub">Tile style</p><div class="styles">'+Object.entries(STYLES).map(([k,n])=>`<button class="style${k===style?' on':''}" id="style_${k}" aria-pressed="${k===style}">${icon(k)}<span>${n}</span></button>`).join('')+`</div><p class="sub">Sound</p><div class="pair">`+[['music','Music',music],['fx','Effects',sound]].map(([k,n,on])=>`<button class="style${on?' on':''}" id="${k}" aria-pressed="${on}">${n}: ${on?'On':'Off'}</button>`).join('')+`</div><button class="style${assist?' on':''}" id="assist" aria-pressed="${assist}">Color vision assist: ${assist?'On':'Off'}</button><button class="style${reactions?' on':''}" id="react" aria-pressed="${reactions}">Reactions: ${reactions?'On':'Off'}</button>`+
+  show('<h2>Settings</h2><p class="sub">Tile style</p><div class="styles">'+Object.entries(STYLES).map(([k,n])=>`<button class="style${k===style?' on':''}" id="style_${k}" aria-pressed="${k===style}">${icon(k)}<span>${n}</span></button>`).join('')+`</div><p class="sub">Look</p><div class="pair">`+Object.entries(THEMES).map(([k,[n]])=>`<button class="style look${k===theme?' on':''}" id="theme_${k}" aria-pressed="${k===theme}"><i class="sw ${k}"></i><span>${n}</span></button>`).join('')+`</div><p class="sub">Sound</p><div class="pair">`+[['music','Music',music],['fx','Effects',sound]].map(([k,n,on])=>`<button class="style${on?' on':''}" id="${k}" aria-pressed="${on}">${n}: ${on?'On':'Off'}</button>`).join('')+`</div><button class="style${assist?' on':''}" id="assist" aria-pressed="${assist}">Color vision assist: ${assist?'On':'Off'}</button><button class="style${reactions?' on':''}" id="react" aria-pressed="${reactions}">Reactions: ${reactions?'On':'Off'}</button>`+
     '<button class="main" id="shut">Done</button>'+(WEB?'<button id="choice" class="build">Analytics choice</button>':'')+(WEB?`<p class="build">build ${BUILD}</p>`:`<button id="dbgt" class="build">debug ${debug()?'on':'off'} · b${BUILD}</button>`)+'<button id="reset">Reset everything</button>');
   screen.classList.add('settings');
   tap('music',()=>{setAudio(sound,!music);settings(back)});
@@ -2741,6 +2828,10 @@ function settings(back){
     if(k!==style)track('Tile Style Set',{style:k});
     style=k;try{localStorage.glintStyle=k}catch(e){}
     G.forEach(row=>row.forEach(g=>{if(g&&g.el)g.el.innerHTML=art(g)}));settings(back);
+  }));
+  Object.keys(THEMES).forEach(k=>tap('theme_'+k,()=>{
+    if(k!==theme)track('Theme Set',{theme:k});
+    setTheme(k);settings(back);
   }));
   tap('shut',()=>{if(back)return back();screen.hidden=true;if(coach)startCoach()});
 }
